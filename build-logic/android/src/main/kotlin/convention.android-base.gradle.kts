@@ -9,8 +9,8 @@ pluginManager.withPlugin("com.android.application") {
         }
         defaultConfig {
             minSdk = 31
-            // Google Play takes updates for production only with the target of the last year's Android (36 since August 2026)
-            targetSdk = 36
+            // Google Play requires targetSdk 37 from August 2027; on large screens orientation/size limits are ignored
+            targetSdk = 37
             testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         }
         compileOptions {
