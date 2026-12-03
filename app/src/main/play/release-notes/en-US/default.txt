@@ -1,1 +1,1 @@
-Ready for the newest Android (targetSdk 37), foldables and tablets.
+Fixed crashes: network play in tic-tac-toe and closing the hero page.
