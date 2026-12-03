@@ -15,6 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.core.os.bundleOf
+import androidx.compose.ui.platform.LocalView
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import androidx.fragment.compose.AndroidFragment
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
@@ -51,13 +54,24 @@ internal fun HeroPageScreen(heroName: String, artUrl: String, viewModel: HeroPag
         CompositionLocalProvider(LocalBannerCollapse provides collapse, LocalResponsesLanguage provides responsesLanguage) {
             HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
                 when (page) {
-                    0 -> AndroidFragment<HeroInfoFragment>(arguments = args)
-                    RESPONSES_PAGE -> AndroidFragment<ResponsesFragment>(arguments = args)
-                    2 -> AndroidFragment<HeroGuideFragment>(arguments = args)
+                    0 -> Page<HeroInfoFragment>(args)
+                    RESPONSES_PAGE -> Page<ResponsesFragment>(args)
+                    2 -> Page<HeroGuideFragment>(args)
                 }
             }
         }
     }
+}
+
+/**
+ * Пейджер готовит соседнюю вкладку заранее и может сделать это, когда экран героя уже закрыт: фрагмент-хозяин
+ * уничтожен, и AndroidFragment падает на поиске FragmentManager (Play vitals, 28.11.2026). Тогда вкладку не строим.
+ */
+@Composable
+private inline fun <reified T : Fragment> Page(args: Bundle) {
+    val view = LocalView.current
+    val hostAlive = remember(view) { runCatching { FragmentManager.findFragmentManager(view) }.isSuccess }
+    if (hostAlive) AndroidFragment<T>(arguments = args)
 }
 
 private const val RESPONSES_PAGE = 1

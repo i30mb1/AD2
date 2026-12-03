@@ -2,15 +2,16 @@ package n7.ad2.feature.games.xo.domain.internal.registrator
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.LinkProperties
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.onStart
 import n7.ad2.feature.games.xo.domain.GetNetworkStateUseCase
 import n7.ad2.feature.games.xo.domain.model.NetworkState
-import java.net.InetAddress
 
 internal class GetNetworkStateUseCaseImpl(context: Context) : GetNetworkStateUseCase {
 
@@ -18,11 +19,14 @@ internal class GetNetworkStateUseCaseImpl(context: Context) : GetNetworkStateUse
 
     override fun invoke(): Flow<NetworkState> = callbackFlow {
         val networkStateCallback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: android.net.Network) {
-                val inetAddress = pickDeviceAddress(getInetAddress())
-                if (inetAddress != null) {
-                    trySend(NetworkState.Connected(inetAddress.hostAddress!!))
-                }
+            override fun onAvailable(network: android.net.Network) = connected(connectivityManager.getLinkProperties(network))
+
+            // у только что появившейся сети адресов может ещё не быть — они приходят сюда
+            override fun onLinkPropertiesChanged(network: android.net.Network, linkProperties: LinkProperties) = connected(linkProperties)
+
+            private fun connected(properties: LinkProperties?) {
+                val address = deviceAddressOf(properties)?.hostAddress ?: return
+                trySend(NetworkState.Connected(address))
             }
 
             override fun onLost(network: android.net.Network) {
@@ -36,9 +40,5 @@ internal class GetNetworkStateUseCaseImpl(context: Context) : GetNetworkStateUse
         awaitClose { connectivityManager.unregisterNetworkCallback(networkStateCallback) }
     }
         .onStart { emit(NetworkState.Disconnected) }
-
-    private fun getInetAddress(): List<InetAddress> {
-        val properties = connectivityManager.getLinkProperties(connectivityManager.activeNetwork)!!
-        return properties.linkAddresses.map { it.address }
-    }
+        .distinctUntilChanged()
 }
