@@ -1,1 +1,1 @@
-Fixed crashes: network play in tic-tac-toe and closing the hero page.
+The app now works without location access. Android 13 or newer is required.
