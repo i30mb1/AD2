@@ -8,7 +8,7 @@ pluginManager.withPlugin("com.android.application") {
             viewBinding = true
         }
         defaultConfig {
-            minSdk = 31
+            minSdk = 33
             // Google Play requires targetSdk 37 from August 2027; on large screens orientation/size limits are ignored
             targetSdk = 37
             testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -41,7 +41,7 @@ pluginManager.withPlugin("com.android.library") {
             viewBinding = true
         }
         defaultConfig {
-            minSdk = 31
+            minSdk = 33
             testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         }
         compileOptions {
