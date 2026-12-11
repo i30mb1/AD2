@@ -301,10 +301,10 @@ private fun RowContent(row: InfoRow, info: VOHeroInfo, guide: VOGuide?) {
                     MatchupColumn(stringResource(R.string.hard_to_win_heroes), guide.hardToWin, consColor, Modifier.weight(1f))
                 }
             }
-            if (description.wiki.counters.isNotEmpty()) CountersSection(description.wiki.counters)
+            if (description.wiki.counters.isNotEmpty()) CountersSection(description.wiki)
         }
-        InfoRow.ITEMS -> ItemsSection(description.wiki.recommendedItems)
-        InfoRow.TIPS -> StrategySection(description.wiki.playstyle, description.wiki.tips)
+        InfoRow.ITEMS -> ItemsSection(description.wiki)
+        InfoRow.TIPS -> StrategySection(description.wiki)
         InfoRow.CHANGES -> ChangesSection(description.changes)
         InfoRow.LORE -> LoreSection(description.bio, description.trivia)
     }

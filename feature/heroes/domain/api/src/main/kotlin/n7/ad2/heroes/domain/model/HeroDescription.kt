@@ -31,7 +31,11 @@ data class HeroWiki(
     val counters: List<WikiSection> = listOf(),
     val playstyle: Playstyle? = null,
     val tips: List<WikiSection> = listOf(),
+    /** Blocks a person wrote or checked, the others came from the wiki as they are. */
+    val verified: Set<WikiBlock> = setOf(),
 )
+
+enum class WikiBlock { PLAYSTYLE, TIPS, ITEMS, COUNTERS }
 
 /** [level] 2 is a section, 3 and deeper are its parts, e.g. "Bad against" → "Items". */
 data class WikiSection(val title: String, val level: Int, val entries: List<WikiEntry>)
@@ -132,6 +136,8 @@ data class Ability(
     val duration: String? = null,
     val params: List<AbilityParam> = listOf(),
     val wikiNotes: List<WikiNote> = listOf(),
+    /** A person checked [wikiNotes]. */
+    val isWikiVerified: Boolean = false,
 )
 
 /** [talent], [shard] and [scepter] are the values with the corresponding upgrade. */

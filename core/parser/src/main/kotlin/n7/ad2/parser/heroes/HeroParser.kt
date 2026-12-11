@@ -7,6 +7,8 @@ import n7.ad2.parser.LocaleHeroes
 import n7.ad2.parser.assetsDatabase
 import n7.ad2.parser.assetsDatabaseHeroes
 import n7.ad2.parser.connectToWiki
+import n7.ad2.parser.editor.EditorStore
+import n7.ad2.parser.editor.copy
 import n7.ad2.parser.heroes.valve.ValveApi
 import n7.ad2.parser.heroes.valve.ValveHeroParser
 import n7.ad2.parser.heroes.valve.ValvePatchNotes
@@ -128,6 +130,9 @@ fun main() {
 
 // ===== PRIVATE ORCHESTRATION =====
 
+/** Texts people wrote in the panel lie over the data of every run. */
+private val editorStore by lazy { EditorStore(File(System.getProperty("user.dir"))) }
+
 private fun loadAbilityImages(data: JSONObject) {
     ValveHeroParser.abilityKeys(data).forEach { key ->
         try {
@@ -181,7 +186,8 @@ private fun loadHero(hero: ValveApi.HeroListItem, locale: LocaleHeroes, data: JS
     }
 
     val path = "$assetsDatabaseHeroes/${hero.folderName}/${locale.folder}"
-    val isSaved = saveFile(path, "description.json", result.toJSONString())
+    val description = editorStore.withVerified(hero.folderName, locale.folder, result.copy())
+    val isSaved = saveFile(path, "description.json", description.toJSONString())
     println(if (isSaved) "  ✓ ${locale.folder}: saved" else "  - ${locale.folder}: no changes")
 }
 

@@ -310,7 +310,7 @@ private fun AbilityExtras(ability: Ability, changes: List<Pair<PatchChange, List
         ) {
             when (extra) {
                 Extra.NOTES -> ability.notes.forEach { BulletText(it) }
-                Extra.WIKI -> AbilityWikiNotes(ability.wikiNotes)
+                Extra.WIKI -> AbilityWikiNotes(ability.wikiNotes, ability.isWikiVerified)
                 Extra.CHANGES -> AbilityChanges(changes)
                 null -> Unit
             }

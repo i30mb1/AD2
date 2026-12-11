@@ -89,6 +89,7 @@
     <string name="ability_duration">Длительность</string>
 
     <!-- hero info: wiki and patches -->
+    <string name="info_checked">Проверено человеком</string>
     <string name="info_wiki_hint">Данные сообщества, могут отставать от текущего патча</string>
     <string name="info_items">Рекомендуемые предметы</string>
     <string name="info_counters">Противостояние</string>

@@ -33,6 +33,7 @@ import n7.ad2.heroes.domain.model.Role
 import n7.ad2.heroes.domain.model.SpellImmunity
 import n7.ad2.heroes.domain.model.TalentLevel
 import n7.ad2.heroes.domain.model.TargetTeam
+import n7.ad2.heroes.domain.model.WikiBlock
 import n7.ad2.heroes.domain.model.WikiEntry
 import n7.ad2.heroes.domain.model.WikiNote
 import n7.ad2.heroes.domain.model.WikiSection
@@ -60,7 +61,14 @@ internal class GetHeroDescriptionUseCaseImpl(
 /** Keys come from core/parser, unknown ones are skipped so new datafeed values never crash the screen. */
 private inline fun <reified T : Enum<T>> String?.toEnum(): T? = this?.let { key -> enumValues<T>().firstOrNull { it.name.equals(key, ignoreCase = true) } }
 
-private fun HeroDescriptionJson.toHeroDescription(): HeroDescription = HeroDescription(
+private val wikiBlocks = mapOf(
+    "guide" to WikiBlock.PLAYSTYLE,
+    "tips" to WikiBlock.TIPS,
+    "items" to WikiBlock.ITEMS,
+    "counters" to WikiBlock.COUNTERS,
+)
+
+internal fun HeroDescriptionJson.toHeroDescription(): HeroDescription = HeroDescription(
     name = name,
     primaryAttribute = primaryAttribute.toEnum<HeroAttribute>() ?: HeroAttribute.UNIVERSAL,
     attackType = attackType.toEnum<AttackType>() ?: AttackType.MELEE,
@@ -93,7 +101,7 @@ private fun HeroDescriptionJson.toHeroDescription(): HeroDescription = HeroDescr
         visionDay = stats.visionDay,
         visionNight = stats.visionNight,
     ),
-    abilities = abilities.map { ability -> ability.toAbility() },
+    abilities = abilities.map { ability -> ability.toAbility(isWikiVerified = "ability/${ability.key}/wikiNotes" in verified) },
     talents = talents.map { talent -> TalentLevel(talent.level, talent.left, talent.right) },
     facets = facets.map { facet -> Facet(facet.name, facet.description) },
     trivia = trivia,
@@ -102,6 +110,7 @@ private fun HeroDescriptionJson.toHeroDescription(): HeroDescription = HeroDescr
         counters = wiki.counters.toSections(),
         playstyle = wiki.guide?.playstyle?.let { Playstyle(it.text, it.pros, it.cons) },
         tips = wiki.guide?.tips.orEmpty().toSections(),
+        verified = verified.mapNotNull(wikiBlocks::get).toSet(),
     ),
     changes = changes.map { change ->
         PatchChange(
@@ -126,7 +135,7 @@ private fun List<WikiSectionJson>.toSections() = map { section ->
 
 private fun PatchNoteJson.toPatchNote() = PatchNote(text, indent)
 
-private fun AbilityJson.toAbility(): Ability = Ability(
+private fun AbilityJson.toAbility(isWikiVerified: Boolean): Ability = Ability(
     name = name,
     imageUrl = if (image.isEmpty()) "" else "file:///android_asset/$image",
     kind = kind.toEnum<AbilityKind>() ?: AbilityKind.BASIC,
@@ -149,4 +158,5 @@ private fun AbilityJson.toAbility(): Ability = Ability(
     duration = duration,
     params = params.map { param -> AbilityParam(param.label, param.value, param.talent, param.shard, param.scepter) },
     wikiNotes = wikiNotes.map { WikiNote(it.text, it.tag, it.indent) },
+    isWikiVerified = isWikiVerified,
 )
