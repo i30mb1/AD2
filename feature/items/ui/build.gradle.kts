@@ -16,4 +16,6 @@ dependencies {
     implementation(projects.feature.items.domain.api)
 
     ksp(libs.daggerAnnotation)
+
+    testImplementation(libs.test.junit.kotlin)
 }

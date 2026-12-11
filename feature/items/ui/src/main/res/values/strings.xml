@@ -2,6 +2,7 @@
 <resources>
 
 
-    <string name="desc_dota_item" translatable="false">dota item</string>
-    <string name="search_item">Search item</string>
+    <string name="search_item">Search</string>
+    <string name="items_title">Items</string>
+    <string name="items_all">All</string>
 </resources>

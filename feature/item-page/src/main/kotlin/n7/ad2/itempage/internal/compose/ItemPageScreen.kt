@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
@@ -23,25 +24,25 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.windowInsetsTopHeight
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.material.Divider
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,19 +56,23 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import java.text.NumberFormat
 import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.core.ui.compose.view.ErrorScreen
 import n7.ad2.core.ui.compose.view.LoadingScreen
+import n7.ad2.core.ui.compose.view.NumberText
+import n7.ad2.core.ui.compose.view.SectionTitle
+import n7.ad2.core.ui.compose.view.StyleKit
+import n7.ad2.core.ui.compose.view.TileButton
 import n7.ad2.feature.item.page.R
 import n7.ad2.itempage.internal.ItemInfoViewModel
 import n7.ad2.itempage.internal.domain.vo.VOAbility
@@ -80,13 +85,9 @@ import n7.ad2.itempage.internal.domain.vo.VORecipe
 import n7.ad2.itempage.internal.domain.vo.VORecommendation
 import n7.ad2.itempage.internal.domain.vo.VOSection
 import n7.ad2.itempage.internal.domain.vo.VOSectionKind
-import java.text.NumberFormat
 
 private val headerTopColor = Color(0xFF3A3020)
-private val goldColor = Color(0xFFE8C25A)
-private val bonusColor = Color(0xFF8BC34A)
 private val manaColor = Color(0xFF3D7BD8)
-private val lineColor = Color(0xFF3A3D43)
 private val itemTileWidth = 58.dp
 private val itemTileHeight = 42.dp
 
@@ -107,6 +108,10 @@ internal fun ItemPageScreen(
     }
 }
 
+/**
+ * The picture and the price first, then what the item gives in large numbers, then how it is built and what it does.
+ * Only what is one thing stays a card (an ability, the build); lists lie on the page under a marked title.
+ */
 @Composable
 private fun ItemPage(
     page: VOItemPage,
@@ -123,7 +128,7 @@ private fun ItemPage(
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(bottom = insetsBottom + 24.dp),
         ) {
             item(key = "header") { Header(page, onBackClicked) }
@@ -152,43 +157,34 @@ private fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit)
         modifier = modifier
             .padding(horizontal = 12.dp)
             .fillMaxWidth()
-            .clip(AppTheme.shape.medium)
-            .background(AppTheme.color.surface)
-            .padding(12.dp),
+            .clip(StyleKit.cardShape)
+            .background(StyleKit.tile)
+            .padding(14.dp),
     ) {
         content()
     }
 }
 
+/** A part of the page that is not a card: a marked title and the content under it. */
 @Composable
-private fun Caption(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text.uppercase(),
-        style = AppTheme.style.body,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 0.8.sp,
-        color = AppTheme.color.textSecondaryColor,
-        modifier = modifier,
-    )
+private fun Part(title: String, trailing: String? = null, content: @Composable () -> Unit) {
+    Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp)) {
+        SectionTitle(title, Modifier.padding(start = 4.dp, bottom = 8.dp), trailing = trailing)
+        content()
+    }
 }
 
 @Composable
-private fun Gold(cost: Int?, modifier: Modifier = Modifier, fontSize: Int = 11) {
+private fun Gold(cost: Int?, modifier: Modifier = Modifier, fontSize: Int = 15) {
     if (cost == null) return
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier
-                .size((fontSize - 2).dp)
+                .size((fontSize * 0.55f).dp)
                 .clip(CircleShape)
-                .background(goldColor),
+                .background(StyleKit.gold),
         )
-        Text(
-            text = NumberFormat.getIntegerInstance().format(cost),
-            fontSize = fontSize.sp,
-            fontWeight = FontWeight.Bold,
-            color = goldColor,
-            modifier = Modifier.padding(start = 4.dp),
-        )
+        NumberText(text = NumberFormat.getIntegerInstance().format(cost), fontSize = fontSize.sp, color = StyleKit.gold, modifier = Modifier.padding(start = 4.dp))
     }
 }
 
@@ -199,21 +195,17 @@ private fun Header(page: VOItemPage, onBackClicked: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .background(Brush.verticalGradient(listOf(headerTopColor, AppTheme.color.background)))
-            .padding(top = insetsTop),
+            .padding(top = insetsTop + 4.dp),
     ) {
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+        TileButton(
+            icon = Icons.AutoMirrored.Filled.ArrowBack,
             contentDescription = stringResource(R.string.desc_back),
-            tint = AppTheme.color.textColor,
-            modifier = Modifier
-                .padding(4.dp)
-                .size(44.dp)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onBackClicked)
-                .padding(10.dp),
+            onClick = onBackClicked,
+            modifier = Modifier.padding(start = 10.dp),
+            background = Color.Black.copy(alpha = 0.35f),
         )
         Row(
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 14.dp),
+            modifier = Modifier.padding(start = 14.dp, end = 16.dp, top = 10.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AsyncImage(
@@ -222,20 +214,20 @@ private fun Header(page: VOItemPage, onBackClicked: () -> Unit) {
                 contentScale = ContentScale.Crop,
                 placeholder = painterResource(R.drawable.item_placeholder),
                 modifier = Modifier
-                    .size(width = 110.dp, height = 80.dp)
-                    .shadow(12.dp, AppTheme.shape.medium)
-                    .clip(AppTheme.shape.medium),
+                    .size(width = 150.dp, height = 109.dp)
+                    .shadow(12.dp, StyleKit.cardShape)
+                    .clip(StyleKit.cardShape),
             )
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .padding(start = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(text = page.title, fontSize = 22.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, color = AppTheme.color.textColor)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Gold(page.cost, fontSize = 14)
-                    page.boughtFrom?.let { shop -> Tag(shop) }
+                Text(text = page.title, fontSize = 26.sp, lineHeight = 28.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.3).sp, color = AppTheme.color.textColor)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Gold(page.cost, fontSize = 24)
+                    page.boughtFrom?.let { shop -> Text(text = shop, fontSize = 13.sp, color = AppTheme.color.textSecondaryColor) }
                 }
             }
         }
@@ -245,45 +237,36 @@ private fun Header(page: VOItemPage, onBackClicked: () -> Unit) {
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
                 fontStyle = FontStyle.Italic,
-                color = AppTheme.color.textSecondaryColor.copy(alpha = 0.75f),
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 6.dp),
+                color = StyleKit.faint,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
             )
         }
     }
 }
 
-@Composable
-private fun Tag(text: String) {
-    Text(
-        text = text,
-        fontSize = 11.sp,
-        color = AppTheme.color.textSecondaryColor,
-        modifier = Modifier
-            .border(1.dp, lineColor, AppTheme.shape.small)
-            .padding(horizontal = 6.dp, vertical = 2.dp),
-    )
-}
-
-@OptIn(ExperimentalLayoutApi::class)
+/** The first bonus is what the item is bought for, it is the large one; the rest is a column of numbers. */
 @Composable
 private fun Bonuses(bonuses: List<VOBonus>) {
-    Card {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            bonuses.forEach { bonus ->
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        bonuses.forEachIndexed { index, bonus ->
+            val isLead = index == 0
+            Row(modifier = Modifier.padding(top = if (index <= 1) 0.dp else 2.dp, bottom = if (isLead) 6.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (bonus.value.isNotEmpty()) {
+                    NumberText(
+                        text = bonus.value,
+                        fontSize = if (isLead) 38.sp else 19.sp,
+                        color = if (isLead) StyleKit.good else AppTheme.color.textColor,
+                        modifier = Modifier
+                            .widthIn(min = if (isLead) 0.dp else 52.dp)
+                            .padding(end = 10.dp),
+                    )
+                }
                 Text(
-                    text = buildAnnotatedString {
-                        if (bonus.value.isNotEmpty()) {
-                            withStyle(SpanStyle(color = bonusColor, fontWeight = FontWeight.Bold)) { append(bonus.value) }
-                            append(' ')
-                        }
-                        append(bonus.text)
-                    },
-                    fontSize = 13.sp,
-                    color = AppTheme.color.textColor,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(AppTheme.color.background)
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    text = if (isLead) bonus.text.uppercase() else bonus.text,
+                    fontSize = 14.sp,
+                    fontWeight = if (isLead) FontWeight.Black else FontWeight.Normal,
+                    letterSpacing = if (isLead) 0.8.sp else 0.sp,
+                    color = if (isLead) AppTheme.color.textColor else AppTheme.color.textSecondaryColor,
                 )
             }
         }
@@ -294,7 +277,7 @@ private fun Bonuses(bonuses: List<VOBonus>) {
 private fun ItemTile(link: VOItemLink?, cost: Int?, onClick: (() -> Unit)?, isResult: Boolean = false) {
     Column(
         modifier = Modifier
-            .clip(AppTheme.shape.small)
+            .clip(StyleKit.chipShape)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -307,15 +290,15 @@ private fun ItemTile(link: VOItemLink?, cost: Int?, onClick: (() -> Unit)?, isRe
                 placeholder = painterResource(R.drawable.item_placeholder),
                 modifier = Modifier
                     .size(itemTileWidth, itemTileHeight)
-                    .clip(AppTheme.shape.small)
-                    .then(if (isResult) Modifier.border(2.dp, AppTheme.color.primary, AppTheme.shape.small) else Modifier),
+                    .clip(RoundedCornerShape(8.dp))
+                    .then(if (isResult) Modifier.border(2.dp, AppTheme.color.primary, RoundedCornerShape(8.dp)) else Modifier),
             )
         } else {
             Box(
                 modifier = Modifier
                     .size(itemTileWidth, itemTileHeight)
-                    .clip(AppTheme.shape.small)
-                    .background(lineColor),
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(AppTheme.color.background),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(text = stringResource(R.string.item_recipe), fontSize = 10.sp, color = AppTheme.color.textSecondaryColor)
@@ -330,7 +313,7 @@ private fun Operator(text: String) {
     Text(
         text = text,
         fontSize = 18.sp,
-        color = AppTheme.color.textSecondaryColor,
+        color = StyleKit.faint,
         modifier = Modifier
             .height(itemTileHeight)
             .padding(top = 8.dp),
@@ -340,10 +323,13 @@ private fun Operator(text: String) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Recipe(recipe: VORecipe, page: VOItemPage, onItemClicked: (key: String) -> Unit) {
-    Card {
-        Caption(stringResource(R.string.item_build))
+    Part(stringResource(R.string.item_build)) {
         FlowRow(
-            modifier = Modifier.padding(top = 12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(StyleKit.cardShape)
+                .background(StyleKit.tile)
+                .padding(14.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -361,24 +347,24 @@ private fun Recipe(recipe: VORecipe, page: VOItemPage, onItemClicked: (key: Stri
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** A row per item this one builds into: the picture, the name and the price, the whole row opens it. */
 @Composable
 private fun Upgrades(upgrades: List<VOItemLink>, onItemClicked: (key: String) -> Unit) {
-    Card {
-        Caption(stringResource(R.string.upgrade_in))
-        FlowRow(
-            modifier = Modifier.padding(top = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+    Part(stringResource(R.string.upgrade_in), trailing = upgrades.size.toString().takeIf { upgrades.size > 1 }) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(StyleKit.cardShape)
+                .background(StyleKit.tile),
         ) {
-            upgrades.forEach { upgrade ->
-                Column(
+            upgrades.forEachIndexed { index, upgrade ->
+                if (index > 0) Box(Modifier.padding(horizontal = 12.dp).fillMaxWidth().height(1.dp).background(StyleKit.hairline))
+                Row(
                     modifier = Modifier
-                        .widthIn(max = 76.dp)
-                        .clip(AppTheme.shape.small)
-                        .clickable(role = Role.Button) { onItemClicked(upgrade.key) },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                        .fillMaxWidth()
+                        .clickable(role = Role.Button) { onItemClicked(upgrade.key) }
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     AsyncImage(
                         model = upgrade.imageUrl,
@@ -386,12 +372,19 @@ private fun Upgrades(upgrades: List<VOItemLink>, onItemClicked: (key: String) ->
                         contentScale = ContentScale.Crop,
                         placeholder = painterResource(R.drawable.item_placeholder),
                         modifier = Modifier
-                            .size(itemTileWidth, itemTileHeight)
-                            .clip(AppTheme.shape.small),
+                            .size(width = 72.dp, height = 52.dp)
+                            .clip(RoundedCornerShape(8.dp)),
                     )
-                    // two lines for every name, so the prices of a row stay on one line
-                    Text(text = upgrade.name, fontSize = 11.sp, lineHeight = 13.sp, color = AppTheme.color.textSecondaryColor, textAlign = TextAlign.Center, minLines = 2, maxLines = 2)
-                    Gold(upgrade.cost)
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(text = upgrade.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AppTheme.color.textColor, maxLines = 2)
+                        Gold(upgrade.cost, fontSize = 17)
+                    }
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = StyleKit.faint)
                 }
             }
         }
@@ -404,50 +397,32 @@ private fun AbilityCard(ability: VOAbility, playingUrl: String?, onPlayClicked: 
     var areNotesOpen by rememberSaveable(ability.name) { mutableStateOf(false) }
     Card {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            ability.kind?.let { kind ->
-                val isPassive = kind.startsWith("Пассив", ignoreCase = true) || kind.startsWith("Passive", ignoreCase = true)
-                Text(
-                    text = kind.uppercase(),
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.6.sp,
-                    color = Color.White,
-                    modifier = Modifier
-                        .padding(end = 8.dp)
-                        .clip(AppTheme.shape.small)
-                        .background(if (isPassive) lineColor else AppTheme.color.primary)
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                ability.kind?.let { kind ->
+                    val isPassive = kind.startsWith("Пассив", ignoreCase = true) || kind.startsWith("Passive", ignoreCase = true)
+                    Text(
+                        text = kind.uppercase(),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 0.8.sp,
+                        color = if (isPassive) StyleKit.faint else StyleKit.bad,
+                    )
+                }
+                Text(text = ability.name, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = AppTheme.color.textColor)
             }
-            Text(
-                text = ability.name,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                color = AppTheme.color.textColor,
-                modifier = Modifier.weight(1f),
-            )
             ability.audioUrl?.let { url ->
                 val isPlaying = playingUrl == url
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(CircleShape)
-                        .background(AppTheme.color.background)
-                        .clickable(role = Role.Button, onClickLabel = stringResource(R.string.desc_play_sound)) { onPlayClicked(url) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    // the core icon set has no "stop", a square says it as well
-                    if (isPlaying) {
-                        Box(
-                            Modifier
-                                .size(10.dp)
-                                .clip(RoundedCornerShape(2.dp))
-                                .background(AppTheme.color.primary),
-                        )
-                    } else {
-                        Icon(Icons.Default.PlayArrow, contentDescription = stringResource(R.string.desc_play_sound), tint = AppTheme.color.primary, modifier = Modifier.size(18.dp))
-                    }
-                }
+                // the core icon set has no "stop", a cross says it as well
+                TileButton(
+                    icon = if (isPlaying) Icons.Default.Close else Icons.Default.PlayArrow,
+                    contentDescription = stringResource(R.string.desc_play_sound),
+                    onClick = { onPlayClicked(url) },
+                    modifier = Modifier.semantics { selected = isPlaying },
+                    size = 40.dp,
+                    isFilled = isPlaying,
+                    background = AppTheme.color.background,
+                    tint = AppTheme.color.primary,
+                )
             }
         }
         if (ability.cooldown != null || ability.mana != null || ability.params.isNotEmpty()) {
@@ -462,7 +437,7 @@ private fun AbilityCard(ability: VOAbility, playingUrl: String?, onPlayClicked: 
             }
         }
         ability.effects.forEach { effect ->
-            Text(text = effect, fontSize = 13.sp, color = bonusColor, modifier = Modifier.padding(top = 8.dp))
+            Text(text = effect, fontSize = 13.sp, color = StyleKit.good, modifier = Modifier.padding(top = 8.dp))
         }
         ability.text.forEach { paragraph ->
             Text(text = paragraph, fontSize = 14.sp, lineHeight = 20.sp, color = AppTheme.color.textColor.copy(alpha = 0.87f), modifier = Modifier.padding(top = 10.dp))
@@ -472,47 +447,53 @@ private fun AbilityCard(ability: VOAbility, playingUrl: String?, onPlayClicked: 
             Text(
                 text = if (areNotesOpen) stringResource(R.string.item_hide_notes) else stringResource(R.string.item_notes, ability.notes.size),
                 fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                color = AppTheme.color.primary,
+                fontWeight = FontWeight.Bold,
+                color = AppTheme.color.textColor,
+                textAlign = TextAlign.Center,
                 modifier = Modifier
-                    .padding(top = 10.dp)
-                    .clip(AppTheme.shape.small)
+                    .padding(top = 12.dp)
+                    .fillMaxWidth()
+                    .clip(StyleKit.tileShape)
+                    .border(1.dp, if (areNotesOpen) AppTheme.color.primary else Color.White.copy(alpha = 0.14f), StyleKit.tileShape)
                     .clickable(role = Role.Button) { areNotesOpen = !areNotesOpen }
-                    .padding(vertical = 2.dp),
+                    .padding(vertical = 11.dp),
             )
-            if (areNotesOpen) Bullets(ability.notes, Modifier.padding(top = 6.dp))
+            if (areNotesOpen) Bullets(ability.notes, Modifier.padding(top = 10.dp))
         }
     }
 }
 
+/** With a dot it is a cost (cooldown, mana) and its number is in the number font, without one it is a word about the ability. */
 @Composable
 private fun Pill(text: String, dotColor: Color?) {
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .then(if (dotColor != null) Modifier.background(AppTheme.color.background) else Modifier.border(1.dp, lineColor, RoundedCornerShape(12.dp)))
-            .padding(horizontal = 8.dp, vertical = 3.dp),
+            .clip(RoundedCornerShape(8.dp))
+            .background(AppTheme.color.background)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (dotColor != null) {
             Box(
                 Modifier
-                    .padding(end = 5.dp)
-                    .size(8.dp)
+                    .padding(end = 6.dp)
+                    .size(9.dp)
                     .clip(RoundedCornerShape(2.dp))
                     .background(dotColor),
             )
+            NumberText(text = text, fontSize = 16.sp)
+        } else {
+            Text(text = text, fontSize = 12.sp, color = AppTheme.color.textSecondaryColor)
         }
-        Text(text = text, fontSize = 12.sp, color = if (dotColor != null) AppTheme.color.textColor else AppTheme.color.textSecondaryColor)
     }
 }
 
 @Composable
 private fun Facts(facts: List<VOFact>, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
-        facts.forEach { fact ->
-            Divider(color = lineColor, modifier = Modifier.padding(top = 6.dp))
-            Row(modifier = Modifier.padding(top = 6.dp)) {
+        facts.forEachIndexed { index, fact ->
+            if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(StyleKit.hairline))
+            Row(modifier = Modifier.padding(vertical = 7.dp)) {
                 Text(text = fact.key, fontSize = 13.sp, color = AppTheme.color.textSecondaryColor, modifier = Modifier.weight(1f))
                 Text(
                     text = fact.value,
@@ -529,30 +510,26 @@ private fun Facts(facts: List<VOFact>, modifier: Modifier = Modifier) {
 
 @Composable
 private fun Properties(properties: List<VOFact>) {
-    Card {
-        Caption(stringResource(R.string.properties))
-        Facts(properties, Modifier.padding(top = 4.dp))
-    }
+    Part(stringResource(R.string.properties)) { Facts(properties, Modifier.padding(horizontal = 4.dp)) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Recommendations(recommendations: List<VORecommendation>, onHeroClicked: (name: String) -> Unit) {
-    Card {
-        Caption(stringResource(R.string.recommended_for))
-        recommendations.forEach { recommendation ->
+    Part(stringResource(R.string.recommended_for)) {
+        recommendations.forEachIndexed { index, recommendation ->
             Text(
                 text = recommendation.text,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
                 color = AppTheme.color.textSecondaryColor,
-                modifier = Modifier.padding(top = 12.dp),
+                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = if (index == 0) 0.dp else 12.dp),
             )
             if (recommendation.heroes.isNotEmpty()) {
                 FlowRow(
                     modifier = Modifier.padding(top = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     recommendation.heroes.forEach { hero -> HeroChip(hero, onHeroClicked) }
                 }
@@ -565,10 +542,11 @@ private fun Recommendations(recommendations: List<VORecommendation>, onHeroClick
 private fun HeroChip(hero: VOHero, onHeroClicked: (name: String) -> Unit) {
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(AppTheme.color.background)
+            .height(34.dp)
+            .clip(StyleKit.chipShape)
+            .background(StyleKit.tile)
             .clickable(role = Role.Button) { onHeroClicked(hero.name) }
-            .padding(start = 3.dp, end = 8.dp, top = 3.dp, bottom = 3.dp),
+            .padding(start = 4.dp, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AsyncImage(
@@ -576,10 +554,10 @@ private fun HeroChip(hero: VOHero, onHeroClicked: (name: String) -> Unit) {
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
-                .size(18.dp)
-                .clip(CircleShape),
+                .size(width = 38.dp, height = 26.dp)
+                .clip(RoundedCornerShape(7.dp)),
         )
-        Text(text = hero.name, fontSize = 12.sp, color = AppTheme.color.textColor, modifier = Modifier.padding(start = 5.dp))
+        Text(text = hero.name, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = AppTheme.color.textColor, modifier = Modifier.padding(start = 7.dp))
     }
 }
 
@@ -596,18 +574,17 @@ private fun Section(section: VOSection) {
         modifier = Modifier
             .padding(horizontal = 12.dp)
             .fillMaxWidth()
-            .clip(AppTheme.shape.medium)
-            .background(AppTheme.color.surface),
+            .clip(StyleKit.tileShape)
+            .background(StyleKit.tile),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { isOpen = !isOpen }
-                .padding(horizontal = 12.dp, vertical = 14.dp),
+                .clickable(role = Role.Button) { isOpen = !isOpen }
+                .padding(start = 14.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Caption(stringResource(title), Modifier.weight(1f))
-            Text(text = section.items.size.toString(), fontSize = 12.sp, color = AppTheme.color.textSecondaryColor)
+            SectionTitle(stringResource(title), Modifier.weight(1f), trailing = section.items.size.toString())
             Icon(
                 imageVector = Icons.Default.KeyboardArrowDown,
                 contentDescription = null,
@@ -617,7 +594,7 @@ private fun Section(section: VOSection) {
                     .rotate(if (isOpen) 180f else 0f),
             )
         }
-        if (isOpen) Bullets(section.items, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 14.dp))
+        if (isOpen) Bullets(section.items, Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp))
     }
 }
 
@@ -655,7 +632,7 @@ private fun ItemPagePreview() {
         recommendations = listOf(VORecommendation("Героям с длинным произнесением", listOf(VOHero("Enigma", ""), VOHero("Sand King", "")))),
         sections = listOf(VOSection(VOSectionKind.TIPS, listOf("Совет"))),
     )
-    AppTheme {
+    AppTheme(isDarkTheme = true) {
         ItemPage(page, null, {}, {}, {}, {})
     }
 }

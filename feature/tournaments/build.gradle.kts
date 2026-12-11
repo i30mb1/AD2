@@ -4,11 +4,9 @@ plugins {
     id("n7.plugins.kotlin-ksp")
 }
 
-// the module is built in release only (see convention.android-library), its unit tests run on that variant
-androidComponents {
-    beforeVariants(selector().withBuildType("release")) { variantBuilder ->
-        (variantBuilder as com.android.build.api.variant.HasUnitTestBuilder).enableUnitTest = true
-    }
+android {
+    // the library convention turns the debug variant off for modules that are not ui/impl/demo, unit tests run on release
+    testBuildType = "release"
 }
 
 dependencies {

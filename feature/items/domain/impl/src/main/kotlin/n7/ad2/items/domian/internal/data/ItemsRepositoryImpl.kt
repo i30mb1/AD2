@@ -1,6 +1,7 @@
 package n7.ad2.items.domian.internal.data
 
 import android.app.Application
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -14,7 +15,9 @@ import org.json.JSONObject
 
 internal class ItemsRepositoryImpl(private val itemsDao: ItemsDao, private val application: Application) : ItemsRepository {
 
-    private val mapper by lazy { ItemDatabaseToItemMapper(loadTitles()) }
+    // 0 is "no price": the list is mapped again on every change of the table, the files are read once
+    private val costs = ConcurrentHashMap<String, Int>()
+    private val mapper by lazy { ItemDatabaseToItemMapper(loadTitles(), ::cost) }
 
     override fun getAllItems(): Flow<List<Item>> = flow {
         syncWithAssets()
@@ -55,6 +58,11 @@ internal class ItemsRepositoryImpl(private val itemsDao: ItemsDao, private val a
         val json = JSONObject(readAsset("items/names.json"))
         json.keys().asSequence().associateWith { key -> json.getString(key) }
     }.getOrDefault(emptyMap())
+
+    /** The price is the same in every language, the English file is the one every item has. */
+    private fun cost(key: String): Int? = costs.getOrPut(key) {
+        runCatching { parseItemCost(readAsset("items/$key/en/description.json")) }.getOrNull() ?: 0
+    }.takeIf { it > 0 }
 
     private fun readAsset(path: String): String = application.assets.open(path).bufferedReader().use { it.readText() }
 }
