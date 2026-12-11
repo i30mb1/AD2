@@ -154,7 +154,7 @@
     <string name="info_hero_level">Уровень героя</string>
     <string name="info_roles">Роли</string>
     <string name="ability_innate_short">Врожд.</string>
-    <string name="aghanim_tab">Аганим, шард</string>
+    <string name="aghanim_tab">Аганим</string>
     <string name="aghanim_new_ability">Новая способность</string>
     <string name="aghanim_change">Улучшение</string>
     <string name="aghanim_none">Способности не меняет</string>

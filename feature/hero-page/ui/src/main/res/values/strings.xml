@@ -161,7 +161,7 @@
     <string name="info_hero_level">Hero level</string>
     <string name="info_roles">Roles</string>
     <string name="ability_innate_short">Innate</string>
-    <string name="aghanim_tab">Scepter, shard</string>
+    <string name="aghanim_tab">Aghanim</string>
     <string name="aghanim_new_ability">New ability</string>
     <string name="aghanim_change">Upgrade</string>
     <string name="aghanim_none">Changes no abilities</string>

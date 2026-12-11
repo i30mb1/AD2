@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -41,6 +42,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
@@ -48,13 +50,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import n7.ad2.core.ui.compose.AppTheme
+import n7.ad2.core.ui.compose.view.NumberText
+import n7.ad2.core.ui.compose.view.StyleKit
 import n7.ad2.feature.hero.page.ui.R
 import n7.ad2.hero.page.internal.info.domain.vo.VOAbilityTalent
 import n7.ad2.heroes.domain.model.Ability
 import n7.ad2.heroes.domain.model.PatchChange
 import n7.ad2.heroes.domain.model.PatchNote
 
-private val footerBackground = Color(0xFF26282C)
+private val footerBackground = Color(0x38000000)
 private val talentColor = InfoColors.pure
 
 /**
@@ -66,10 +70,10 @@ internal fun AbilityPanel(ability: Ability, talents: List<VOAbilityTalent>, chan
     Column {
         Column(
             Modifier
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = 12.dp)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(AppTheme.color.surface),
+                .clip(StyleKit.cardShape)
+                .background(StyleKit.tile),
         ) {
             Row(
                 modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 12.dp),
@@ -78,7 +82,7 @@ internal fun AbilityPanel(ability: Ability, talents: List<VOAbilityTalent>, chan
                 AbilityImage(ability, 52)
                 HSpace(12.dp)
                 Column {
-                    Text(ability.name, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = AppTheme.color.textColor)
+                    Text(ability.name, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = AppTheme.color.textColor)
                     VSpace(4.dp)
                     AbilityTypeLine(ability, showKind = true)
                 }
@@ -88,6 +92,9 @@ internal fun AbilityPanel(ability: Ability, talents: List<VOAbilityTalent>, chan
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 AbilityBody(ability)
+                // what the items give is said here too: the mark on the icon alone sends people to another tab
+                ability.scepter?.let { UpgradeNote(SCEPTER_SYMBOL, stringResource(R.string.aghanim_scepter), it, ability.params.mapNotNull { param -> param.scepter?.let { param.label to it } }) }
+                ability.shard?.let { UpgradeNote(SHARD_SYMBOL, stringResource(R.string.aghanim_shard), it, ability.params.mapNotNull { param -> param.shard?.let { param.label to it } }) }
                 talents.forEach { talent -> TalentLine(talent) }
             }
             AbilityCosts(ability, Modifier.background(footerBackground))
@@ -155,30 +162,91 @@ internal fun AbilityBody(ability: Ability) {
                     fontSize = 11.5.sp,
                     color = AppTheme.color.textSecondaryColor,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(InfoColors.chip)
-                        .padding(horizontal = 8.dp, vertical = 5.dp),
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color.White.copy(alpha = 0.07f))
+                        .padding(horizontal = 9.dp, vertical = 5.dp),
                 )
             }
         }
     }
-    // labels of the datafeed come in capitals, the app's own ones are written the same way
+    // a line per number: the values by level, and the bonus of a talent in the talents' gold next to them
     val values = buildList {
-        ability.params.forEach { param -> param.value?.let { add(param.label to it) } }
-        ability.castRange?.let { add(stringResource(R.string.ability_cast_range).uppercase() to it) }
-        ability.castPoint?.let { add(stringResource(R.string.ability_cast_point).uppercase() to it) }
-        ability.channelTime?.let { add(stringResource(R.string.ability_channel_time).uppercase() to it) }
-        ability.duration?.let { add(stringResource(R.string.ability_duration).uppercase() to it) }
+        ability.params.forEach { param -> param.value?.let { add(Triple(param.label, it, param.talent)) } }
+        ability.castRange?.let { add(Triple(stringResource(R.string.ability_cast_range), it, null)) }
+        ability.castPoint?.let { add(Triple(stringResource(R.string.ability_cast_point), it, null)) }
+        ability.channelTime?.let { add(Triple(stringResource(R.string.ability_channel_time), it, null)) }
+        ability.duration?.let { add(Triple(stringResource(R.string.ability_duration), it, null)) }
     }
     if (values.isNotEmpty()) {
-        InfoDivider()
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            values.forEach { (label, value) ->
-                Column {
-                    RichText(label, style = AppTheme.style.info.copy(fontSize = 10.sp, letterSpacing = 0.6.sp), color = AppTheme.color.textSecondaryColor)
-                    VSpace(3.dp)
-                    Text(value, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AppTheme.color.textColor)
+        Column {
+            values.forEachIndexed { index, (label, value, talent) ->
+                if (index > 0) InfoDivider()
+                ValueLine(label, value, talent)
+            }
+        }
+    }
+}
+
+/** Labels of the datafeed come in capitals, here they are sentences: "МИН. УРОН" reads as "Мин. урон". */
+@Composable
+private fun ValueLine(label: String, value: String, talent: String?) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 30.dp)
+            .padding(vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RichText(
+            text = label.lowercase().replaceFirstChar { it.uppercase() },
+            style = AppTheme.style.body.copy(fontSize = 12.5.sp),
+            color = AppTheme.color.textSecondaryColor,
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 10.dp),
+        )
+        Text(
+            text = buildAnnotatedString {
+                value.split("/").forEachIndexed { index, part ->
+                    if (index > 0) withStyle(SpanStyle(color = StyleKit.faint)) { append(" / ") }
+                    append(part)
                 }
+            },
+            style = TextStyle(fontFamily = StyleKit.numberFont, fontSize = 18.sp),
+            color = AppTheme.color.textColor,
+            maxLines = 1,
+        )
+        if (talent != null) {
+            HSpace(8.dp)
+            NumberText(talent, fontSize = 16.sp, color = talentColor)
+        }
+    }
+}
+
+/** What Aghanim's Scepter or Shard does to the ability, in the items' blue. */
+@Composable
+private fun UpgradeNote(symbol: String, title: String, text: String, values: List<Pair<String, String>>) {
+    val shape = RoundedCornerShape(10.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(InfoColors.aghanim.copy(alpha = 0.10f))
+            .border(1.dp, InfoColors.aghanim.copy(alpha = 0.28f), shape)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AsyncImage(model = symbol, contentDescription = null, modifier = Modifier.size(20.dp).clip(RoundedCornerShape(5.dp)))
+            HSpace(8.dp)
+            Caption(title, color = InfoColors.aghanim)
+        }
+        RichText(text, style = AppTheme.style.H5.copy(fontSize = 13.sp), color = AppTheme.color.textColor)
+        values.forEach { (label, value) ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RichText(label.lowercase().replaceFirstChar { it.uppercase() }, style = AppTheme.style.body, color = AppTheme.color.textSecondaryColor, modifier = Modifier.weight(1f))
+                HSpace(10.dp)
+                NumberText(value, fontSize = 17.sp)
             }
         }
     }
@@ -189,14 +257,14 @@ private fun TalentLine(talent: VOAbilityTalent) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
-                .size(22.dp)
+                .size(24.dp)
                 .border(1.5.dp, talentColor, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Text(talent.level.toString(), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = talentColor)
+            NumberText(talent.level.toString(), fontSize = 15.sp, color = talentColor)
         }
         HSpace(8.dp)
-        Text(talent.text, fontSize = 12.sp, color = talentColor)
+        Text(talent.text, fontSize = 13.sp, color = talentColor)
     }
 }
 
@@ -225,7 +293,7 @@ internal fun AbilityCosts(ability: Ability, modifier: Modifier = Modifier) {
                 // the vector is a full-color game icon, a tint would flatten it
                 Image(painterResource(n7.ad2.core.ui.R.drawable.cooldown), contentDescription = null, modifier = Modifier.size(13.dp))
                 HSpace(7.dp)
-                Text(cooldown, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = AppTheme.color.textColor)
+                NumberText(cooldown.replace("/", " / "), fontSize = 19.sp)
             }
         }
         costs.forEach { cost ->
@@ -241,7 +309,7 @@ internal fun AbilityCosts(ability: Ability, modifier: Modifier = Modifier) {
                         .background(cost.color),
                 )
                 HSpace(7.dp)
-                Text(cost.value, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = AppTheme.color.textColor)
+                NumberText(cost.value.replace("/", " / "), fontSize = 19.sp)
             }
         }
     }
@@ -268,20 +336,20 @@ private fun AbilityExtras(ability: Ability, changes: List<Pair<PatchChange, List
     var opened by rememberSaveable(ability.name) { mutableStateOf<Extra?>(null) }
     Row(
         modifier = Modifier
-            .padding(start = 16.dp, end = 16.dp, top = 10.dp)
+            .padding(start = 12.dp, end = 12.dp, top = 8.dp)
             .fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         available.forEach { (extra, title, count) ->
             val isOpen = opened == extra
-            val shape = RoundedCornerShape(10.dp)
+            val shape = StyleKit.tileShape
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .height(44.dp)
                     .clip(shape)
-                    .background(if (isOpen) InfoColors.chip else Color.Transparent)
-                    .border(1.dp, if (isOpen) AppTheme.color.primary else InfoColors.chip, shape)
+                    .background(if (isOpen) AppTheme.color.primary.copy(alpha = 0.10f) else Color.Transparent)
+                    .border(if (isOpen) 1.5.dp else 1.dp, if (isOpen) AppTheme.color.primary else Color.White.copy(alpha = 0.14f), shape)
                     .clickable(role = Role.Button) { opened = if (isOpen) null else extra },
                 contentAlignment = Alignment.Center,
             ) {

@@ -37,7 +37,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import n7.ad2.core.ui.compose.AppTheme
+import n7.ad2.core.ui.compose.view.StyleKit
 import n7.ad2.feature.hero.page.ui.R
 import n7.ad2.hero.page.internal.responses.ResponseRingtoneSetter
 import n7.ad2.hero.page.internal.responses.domain.vo.VOResponse
@@ -71,14 +73,14 @@ internal fun ResponseActionsSheet(
         )
 
         Row(verticalAlignment = Alignment.CenterVertically) {
-            PlayButton(isPlaying = isPlaying, onClick = onPlayClick, size = 48)
+            PlayButton(isPlaying = isPlaying, onClick = onPlayClick, size = 52)
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .padding(start = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(text = item.title, style = AppTheme.style.H4, fontWeight = FontWeight.Bold, color = AppTheme.color.textColor)
+                Text(text = item.title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = AppTheme.color.textColor)
                 Text(text = "${item.heroName} · $category", style = AppTheme.style.body, color = AppTheme.color.textSecondaryColor)
                 LinearProgressIndicator(
                     progress = if (isPlaying) progress else 0f,
@@ -97,11 +99,12 @@ internal fun ResponseActionsSheet(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = stringResource(R.string.response_set_as).uppercase(),
-                style = AppTheme.style.body,
-                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 1.2.sp,
                 color = AppTheme.color.textSecondaryColor,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TargetTile(Icons.Default.Phone, R.string.response_target_call, settingTarget == ResponseRingtoneSetter.Target.CALL, Modifier.weight(1f)) {
                     onSetAsClick(ResponseRingtoneSetter.Target.CALL)
                 }
@@ -122,8 +125,8 @@ private fun DownloadRow(isSaved: Boolean, isDownloading: Boolean, onClick: () ->
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .clip(AppTheme.shape.medium)
+            .heightIn(min = 60.dp)
+            .clip(StyleKit.tileShape)
             .background(AppTheme.color.background)
             .clickable(enabled = !isSaved && !isDownloading, role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp),
@@ -158,10 +161,10 @@ private fun DownloadRow(isSaved: Boolean, isDownloading: Boolean, onClick: () ->
 private fun TargetTile(icon: ImageVector, label: Int, isInProgress: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Column(
         modifier = modifier
-            .height(76.dp)
-            .clip(AppTheme.shape.medium)
-            .background(if (isInProgress) AppTheme.color.primary.copy(alpha = 0.16f) else AppTheme.color.background)
-            .border(1.dp, if (isInProgress) AppTheme.color.primary else Color.Transparent, AppTheme.shape.medium)
+            .height(78.dp)
+            .clip(StyleKit.tileShape)
+            .background(if (isInProgress) AppTheme.color.primary.copy(alpha = 0.10f) else AppTheme.color.background)
+            .border(1.5.dp, if (isInProgress) AppTheme.color.primary else Color.Transparent, StyleKit.tileShape)
             .clickable(role = Role.Button, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
