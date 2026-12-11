@@ -1,1 +1,4 @@
-The app now works without location access. Android 13 or newer is required.
+A new look for the whole app: heroes, items, tournaments, matches, news and streams.
+Items show their price and the neighbours of their shop section.
+A live match opens, refreshes by itself and links to its broadcast.
+Fixed a black screen after rotating the phone.
