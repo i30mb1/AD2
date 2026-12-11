@@ -122,7 +122,7 @@ private fun GuideContent(guide: VOGuide) {
         }
         if (guide.durationWinrates.isNotEmpty()) {
             item(key = "durations") {
-                Section(stringResource(R.string.guide_duration_winrate)) { WinrateBars(guide.durationWinrates, goodColor) }
+                Section(stringResource(R.string.guide_duration_winrate)) { WinrateBars(guide.durationWinrates) }
             }
         }
         item(key = "source") {
@@ -146,7 +146,7 @@ private fun Summary(guide: VOGuide) {
         verticalAlignment = Alignment.Bottom,
     ) {
         Column {
-            NumberText(guide.winrate, fontSize = 56.sp, color = goodColor, modifier = Modifier.semantics { contentDescription = "$winrateLabel ${guide.winrate}" })
+            NumberText(guide.winrate, fontSize = 56.sp, color = if (isAboveEven(guide.winrate)) goodColor else badColor, modifier = Modifier.semantics { contentDescription = "$winrateLabel ${guide.winrate}" })
             Text(
                 text = "$winrateLabel · ${guide.matches} ${stringResource(R.string.guide_matches).lowercase()}",
                 fontSize = 12.sp,
@@ -220,7 +220,7 @@ private fun Section(title: String, hint: String? = null, content: @Composable ()
 }
 
 @Composable
-private fun WinrateBars(bars: List<VOGuideBar>, color: Color) {
+private fun WinrateBars(bars: List<VOGuideBar>) {
     val min = bars.minOf { it.winrate }
     val max = bars.maxOf { it.winrate }
     Row(
@@ -239,7 +239,7 @@ private fun WinrateBars(bars: List<VOGuideBar>, color: Color) {
                         .fillMaxWidth()
                         .height(6.dp + 30.dp * fraction)
                         .clip(RoundedCornerShape(3.dp))
-                        .background(color),
+                        .background(if (bar.winrate >= 50.0) goodColor else badColor),
                 )
                 Text(text = bar.label.text(), fontSize = 10.sp, color = AppTheme.color.textSecondaryColor, maxLines = 1)
             }
@@ -330,7 +330,8 @@ private fun PhaseRow(title: String, time: String, color: Color, items: List<VOGu
             Text(text = time, fontSize = 11.sp, color = StyleKit.faint)
         }
         BoxWithConstraints(Modifier.weight(1f)) {
-            val fitted = (maxWidth - PHASE_GAP * (items.size - 1).coerceAtLeast(0)) / items.size.coerceAtLeast(1)
+            // 2 dp spare: the sizes are rounded to pixels, without it the last icon may wrap
+            val fitted = (maxWidth - 2.dp - PHASE_GAP * (items.size - 1).coerceAtLeast(0)) / items.size.coerceAtLeast(1)
             val width = if (fitted >= PHASE_ICON_MIN) minOf(fitted, PHASE_ICON) else PHASE_ICON
             FlowRow(horizontalArrangement = Arrangement.spacedBy(PHASE_GAP), verticalArrangement = Arrangement.spacedBy(PHASE_GAP)) {
                 items.forEach { item ->

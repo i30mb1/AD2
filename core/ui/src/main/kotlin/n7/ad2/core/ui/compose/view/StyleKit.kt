@@ -99,6 +99,20 @@ fun SectionTitle(title: String, modifier: Modifier = Modifier, trailing: String?
     }
 }
 
+/** The name of a section of the app, the largest text of its screen. */
+@Composable
+fun ScreenTitle(title: String, modifier: Modifier = Modifier) {
+    Text(
+        text = title,
+        fontSize = 30.sp,
+        fontWeight = FontWeight.Black,
+        letterSpacing = (-0.3).sp,
+        color = AppTheme.color.textColor,
+        maxLines = 1,
+        modifier = modifier.semantics { heading() },
+    )
+}
+
 /** Square button with an icon, the size of a finger: back, search, play. [isFilled] is the pressed-in state, e.g. a playing line. */
 @Composable
 fun TileButton(

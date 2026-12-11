@@ -8,4 +8,5 @@
     <string name="news_open_original">Open original</string>
     <string name="news_article_error">Could not load the article</string>
     <string name="news_retry">Retry</string>
+    <string name="news_title">News</string>
 </resources>

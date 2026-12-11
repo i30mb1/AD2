@@ -17,3 +17,6 @@ internal fun rankBars(winrates: List<Double>): List<RankBar> {
         RankBar(fraction = if (farthest > 0.0) (abs(winrate - EVEN) / farthest).toFloat() else 0f, isAbove = winrate >= EVEN)
     }
 }
+
+/** Whether a winrate as the page writes it ("47.9%") is on the winning side of the 50% line. */
+internal fun isAboveEven(winrate: String): Boolean = (winrate.trim().removeSuffix("%").toDoubleOrNull() ?: 0.0) >= EVEN

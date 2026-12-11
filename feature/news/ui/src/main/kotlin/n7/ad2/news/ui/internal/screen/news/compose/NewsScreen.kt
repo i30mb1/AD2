@@ -2,12 +2,14 @@ package n7.ad2.news.ui.internal.screen.news.compose
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -29,6 +31,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import kotlinx.coroutines.launch
 import n7.ad2.android.DrawerPercentListener
 import n7.ad2.core.ui.compose.view.FilterChip
+import n7.ad2.core.ui.compose.view.ScreenTitle
 import n7.ad2.core.ui.compose.view.ScrollToTopFab
 import n7.ad2.feature.news.ui.R
 import n7.ad2.news.ui.internal.screen.news.NewsViewModel
@@ -91,9 +94,12 @@ internal fun NewsScreen(viewModel: NewsViewModel, drawerPercentListener: DrawerP
 
 @Composable
 private fun Filters(selected: NewsFilter, onSelect: (NewsFilter) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        FilterChip(stringResource(R.string.news_filter_all), selected == NewsFilter.ALL, onClick = { onSelect(NewsFilter.ALL) })
-        FilterChip(stringResource(R.string.news_filter_official), selected == NewsFilter.OFFICIAL, onClick = { onSelect(NewsFilter.OFFICIAL) })
-        FilterChip(stringResource(R.string.news_filter_press), selected == NewsFilter.PRESS, onClick = { onSelect(NewsFilter.PRESS) })
+    Column {
+        ScreenTitle(stringResource(R.string.news_title), Modifier.padding(start = 2.dp, bottom = 10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilterChip(stringResource(R.string.news_filter_all), selected == NewsFilter.ALL, onClick = { onSelect(NewsFilter.ALL) })
+            FilterChip(stringResource(R.string.news_filter_official), selected == NewsFilter.OFFICIAL, onClick = { onSelect(NewsFilter.OFFICIAL) })
+            FilterChip(stringResource(R.string.news_filter_press), selected == NewsFilter.PRESS, onClick = { onSelect(NewsFilter.PRESS) })
+        }
     }
 }

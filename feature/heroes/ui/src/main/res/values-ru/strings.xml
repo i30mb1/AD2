@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="search_hero">Поиск героя</string>
+    <string name="search_hero">Поиск</string>
+    <string name="heroes_title">Герои</string>
+    <string name="heroes_all">Все</string>
     <string name="heroes_strength">Сила</string>
     <string name="heroes_agility">Ловкость</string>
     <string name="heroes_intelligence">Интеллект</string>

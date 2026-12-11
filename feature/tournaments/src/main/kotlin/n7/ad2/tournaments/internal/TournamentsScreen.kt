@@ -47,8 +47,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,6 +62,7 @@ import n7.ad2.core.ui.compose.view.ErrorScreen
 import n7.ad2.core.ui.compose.view.FilterChip
 import n7.ad2.core.ui.compose.view.LoadingScreen
 import n7.ad2.core.ui.compose.view.NumberText
+import n7.ad2.core.ui.compose.view.ScreenTitle
 import n7.ad2.core.ui.compose.view.ScrollToTopFab
 import n7.ad2.core.ui.compose.view.SectionTitle
 import n7.ad2.core.ui.compose.view.StyleKit
@@ -129,16 +128,7 @@ private fun MatchesList(matches: List<TournamentMatch>, drawerPercentListener: D
         ) {
             item(key = "filters") {
                 Column {
-                    Text(
-                        text = stringResource(R.string.tournaments_title),
-                        fontSize = 30.sp,
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = (-0.3).sp,
-                        color = AppTheme.color.textColor,
-                        modifier = Modifier
-                            .padding(start = 2.dp, bottom = 10.dp)
-                            .semantics { heading() },
-                    )
+                    ScreenTitle(stringResource(R.string.tournaments_title), Modifier.padding(start = 2.dp, bottom = 10.dp))
                     Filters(selected = filter, liveCount = live.size, onSelect = { selected ->
                         filter = selected
                         scope.launch { state.scrollToItem(0) }
@@ -257,7 +247,8 @@ private fun LiveCard(match: TournamentMatch, onMatchClicked: (TournamentMatch) -
                 NumberText(stringResource(R.string.tournaments_versus), fontSize = 30.sp)
                 if (!match.time.isNullOrEmpty()) {
                     Text(
-                        text = match.time.uppercase(),
+                        // "Игра 1/3 · +19:40": each part on its own line instead of a break in a random place
+                        text = match.time.uppercase().split('·').joinToString("\n") { it.trim() },
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.8.sp,

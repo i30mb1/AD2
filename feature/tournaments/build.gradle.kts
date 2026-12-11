@@ -24,4 +24,5 @@ dependencies {
     ksp(libs.room.compiler)
 
     testImplementation(libs.test.junit.kotlin)
+    testImplementation(libs.test.robolectric)
 }

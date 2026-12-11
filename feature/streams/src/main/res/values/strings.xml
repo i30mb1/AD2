@@ -16,4 +16,5 @@
     <string name="streams_quality_auto">Auto</string>
     <string name="desc_back">Back</string>
     <string name="desc_picture_in_picture">Picture in picture</string>
+    <string name="streams_title">Streams</string>
 </resources>

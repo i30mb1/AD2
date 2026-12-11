@@ -42,8 +42,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -51,9 +49,9 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
 import n7.ad2.android.DrawerPercentListener
-import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.core.ui.compose.view.FilterChip
 import n7.ad2.core.ui.compose.view.NumberText
+import n7.ad2.core.ui.compose.view.ScreenTitle
 import n7.ad2.core.ui.compose.view.ScrollToTopFab
 import n7.ad2.core.ui.compose.view.SearchField
 import n7.ad2.core.ui.compose.view.SectionTitle
@@ -110,7 +108,7 @@ internal fun ItemsScreen(
                     query = query,
                     onQueryChange = onQueryChange,
                     sections = sections,
-                    picked = picked.takeIf { title -> shown.size == 1 && shown[0].title == title },
+                    picked = picked.takeIf { shown.singleOrNull()?.title == it },
                     onPick = { title ->
                         picked = title
                         scope.launch { state.scrollToItem(0) }
@@ -174,16 +172,7 @@ private fun sectionsOf(items: List<ItemUI>): List<Section> {
 private fun Top(query: String, onQueryChange: (query: String) -> Unit, sections: List<Section>, picked: String?, onPick: (title: String?) -> Unit) {
     Column {
         Row(modifier = Modifier.padding(start = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = stringResource(R.string.items_title),
-                fontSize = 30.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = (-0.3).sp,
-                color = AppTheme.color.textColor,
-                modifier = Modifier
-                    .padding(end = 12.dp)
-                    .semantics { heading() },
-            )
+            ScreenTitle(stringResource(R.string.items_title), Modifier.padding(end = 12.dp))
             SearchField(query = query, onQueryChange = onQueryChange, hint = stringResource(R.string.search_item), modifier = Modifier.weight(1f))
         }
         Row(

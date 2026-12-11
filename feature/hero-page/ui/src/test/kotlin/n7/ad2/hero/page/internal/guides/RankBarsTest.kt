@@ -24,4 +24,9 @@ class RankBarsTest {
     fun `ranks that are all exactly 50 have no bars instead of a division by zero`() {
         assertEquals(listOf(0f, 0f), rankBars(listOf(50.0, 50.0)).map { it.fraction })
     }
+
+    @Test
+    fun `a winrate written as text is above even from 50 percent, a text without a number is not`() {
+        assertEquals(listOf(true, true, false, false), listOf("50.0%", "52.4%", "47.9%", "—").map(::isAboveEven))
+    }
 }
