@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -139,6 +140,7 @@ private fun ItemPage(
             if (page.properties.isNotEmpty()) item(key = "properties") { Properties(page.properties) }
             if (page.recommendations.isNotEmpty()) item(key = "recommended") { Recommendations(page.recommendations, onHeroClicked) }
             items(page.sections, key = { it.kind }) { section -> Section(section) }
+            if (page.related.isNotEmpty()) item(key = "related") { Related(page.related, onItemClicked) }
         }
         AnimatedVisibility(visible = isHeaderScrolledAway, enter = fadeIn(), exit = fadeOut()) {
             Box(
@@ -343,6 +345,16 @@ private fun Recipe(recipe: VORecipe, page: VOItemPage, onItemClicked: (key: Stri
             }
             Operator("=")
             ItemTile(VOItemLink("", page.title, page.imageUrl, page.cost), page.cost, onClick = null, isResult = true)
+        }
+    }
+}
+
+/** The other items of the shop section in one row that scrolls sideways, a tap opens the item. */
+@Composable
+private fun Related(related: List<VOItemLink>, onItemClicked: (key: String) -> Unit) {
+    Part(stringResource(R.string.item_related), trailing = related.size.toString()) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(related, key = { it.key }) { link -> ItemTile(link, link.cost, onClick = { onItemClicked(link.key) }) }
         }
     }
 }

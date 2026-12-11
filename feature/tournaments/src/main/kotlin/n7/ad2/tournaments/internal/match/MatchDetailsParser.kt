@@ -1,9 +1,11 @@
 package n7.ad2.tournaments.internal.match
 
+import java.util.Base64
 import n7.ad2.tournaments.internal.data.MatchStatus
 import org.json.JSONArray
 import org.json.JSONObject
 import org.jsoup.Jsoup
+import org.jsoup.nodes.Document
 
 /**
  * The match page of dota2.ru embeds all its data as `window.matchData = {...}`; reading it is much more
@@ -13,6 +15,7 @@ internal object MatchDetailsParser {
 
     private const val BASE_URL = "https://dota2.ru"
     private const val MARKER = "window.matchData = "
+    private val twitchChannelRegex = Regex("""twitch\.tv/.*[?&]channel=([A-Za-z0-9_]+)""")
 
     fun parse(url: String, html: String, nowSeconds: Long = System.currentTimeMillis() / 1000): MatchDetails =
         parseJson(url, JSONObject(extractJson(html)).getJSONObject("match"), html, nowSeconds)
@@ -71,6 +74,7 @@ internal object MatchDetailsParser {
         val twitch = streams.firstOrNull { it.str("service") == "twitch" }
         val maps = match.optJSONArray("maps").objects().map { parseMap(it, leftId) }.sortedBy { it.number }
         val start = match.optLong("dateStart").takeIf { it > 0 } ?: firstGame?.optLong("dateStart") ?: 0
+        val embedded = page?.let(::embeddedPlayer)
         val slide = page?.selectFirst("a.matches__slide__tournament-wrap[data-match=${match.optInt("matchId")}]")
         val status = when {
             match.optLong("dateEnd") > 0 || match.str("stage") == "finished" -> MatchStatus.FINISHED
@@ -94,8 +98,8 @@ internal object MatchDetailsParser {
             maps = maps,
             headToHead = match.optJSONObject("lastGames")?.optJSONObject("togetherGames")?.optJSONArray("matches").objects().map(::parsePast),
             forecast = parseForecast(match.optJSONObject("forecast")),
-            twitchChannel = twitch?.str("serviceId"),
-            streamUrl = (twitch ?: streams.firstOrNull())?.str("link"),
+            twitchChannel = twitch?.str("serviceId") ?: embedded?.let { twitchChannelRegex.find(it)?.groupValues?.get(1) },
+            streamUrl = (twitch ?: streams.firstOrNull())?.str("link") ?: embedded,
         )
     }
 
@@ -194,6 +198,19 @@ internal object MatchDetailsParser {
         val right = forecast.optJSONObject("teamRight")?.optInt("proc") ?: return null
         val draw = forecast.optJSONObject("draw")?.optInt("proc") ?: 0
         return Forecast(left, draw, right).takeIf { left + right + draw > 0 }
+    }
+
+    /** The player of a live match is in the page as a base64 `<iframe>`; its address, with the scheme the page leaves out. */
+    private fun embeddedPlayer(page: Document): String? {
+        val encoded = page.selectFirst(".js-esport-match-view-stream-player")?.text()?.trim().orEmpty()
+        if (encoded.isEmpty()) return null
+        val iframe = runCatching { String(Base64.getDecoder().decode(encoded)) }.getOrNull() ?: return null
+        val src = Jsoup.parse(iframe).selectFirst("iframe")?.attr("src").orEmpty()
+        return when {
+            src.isEmpty() -> null
+            src.startsWith("//") -> "https:$src"
+            else -> src
+        }
     }
 
     private fun teamLogo(team: JSONObject) = "$BASE_URL/img/esport/team/${team.optInt("id")}.webp?${team.optLong("logo")}"

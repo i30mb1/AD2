@@ -19,6 +19,8 @@ dependencies {
     implementation(projects.core.logger.appLogger)
     implementation(projects.core.navigator)
 
+    implementation(projects.feature.items.domain.api)
+
     ksp(libs.daggerAnnotation)
 
     testImplementation(libs.test.junit)

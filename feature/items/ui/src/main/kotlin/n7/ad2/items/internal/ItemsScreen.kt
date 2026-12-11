@@ -117,7 +117,7 @@ internal fun ItemsScreen(
             }
             shown.forEach { section ->
                 item(key = "header_${section.title}", contentType = "header") {
-                    SectionTitle(section.title, Modifier.padding(start = 8.dp, top = 10.dp, bottom = 2.dp), trailing = section.items.size.toString())
+                    SectionTitle(sectionTitle(section.title), Modifier.padding(start = 8.dp, top = 10.dp, bottom = 2.dp), trailing = section.items.size.toString())
                 }
                 var from = 0
                 rowSizes(section.items.size, perRow).forEach { size ->
@@ -169,6 +169,9 @@ private fun sectionsOf(items: List<ItemUI>): List<Section> {
 }
 
 @Composable
+private fun sectionTitle(type: String): String = sectionTitleRes(type)?.let { stringResource(it) } ?: type
+
+@Composable
 private fun Top(query: String, onQueryChange: (query: String) -> Unit, sections: List<Section>, picked: String?, onPick: (title: String?) -> Unit) {
     Column {
         Row(modifier = Modifier.padding(start = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -184,7 +187,7 @@ private fun Top(query: String, onQueryChange: (query: String) -> Unit, sections:
         ) {
             FilterChip(stringResource(R.string.items_all), picked == null, onClick = { onPick(null) }, count = sections.sumOf { it.items.size })
             sections.forEach { section ->
-                FilterChip(section.title, picked == section.title, onClick = { onPick(section.title) }, count = section.items.size)
+                FilterChip(sectionTitle(section.title), picked == section.title, onClick = { onPick(section.title) }, count = section.items.size)
             }
         }
     }

@@ -6,6 +6,7 @@ import n7.ad2.Resources
 import n7.ad2.app.logger.Logger
 import n7.ad2.coroutines.DispatchersProvider
 import n7.ad2.dagger.Dependencies
+import n7.ad2.items.domain.usecase.GetItemsUseCase
 import n7.ad2.navigator.Navigator
 
 interface ItemPageDependencies : Dependencies {
@@ -15,4 +16,5 @@ interface ItemPageDependencies : Dependencies {
     val navigator: Navigator
     val logger: Logger
     val dispatchersProvider: DispatchersProvider
+    val getItemsUseCase: GetItemsUseCase
 }

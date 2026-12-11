@@ -5,4 +5,21 @@
     <string name="search_item">Search</string>
     <string name="items_title">Items</string>
     <string name="items_all">All</string>
+    <string name="items_section_consumables">Consumables</string>
+    <string name="items_section_attributes">Attributes</string>
+    <string name="items_section_equipment">Equipment</string>
+    <string name="items_section_miscellaneous">Miscellaneous</string>
+    <string name="items_section_secret">Secret shop</string>
+    <string name="items_section_accessories">Accessories</string>
+    <string name="items_section_support">Support</string>
+    <string name="items_section_magical">Magical</string>
+    <string name="items_section_armor">Armor</string>
+    <string name="items_section_weapons">Weapons</string>
+    <string name="items_section_artifacts">Artifacts</string>
+    <string name="items_section_boss_rewards">Boss rewards</string>
+    <string name="items_section_neutral_1">Neutral · tier 1</string>
+    <string name="items_section_neutral_2">Neutral · tier 2</string>
+    <string name="items_section_neutral_3">Neutral · tier 3</string>
+    <string name="items_section_neutral_4">Neutral · tier 4</string>
+    <string name="items_section_neutral_5">Neutral · tier 5</string>
 </resources>

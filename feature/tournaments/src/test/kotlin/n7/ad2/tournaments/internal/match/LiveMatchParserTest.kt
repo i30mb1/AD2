@@ -28,6 +28,7 @@ class LiveMatchParserTest {
         <div class="matches__slide js-item"><a class="matches__slide-dota" href="/t/"><img src="/img/esport/tournament_mini/1211.webp?5" alt="DreamLeague Season 30"></a>
         <a class="matches__slide__tournament-wrap" href="/t/" data-match="896308">DreamLeague Season 30</a></div>
         <h1 class="title-global">Матч Natus Vincere vs DO KONCA <small>DreamLeague Season 30</small></h1>
+        <div class="esport-match-view-stream-player js-esport-match-view-stream-player"> PGlmcmFtZSBzcmM9Ii8vcGxheWVyLnR3aXRjaC50di8/cGFyZW50PWRvdGEyLnJ1JmNoYW5uZWw9ZG90YTJfcGFyYWdvbl9ydSYhYXV0b3BsYXkiIGZyYW1lYm9yZGVyPSIwIj48L2lmcmFtZT4= </div>
         <script>window.matchData = {"match":{"matchId":896308,"matchBO":3,"stage":"live","activeMap":2,"maps":[$games]},"user":{}};</script>
         </body></html>"""
 
@@ -64,5 +65,11 @@ class LiveMatchParserTest {
         assertEquals(13, details.maps[0].killsLeft)
         assertEquals(15, details.maps[0].killsRight)
         assertEquals(1797013682, details.startSeconds)
+    }
+
+    @Test
+    fun `the broadcast of a live match is the player embedded in the page`() {
+        assertEquals("dota2_paragon_ru", details.twitchChannel)
+        assertEquals("https://player.twitch.tv/?parent=dota2.ru&channel=dota2_paragon_ru&!autoplay", details.streamUrl)
     }
 }

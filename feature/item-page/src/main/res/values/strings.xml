@@ -16,4 +16,5 @@
     <string name="item_hide_notes">Hide notes</string>
     <string name="desc_back">Back</string>
     <string name="desc_play_sound">Play the sound</string>
+    <string name="item_related">More in this section</string>
 </resources>
