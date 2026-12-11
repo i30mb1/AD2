@@ -2,6 +2,8 @@
 <resources>
     <string name="desc_legion_from_mass_effect_game" translatable="false">legion from mass effect game</string>
     <string name="ui_retry">Retry</string>
+    <string name="ui_error_title">Something went wrong</string>
+    <string name="ui_close">Close</string>
     <string name="desc_clear_search">Clear search</string>
     <string name="desc_scroll_to_top">Scroll to top</string>
 

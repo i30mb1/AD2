@@ -19,4 +19,10 @@ dependencies {
     implementation(libs.fragment.compose)
 
     implementation(projects.core.ktx)
+
+    testImplementation(libs.test.junit.kotlin)
+    testImplementation(libs.test.robolectric)
+    testImplementation(libs.composeUITest)
+    testImplementation(libs.composeUITestManifest)
+    testImplementation(libs.test.runner)
 }
