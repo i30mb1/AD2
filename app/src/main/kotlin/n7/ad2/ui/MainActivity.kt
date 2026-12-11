@@ -42,6 +42,7 @@ class MainActivity :
         super.onCreate(savedInstanceState)
         injector.component.inject(this)
         checkAppLink()
+        shouldKeepOnScreen = SplashScreen.waitsForMenu(isRestored = savedInstanceState != null)
         installSplashScreen().setKeepOnScreenCondition(::shouldKeepOnScreen)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
