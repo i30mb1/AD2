@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tournaments_live">Live now</string>
     <string name="tournaments_upcoming">Upcoming</string>
     <string name="tournaments_finished">Finished</string>
     <string name="tournaments_live_badge">LIVE</string>
     <string name="tournaments_versus">vs</string>
     <string name="tournaments_status_finished">Finished</string>
-    <string name="tournaments_best_of">Best of %1$d</string>
     <string name="tournaments_prize">Prize pool %1$s</string>
     <string name="tournaments_team_rating">#%1$d · %2$d pts</string>
     <string name="tournaments_watch">Watch stream</string>
@@ -23,6 +21,8 @@
     <string name="tournaments_gpm_xpm">%1$d GPM · %2$d XPM</string>
     <string name="tournaments_filter_all">All</string>
     <string name="tournaments_today">today</string>
+    <string name="tournaments_tomorrow">tomorrow</string>
+    <string name="tournaments_title">Tournaments</string>
     <string name="tournaments_bo">BO%1$d</string>
     <string name="desc_back">Back</string>
 </resources>
