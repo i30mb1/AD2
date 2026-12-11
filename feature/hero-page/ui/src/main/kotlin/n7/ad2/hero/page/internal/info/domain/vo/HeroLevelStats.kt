@@ -48,10 +48,11 @@ private fun whole(points: Double): Double = floor(points + 1e-6)
 private val attributeBonusLevels = listOf(17, 19, 21, 22, 23, 24, 26)
 private const val ATTRIBUTE_BONUS = 2
 
-private const val HEALTH_PER_STRENGTH = 22
+// what one point of an attribute gives since 7.42
+private const val HEALTH_PER_STRENGTH = 20
 private const val HEALTH_REGEN_PER_STRENGTH = 0.1
 private const val MANA_PER_INTELLIGENCE = 12
 private const val MANA_REGEN_PER_INTELLIGENCE = 0.05
-private const val MAGIC_RESIST_PER_INTELLIGENCE = 0.1
+private const val MAGIC_RESIST_PER_INTELLIGENCE = 0.125
 private const val AGILITY_PER_ARMOR = 6
 private const val UNIVERSAL_DAMAGE_PER_POINT = 0.45

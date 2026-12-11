@@ -59,8 +59,8 @@ class HeroParserOfflineTest {
         // a universal hero gets 0.45 damage for each point of every attribute: 21 + 22 + 19 = 62 → +27.9, dota2.com shows 49-59
         assertEquals(49.9, stats["damageMin"])
         assertEquals(59.9, stats["damageMax"])
-        // every point of intelligence adds 0.1% to the base 25% magic resistance
-        assertEquals(26.9, stats["magicResist"])
+        // every point of intelligence adds 0.125% to the base 25% magic resistance since 7.42
+        assertEquals(27.38, stats["magicResist"])
         assertEquals(325.0, stats["moveSpeed"])
     }
 
@@ -166,6 +166,54 @@ class HeroParserOfflineTest {
         assertEquals("Mist Coil применяется по области радиусом 350", talents[3]["left"])
         talents.forEach { talent -> assertFalse(talent.toString(), talent.toString().contains("{s:")) }
     }
+
+    // Disruptor's Kinetic Fence is given by the shard and its text needs the shard value, the base one is 0: "?% reduced knockback"
+    @Test
+    fun `text of an ability given by an upgrade uses the values of the upgrade`() {
+        val hero = rawAbaddon()
+        val coil = rawAbility(hero, "Mist Coil")
+        coil["ability_is_granted_by_shard"] = true
+        coil["desc_loc"] = "%knockback_pct%%% reduced knockback, %damage_heal% damage"
+        coil["special_values"] = jsonArray(
+            specialValue("knockback_pct", base = listOf(0L), shard = listOf(50L)),
+            specialValue("damage_heal", base = listOf(95L, 170L), shard = emptyList()),
+        )
+
+        assertEquals("50% reduced knockback, 95/170 damage", ability("Mist Coil", parse(hero))["description"])
+    }
+
+    // RU talent of Techies: {s:bonus_stun_duration} is explosion_stun_duration 1.5, the same talent also sets the flag stun_on_explosion 1
+    @Test
+    fun `talent value is found by the end of its name`() {
+        val hero = rawAbaddon()
+        val talent = ((hero["talents"] as JSONArray).first() as JSONObject)
+        talent["name_loc"] = "Взрыв оглушает на {s:bonus_stun_duration} сек."
+        talent["special_values"] = JSONArray()
+        fun bonus(value: Number) = JSONObject().apply {
+            put("name", talent["name"])
+            put("value", value)
+            put("operation", 0L)
+        }
+        rawAbility(hero, "Mist Coil")["special_values"] = jsonArray(
+            specialValue("stun_on_explosion").apply { put("bonuses", jsonArray(bonus(1L))) },
+            specialValue("explosion_stun_duration").apply { put("bonuses", jsonArray(bonus(1.5))) },
+        )
+
+        val first = (parse(hero)["talents"] as JSONArray).first() as JSONObject
+        assertEquals("Взрыв оглушает на 1.5 сек.", first["right"])
+    }
+
+    private fun rawAbility(hero: JSONObject, name: String): JSONObject = (hero["abilities"] as JSONArray)
+        .filterIsInstance<JSONObject>()
+        .first { it["name_loc"] == name }
+
+    private fun specialValue(name: String, base: List<Long> = emptyList(), shard: List<Long> = emptyList()) = JSONObject().apply {
+        put("name", name)
+        put("values_float", jsonArray(*base.toTypedArray()))
+        put("values_shard", jsonArray(*shard.toTypedArray()))
+    }
+
+    private fun jsonArray(vararg values: Any): JSONArray = JSONArray().apply { values.forEach { add(it) } }
 
     @Test
     fun `trivia collects every list and drops audio buttons`() {

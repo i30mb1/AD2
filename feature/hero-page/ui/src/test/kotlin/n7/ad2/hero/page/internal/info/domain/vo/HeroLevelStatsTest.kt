@@ -14,12 +14,12 @@ class HeroLevelStatsTest {
         primaryAttribute = HeroAttribute.AGILITY,
         attributes = HeroAttributes(strength = 20.0, strengthGain = 2.0, agility = 32.0, agilityGain = 2.8, intelligence = 14.0, intelligenceGain = 1.4),
         stats = HeroStats(
-            health = 560.0,
+            health = 600.0,
             healthRegen = 2.5,
             mana = 243.0,
             manaRegen = 0.7,
             armor = 5.3,
-            magicResist = 26.4,
+            magicResist = 26.75,
             damageMin = 54.0,
             damageMax = 56.0,
             attackRate = 1.4,
@@ -37,13 +37,14 @@ class HeroLevelStatsTest {
     fun `level 15 adds 14 levels of attribute gain`() {
         val stats = juggernaut.statsAt(15)
         // strength 20 + 2 * 14 = 48, intelligence 14 + 1.4 * 14 = 33.6, agility 32 + 2.8 * 14 = 71.2
-        assertEquals(1176.0, stats.health, DELTA)
+        // 7.42: a point of strength is 20 health, a point of intelligence 0.125% magic resistance
+        assertEquals(1160.0, stats.health, DELTA)
         assertEquals(5.3, stats.healthRegen, DELTA)
         // health, mana and damage count whole points only: 33 intelligence, 71 agility
         assertEquals(471.0, stats.mana, DELTA)
         assertEquals(1.68, stats.manaRegen, DELTA)
         assertEquals(11.83, stats.armor, 0.01)
-        assertEquals(28.36, stats.magicResist, DELTA)
+        assertEquals(29.2, stats.magicResist, DELTA)
         assertEquals(93.0, stats.damageMin, DELTA)
         assertEquals(95.0, stats.damageMax, DELTA)
     }
@@ -52,13 +53,13 @@ class HeroLevelStatsTest {
     fun `level 25 also has 6 levels of the attribute bonus`() {
         val stats = juggernaut.statsAt(25)
         // +2 to every attribute for each of the 6 levels: strength 80, intelligence 59.6, agility 111.2
-        assertEquals(1880.0, stats.health, DELTA)
+        assertEquals(1800.0, stats.health, DELTA)
         assertEquals(8.5, stats.healthRegen, DELTA)
-        // the Dota 2 wiki table shows the same: 783 mana, 2.98 regeneration, 30.96% magic resistance
+        // the Dota 2 wiki table shows the same: 783 mana, 2.98 regeneration
         assertEquals(783.0, stats.mana, DELTA)
         assertEquals(2.98, stats.manaRegen, DELTA)
         assertEquals(18.5, stats.armor, DELTA)
-        assertEquals(30.96, stats.magicResist, DELTA)
+        assertEquals(32.45, stats.magicResist, DELTA)
         assertEquals(133.0, stats.damageMin, DELTA)
         assertEquals(135.0, stats.damageMax, DELTA)
     }
