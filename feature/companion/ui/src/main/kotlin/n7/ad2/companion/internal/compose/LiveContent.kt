@@ -1,0 +1,243 @@
+package n7.ad2.companion.internal.compose
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import n7.ad2.companion.engine.Buyback
+import n7.ad2.companion.engine.Death
+import n7.ad2.companion.engine.LiveMatch
+import n7.ad2.companion.engine.Phase
+import n7.ad2.companion.engine.RuneTimer
+import n7.ad2.feature.companion.ui.R
+
+/**
+ * The screen of a match with nothing but the facts: the live one, the example and the small picture on the first screen.
+ *
+ * @param actions null when nothing can be tapped
+ */
+@Composable
+internal fun LiveContent(
+    match: LiveMatch,
+    figure: Figure?,
+    actions: PlateActions?,
+    isFaded: Boolean = false,
+    isWithoutTeleport: Boolean = false,
+    shift: DpOffset = DpOffset.Zero,
+    insets: WindowInsets = screenInsets,
+    header: @Composable () -> Unit,
+) {
+    val death = match.death
+    val rune = match.rune
+    val plate = match.plate
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val screen = remember(maxWidth, maxHeight) { ScreenShape(maxWidth, maxHeight) }
+        val mood = if (death == null) Mood.EMBER else Mood.COLD
+        Scene(mood, screen.placement(match), figure.takeUnless { screen.isTooLowForHero }, shift)
+        if (match.phase == Phase.PICK) {
+            match.hero?.let { hero -> Box(Modifier.fillMaxSize().semantics { contentDescription = hero.name }) }
+            return@BoxWithConstraints
+        }
+        CompositionLocalProvider(LocalFaded provides isFaded) {
+            Box(Modifier.offset(shift.x, shift.y)) {
+                val facts = @Composable {
+                    if (isWithoutTeleport) NoTeleport()
+                    if (death != null) {
+                        Respawn(death, screen)
+                    } else if (rune != null) {
+                        Rune(rune, if (screen.isLarge) 96 else 74)
+                    }
+                }
+                val goal = @Composable { minHeight: Dp -> if (plate != null) LivePlate(plate, actions, minHeight = minHeight) }
+                if (screen.isWide) WideColumns(screen, insets, header, facts, goal) else OneColumn(insets, header, facts, goal)
+            }
+        }
+    }
+}
+
+@Composable
+private fun OneColumn(insets: WindowInsets, header: @Composable () -> Unit, facts: @Composable () -> Unit, plate: @Composable (minHeight: Dp) -> Unit) {
+    BoxWithConstraints {
+        // everything fits a phone; a split screen or a very large font scrolls
+        Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).windowInsetsPadding(insets)) {
+            Box(Modifier.padding(horizontal = 16.dp)) { header() }
+            Spacer(Modifier.weight(1f).heightIn(min = 12.dp))
+            Column(Modifier.padding(start = 24.dp, end = 20.dp)) { facts() }
+            Spacer(Modifier.height(28.dp))
+            Box(Modifier.padding(horizontal = 16.dp)) { plate(PLATE_HEIGHT) }
+        }
+    }
+}
+
+@Composable
+private fun WideColumns(screen: ScreenShape, insets: WindowInsets, header: @Composable () -> Unit, facts: @Composable () -> Unit, plate: @Composable (minHeight: Dp) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(insets)) {
+        val plateHeight = minOf(PLATE_HEIGHT, maxHeight - 60.dp)
+        Box(Modifier.padding(horizontal = 16.dp)) { header() }
+        Column(Modifier.align(Alignment.BottomStart).padding(start = 24.dp).width(maxWidth - screen.plateWidth - 60.dp)) { facts() }
+        Box(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp).width(screen.plateWidth)) { plate(plateHeight) }
+    }
+}
+
+/** [onSettings] is null on a picture of the screen. */
+@Composable
+internal fun LiveHeader(match: LiveMatch, onSettings: (() -> Unit)?) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        val clock = match.clock
+        Row(Modifier.padding(start = 8.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
+            if (match.isPaused) {
+                Heading(stringResource(R.string.companion_paused), 30)
+            } else if (clock != null) {
+                Body(stringResource(R.string.companion_clock), 18, color = Palette.dim)
+                Number(clockText(clock), 30)
+            }
+        }
+        SettingsButton(onSettings)
+    }
+}
+
+@Composable
+private fun NoTeleport() {
+    Body(stringResource(R.string.companion_no_teleport), 20, Modifier.padding(bottom = 14.dp), Palette.pink, FontWeight.SemiBold)
+}
+
+@Composable
+private fun Rune(rune: RuneTimer, size: Int) {
+    val color = if (rune.isFar) Palette.dim else Palette.blue
+    Column(Modifier.semantics(mergeDescendants = true) {}) {
+        Row(Modifier.offset((-2).dp).heightIn(min = 26.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
+            Glyph(R.drawable.companion_ic_rune, 22.dp, color = color)
+            Body(stringResource(rune.title), 18, color = color, weight = FontWeight.Medium)
+        }
+        Number(clockText(rune.seconds), size, Modifier.padding(top = 4.dp), if (rune.isFar) Palette.dim else Palette.ink)
+    }
+}
+
+private val RuneTimer.title: Int
+    @StringRes get() = when {
+        isFar -> R.string.companion_rune_far
+        kind == RuneTimer.Kind.WATER -> R.string.companion_rune_water
+        else -> R.string.companion_rune_power
+    }
+
+@Composable
+private fun Respawn(death: Death, screen: ScreenShape) {
+    val size = if (screen.isLow) 124 else 152
+    Column(Modifier.fillMaxWidth().shade().semantics(mergeDescendants = true) {}) {
+        Body(stringResource(R.string.companion_respawn), 20, color = Palette.cold, weight = FontWeight.Medium)
+        Number(clockText(death.seconds), size, Modifier.offset((-7).dp), lineHeight = size - 8, letterSpacing = (-.025).em)
+    }
+    death.buyback?.let { BuybackLine(it) }
+}
+
+@Composable
+private fun BuybackLine(buyback: Buyback) {
+    Row(Modifier.padding(top = 12.dp).heightIn(min = 56.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        val stays = buyback == Buyback.STAYS
+        Box(Modifier.width(52.dp), Alignment.Center) {
+            Glyph(if (stays) R.drawable.companion_ic_check else R.drawable.companion_ic_cross, 28.dp, color = if (stays) Palette.green else Palette.dim)
+        }
+        Body(stringResource(if (stays) R.string.companion_buyback_stays else R.string.companion_buyback_spent), 24, weight = FontWeight.SemiBold)
+    }
+}
+
+/** A soft dark spot behind a number that stands on the hero. */
+private fun Modifier.shade(): Modifier = drawWithCache {
+    val center = Offset(0f, size.height * .55f)
+    val radius = 320.dp.toPx()
+    val dark = Brush.radialGradient(listOf(Color(0x9E141213), Color(0x00141213)), center, radius)
+    onDrawBehind { scale(1f, size.height * .65f / radius, pivot = center) { drawCircle(dark, radius, center) } }
+}
+
+/** The window of a match. The design is drawn for 390x844, 844x390 and 690x717, the rest is between them. */
+private class ScreenShape(private val width: Dp, private val height: Dp) {
+    val isWide = width >= 600.dp
+    val isLow = height < 740.dp
+    val isLarge = isWide && height >= 600.dp
+
+    /** In a low narrow window the plate and the timer take everything, lying on its side the phone has room beside them. */
+    val isTooLowForHero = !isWide && height < 600.dp
+    val plateWidth: Dp = if (isLarge) minOf(width * .525f, 440.dp) else minOf(width * .525f, 384.dp)
+
+    fun placement(match: LiveMatch): Placement = when {
+        isLarge -> large(match.death)
+        isWide -> lying(match.death)
+        else -> standing(match)
+    }
+
+    private fun standing(match: LiveMatch): Placement {
+        val scale = minOf(width / 390.dp, height / 844.dp)
+        fun place(faceX: Int, faceY: Int, size: Int, fade: ClosedRange<Dp>, left: Int, soft: Int) = Placement(
+            face = DpOffset(width - 390.dp * scale + faceX.dp * scale, faceY.dp * scale),
+            width = size.dp * scale,
+            fade = fade.start * scale..fade.endInclusive * scale,
+            left = width - (390 - left).dp * scale..width - (390 - left - soft).dp * scale,
+            glow = 420.dp * maxOf(scale, 1f),
+            sparks = if (isLow) 110.dp else fade.endInclusive * scale * .68f,
+        )
+        val death = match.death
+        return when {
+            death != null && death.buyback != null -> place(292, 222, 640, 230.dp..420.dp, 168, 38)
+            death != null -> place(282, 240, 700, 290.dp..500.dp, 168, 38)
+            match.phase == Phase.PLAY -> place(268, 222, 640, 330.dp..540.dp, 168, 38)
+            else -> place(236, 270, 800, 420.dp..610.dp, 0, 90)
+        }
+    }
+
+    private fun lying(death: Death?): Placement {
+        val scale = height / 390.dp
+        val plateStart = width - 16.dp - plateWidth
+        val faceX = plateStart - (if (death == null) 128 else 98).dp * scale
+        return Placement(
+            face = DpOffset(faceX, 118.dp * scale),
+            width = 520.dp * scale,
+            fade = if (death == null) 240.dp * scale..380.dp * scale else 170.dp * scale..270.dp * scale,
+            left = faceX - 84.dp * scale..faceX - 54.dp * scale,
+            right = plateStart - 54.dp..plateStart - 4.dp,
+        )
+    }
+
+    private fun large(death: Death?): Placement {
+        val scale = minOf(width / 690.dp, height / 717.dp)
+        val faceX = width * .58f
+        return Placement(
+            face = DpOffset(faceX, 236.dp * scale),
+            width = 860.dp * scale,
+            fade = if (death == null) 300.dp * scale..560.dp * scale else 260.dp * scale..470.dp * scale,
+            left = faceX - 132.dp * scale..faceX - 98.dp * scale,
+            glow = 640.dp * scale,
+        )
+    }
+}

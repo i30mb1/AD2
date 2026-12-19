@@ -1,0 +1,198 @@
+package n7.ad2.companion.internal.compose
+
+import android.text.format.DateFormat
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.EaseOut
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import n7.ad2.companion.engine.Catalog
+import n7.ad2.companion.engine.MatchSummary
+import n7.ad2.companion.internal.CompanionActions
+import n7.ad2.companion.internal.CompanionState
+import n7.ad2.companion.internal.PlayedMatch
+import n7.ad2.feature.companion.ui.R
+
+/** Waiting for a game, with the matches played before. */
+@Composable
+internal fun HomeScreen(state: CompanionState.Home, actions: CompanionActions, catalog: Catalog) {
+    var isInSettings by rememberSaveable { mutableStateOf(false) }
+    val touches = remember { Touches() }
+    val isForgotten = rememberIsIdle(touches, SLEEP_AFTER)
+    // with an old address nothing will come, so there is nothing to wait for
+    KeepScreenOn(!state.isAddressOld && (state.isDotaAround || !isForgotten))
+    BackHandler(enabled = isInSettings) { isInSettings = false }
+
+    Box(Modifier.fillMaxSize().countTouches(touches)) {
+        if (isInSettings) SettingsPage(state.reminders, actions) { isInSettings = false } else Matches(state, actions, catalog) { isInSettings = true }
+        val isDark = rememberIsIdle(touches, DARK_AFTER) && !state.isAddressOld
+        AnimatedVisibility(isDark, enter = fadeIn(tween(FADE, easing = EaseOut)), exit = fadeOut(tween(FADE, easing = EaseOut))) { DarkWaiting(touches::add) }
+    }
+}
+
+@Composable
+private fun Matches(state: CompanionState.Home, actions: CompanionActions, catalog: Catalog, onSettings: () -> Unit) {
+    Page(header = { PageHeader(stringResource(R.string.companion_title), actions::onBack) { SettingsButton(onSettings) } }) { bottom ->
+        if (state.matches.isEmpty()) {
+            NoMatches(state.isAddressOld, actions, bottom)
+        } else {
+            LazyColumn(contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = bottom)) {
+                item { Waiting(state.isAddressOld, actions) }
+                item { Heading(stringResource(R.string.companion_home_matches), 24, Modifier.padding(top = 8.dp, bottom = 12.dp)) }
+                items(state.matches, key = { it.summary.matchId }) { match ->
+                    HairLine()
+                    MatchRow(match, catalog)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Waiting(isAddressOld: Boolean, actions: CompanionActions) {
+    Column(Modifier.padding(top = 22.dp, bottom = 20.dp), Arrangement.spacedBy(24.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+            val color = if (isAddressOld) Palette.gold else Palette.green
+            Box(Modifier.size(20.dp).background(color.copy(alpha = .16f), CircleShape).padding(5.dp).background(color, CircleShape))
+            Body(stringResource(if (isAddressOld) R.string.companion_home_moved else R.string.companion_home_waiting), 18, weight = FontWeight.Medium)
+        }
+        if (isAddressOld) WideButton(stringResource(R.string.companion_home_update), actions::onConnect, icon = R.drawable.companion_ic_download)
+    }
+}
+
+@Composable
+private fun ColumnScope.NoMatches(isAddressOld: Boolean, actions: CompanionActions, bottom: Dp) {
+    BoxWithConstraints(Modifier.weight(1f)) {
+        val isLow = maxHeight < 440.dp
+        if (!isLow) Spacer(Modifier.matchParentSize().emptyArt())
+        Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(horizontal = 24.dp)) {
+            Waiting(isAddressOld, actions)
+            Spacer(Modifier.weight(1f))
+            Heading(stringResource(R.string.companion_home_empty), 36, Modifier.padding(bottom = 12.dp))
+            Body(stringResource(R.string.companion_home_empty_text), 18, Modifier.padding(bottom = bottom + if (isLow) 0.dp else 36.dp), Palette.dim)
+        }
+    }
+}
+
+/** A hero that is only guessed in the dark, so that an empty page is not just a page with a text. */
+@Composable
+private fun Modifier.emptyArt(): Modifier {
+    val painter = painterResource(R.drawable.companion_art_juggernaut)
+    return graphicsLayer {
+        compositingStrategy = CompositingStrategy.Offscreen
+        alpha = .28f
+    }.drawWithCache {
+        val side = 760.dp.toPx() * (size.height / 728.dp.toPx()).coerceIn(.6f, 1.2f)
+        val mask = Brush.verticalGradient(.06f to Color.Transparent, .24f to Color.Black, .46f to Color.Black, .7f to Color.Transparent)
+        onDrawBehind {
+            translate(size.width / 2 - side * .6f, side * .05f) { with(painter) { draw(Size(side, side)) } }
+            drawRect(mask, blendMode = BlendMode.DstIn)
+        }
+    }
+}
+
+@Composable
+private fun MatchRow(match: PlayedMatch, catalog: Catalog) {
+    val summary = match.summary
+    val hero = catalog.hero(summary.heroValve)
+    Row(Modifier.heightIn(min = 70.dp).padding(vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        HeroPicture(hero)
+        Column(Modifier.weight(1f)) {
+            Body(hero?.name ?: summary.heroValve.removePrefix("npc_dota_hero_"), 18, weight = FontWeight.Medium, maxLines = 2)
+            ResultAndDay(summary, playedDay(match.playedAt))
+        }
+        Number("${summary.kills}/${summary.deaths}/${summary.assists}", 28)
+    }
+}
+
+@Composable
+private fun ResultAndDay(summary: MatchSummary, day: String) {
+    val result = when (summary.isWin) {
+        true -> stringResource(R.string.companion_win)
+        false -> stringResource(R.string.companion_loss)
+        null -> null
+    }
+    val text = buildAnnotatedString {
+        if (result != null) {
+            withStyle(SpanStyle(color = if (summary.isWin == true) Palette.green else Palette.ink)) { append(result) }
+            append(", $day")
+        } else {
+            append(day.replaceFirstChar(Char::uppercaseChar))
+        }
+    }
+    Body(text, 16, color = Palette.dim)
+}
+
+@Composable
+private fun playedDay(playedAt: Long): String {
+    val day = Instant.ofEpochMilli(playedAt).atZone(ZoneId.systemDefault()).toLocalDate()
+    val today = LocalDate.now()
+    val locale = LocalConfiguration.current.locales[0]
+    return when (day) {
+        today -> stringResource(R.string.companion_today)
+        today.minusDays(1) -> stringResource(R.string.companion_yesterday)
+        else -> DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "dMMMM"), locale).format(day)
+    }
+}
+
+/** Nothing happens for a minute: almost a black screen, a touch or a match brings the page back. */
+@Composable
+private fun DarkWaiting(onTouch: () -> Unit) {
+    val shift = rememberShift()
+    Box(Modifier.fillMaxSize().background(Color.Black).clickable(null, indication = null, onClick = onTouch), Alignment.Center) {
+        Body(stringResource(R.string.companion_home_dark), 20, Modifier.offset(shift.x, shift.y), Palette.dim.copy(alpha = .5f))
+    }
+}
+
+private const val DARK_AFTER = 60_000L
+private const val FADE = 280

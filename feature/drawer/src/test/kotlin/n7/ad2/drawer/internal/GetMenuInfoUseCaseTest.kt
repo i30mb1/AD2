@@ -33,7 +33,7 @@ internal class GetMenuInfoUseCaseTest {
         override fun invoke(): Flow<List<Hero>> = flowOf(List(3) { Hero("h$it", "", false, "str") })
     }
     private val getItems = object : GetItemsUseCase {
-        override fun invoke(): Flow<List<Item>> = flowOf(List(5) { Item("i$it", "", "", "", false) })
+        override fun invoke(): Flow<List<Item>> = flowOf(List(5) { Item("i$it", "", "", "", false, null) })
     }
     private val getNews = object : GetNewsUseCase {
         override suspend fun invoke(page: Int): Flow<List<News>> {
@@ -90,11 +90,17 @@ internal class MenuInfoSourceFake : MenuInfoSource {
     var liveMatches = 2
     var isStreamsError = false
     var newsSeenAt: Long? = 0L
+    var isCompanionOpened = false
 
     override suspend fun getLiveMatchesCount(): Int = liveMatches
     override suspend fun getViewersCount(): Int = if (isStreamsError) error("twitch is down") else 48_200
     override suspend fun getNewsSeenAt(): Long? = newsSeenAt
     override suspend fun setNewsSeenAt(seconds: Long) {
         newsSeenAt = seconds
+    }
+
+    override suspend fun isCompanionOpened(): Boolean = isCompanionOpened
+    override suspend fun setCompanionOpened() {
+        isCompanionOpened = true
     }
 }

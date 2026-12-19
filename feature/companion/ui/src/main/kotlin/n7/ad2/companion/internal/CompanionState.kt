@@ -1,0 +1,53 @@
+package n7.ad2.companion.internal
+
+import kotlinx.serialization.Serializable
+import n7.ad2.companion.engine.LiveState
+import n7.ad2.companion.engine.MatchSummary
+
+/** Which screen of "My match" is open. Pages the player opens over it (settings, what to build) live in the screen itself. */
+internal sealed interface CompanionState {
+
+    /** Never connected: what it is and the button to connect. */
+    data object Intro : CompanionState
+
+    /** Android 17 asks for the local network; [isBlocked] - the system does not ask any more, only its settings help. */
+    data class Allow(val isBlocked: Boolean) : CompanionState
+
+    /** The phone is looking for its address, it takes a moment. */
+    data object Loading : CompanionState
+
+    /** The phone is in no local network. */
+    data object NoNetwork : CompanionState
+
+    /** @property address what to open on the computer, "192.168.1.15:3000" */
+    data class Setup(val step: Step, val address: String) : CompanionState {
+        enum class Step { PAGE, FILE, DOTA }
+    }
+
+    /**
+     * The first packet came.
+     *
+     * @property isDotaAround packets come from the menu of the game: the phone must not fall asleep however long the search lasts
+     */
+    data class Ready(val isDotaAround: Boolean) : CompanionState
+
+    /**
+     * The list of matches while there is no game.
+     *
+     * @property isAddressOld Dota sends to an address the phone does not have any more
+     * @property isDotaAround the same as in [Ready]
+     */
+    data class Home(val matches: List<PlayedMatch>, val isAddressOld: Boolean, val isDotaAround: Boolean, val reminders: Reminders) : CompanionState
+
+    data class Live(val live: LiveState, val reminders: Reminders) : CompanionState
+
+    /** Dota went silent in the middle of a match. */
+    data object Lost : CompanionState
+}
+
+/** @property playedAt when the match was last seen, milliseconds */
+@Serializable
+internal data class PlayedMatch(val summary: MatchSummary, val playedAt: Long)
+
+/** What the phone may shake for. */
+internal data class Reminders(val isRuneOn: Boolean = true, val isTeleportOn: Boolean = true)

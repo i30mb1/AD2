@@ -1,0 +1,98 @@
+package n7.ad2.companion.internal.compose
+
+import n7.ad2.companion.engine.Catalog
+import n7.ad2.companion.engine.Item
+import n7.ad2.companion.engine.Link
+import n7.ad2.companion.engine.LiveMatch
+import n7.ad2.companion.engine.LiveState
+import n7.ad2.companion.engine.MatchSummary
+import n7.ad2.companion.engine.Part
+import n7.ad2.companion.engine.Phase
+import n7.ad2.companion.engine.Plate
+import n7.ad2.companion.engine.ResourceCatalog
+import n7.ad2.companion.engine.RuneTimer
+import n7.ad2.companion.internal.CompanionActions
+import n7.ad2.companion.internal.CompanionState
+import n7.ad2.companion.internal.PlayedMatch
+import n7.ad2.companion.internal.Reminders
+
+internal const val LEGION = "npc_dota_hero_legion_commander"
+
+internal val catalog: Catalog = ResourceCatalog()
+
+internal fun get(valve: String): Item = checkNotNull(catalog.item(valve)) { valve }
+
+/** [buy] null is the recipe. */
+internal fun goal(
+    item: String,
+    parts: List<String?>,
+    next: Int,
+    buy: String?,
+    missing: Int = 0,
+    owned: Set<Int> = emptySet(),
+    isReady: Boolean = missing == 0,
+    isSecretShop: Boolean = false,
+): Plate.Goal {
+    val whole = get(item)
+    val list = parts.mapIndexed { i, part -> Part(part?.let(::get), part?.let { get(it).cost } ?: whole.recipeCost, i in owned) }
+    val price = buy?.let { get(it).cost } ?: whole.recipeCost
+    return Plate.Goal(whole, list, next, buy?.let(::get), missing, 1f - missing.toFloat() / price, isSecretShop, isReady)
+}
+
+private val barParts = listOf("ogre_axe", "mithril_hammer", null)
+internal val needHammer = goal("black_king_bar", barParts, 1, "mithril_hammer", missing = 360, owned = setOf(0))
+internal val hammerReady = goal("black_king_bar", barParts, 1, "mithril_hammer", owned = setOf(0))
+internal val recipeReady = goal("assault", listOf("buckler", "platemail", "hyperstone", null), 3, null, owned = setOf(0))
+
+internal val playing = LiveMatch(
+    phase = Phase.PLAY,
+    hero = catalog.hero(LEGION),
+    clock = 18 * 60 + 40,
+    rune = RuneTimer(RuneTimer.Kind.POWER, 80),
+    plate = needHammer,
+    options = listOf("black_king_bar", "blade_mail", "assault").map(::get),
+    owned = mapOf("phase_boots" to 1, "ogre_axe" to 1),
+)
+
+internal fun live(match: LiveMatch? = playing, change: LiveState.() -> LiveState = { this }) =
+    CompanionState.Live(LiveState(Link.LIVE, match).change(), Reminders())
+
+internal fun played(hero: String, kda: String, isWin: Boolean?, playedAt: Long, items: List<String> = emptyList()): PlayedMatch {
+    val (kills, deaths, assists) = kda.split("/").map(String::toInt)
+    return PlayedMatch(
+        MatchSummary(
+            matchId = "$hero$playedAt",
+            heroValve = hero,
+            isFinished = isWin != null,
+            isWin = isWin,
+            kills = kills,
+            deaths = deaths,
+            assists = assists,
+            durationSeconds = 2400,
+            goldPerMinute = 500,
+            lastHits = 200,
+            items = items,
+            isComplete = true,
+        ),
+        playedAt,
+    )
+}
+
+internal fun home(matches: List<PlayedMatch> = emptyList(), isAddressOld: Boolean = false, reminders: Reminders = Reminders()) =
+    CompanionState.Home(matches, isAddressOld, isDotaAround = false, reminders)
+
+/** Writes down what the screens ask for. */
+internal class RecordedActions : CompanionActions {
+    val calls = mutableListOf<String>()
+    override fun onBack() = record("back")
+    override fun onConnect() = record("connect")
+    override fun onAllow() = record("allow")
+    override fun onOpenNetworkSettings() = record("network")
+    override fun onReadySeen() = record("ready")
+    override fun onGoalPicked(valve: String) = record("goal $valve")
+    override fun onRemindersChanged(reminders: Reminders) = record("rune ${reminders.isRuneOn} teleport ${reminders.isTeleportOn}")
+
+    private fun record(call: String) {
+        calls += call
+    }
+}

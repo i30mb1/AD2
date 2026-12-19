@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="companion">My match</string>
     <string name="heroes">Heroes</string>
     <string name="items">Items</string>
     <string name="news">News</string>
     <string name="tournaments">Tournaments</string>
     <string name="games">Games</string>
     <string name="streams">Streams</string>
+    <string name="companion_subtitle">Tips while you play</string>
+    <string name="menu_new">new</string>
     <string name="heroes_subtitle">Abilities and guides</string>
     <string name="items_subtitle">Builds and recipes</string>
     <string name="news_subtitle">Patches and events</string>

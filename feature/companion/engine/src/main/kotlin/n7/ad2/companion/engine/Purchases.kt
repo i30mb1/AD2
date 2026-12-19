@@ -1,0 +1,69 @@
+package n7.ad2.companion.engine
+
+internal const val ITEM = "item_"
+internal const val RECIPE = "recipe_"
+internal const val EMPTY = "empty"
+
+/** Keeps what the player has bought: on the hero, in the stash and, unseen, with the courier. */
+internal class Purchases(private val catalog: Catalog) {
+
+    private class Carried(val name: String, val since: Long)
+
+    private var owner: Int? = null
+    private var seen = emptyList<String>()
+    private var carried = emptyList<Carried>()
+    private var gold = 0
+
+    /**
+     * @param isKept things out of sight are not forgotten: the bear of Lone Druid has them
+     * @return how many of each thing there are, by the names without "item_"; a recipe is "recipe_" and the name of its item
+     */
+    fun update(items: Map<String, GsiItem>, gold: Int, isKept: Boolean, now: Long): Map<String, Int> {
+        owner = owner ?: items["teleport0"]?.purchaser
+        val present = PLACES.mapNotNull { items[it] }
+            .filter { it.purchaser == null || owner == null || it.purchaser == owner }
+            .mapNotNull { it.name?.removePrefix(ITEM) }
+            .filter { it != EMPTY }
+        val lost = seen.toMutableList().apply { present.forEach { remove(it) } }
+        val known = carried.toMutableList()
+        present.toMutableList().apply { seen.forEach { remove(it) } }.forEach { arrived ->
+            if (!known.removeFirst(arrived)) {
+                catalog.item(arrived)?.let { built -> takeParts(built) { lost.remove(it) || known.removeFirst(it) } }
+            }
+        }
+        var income = gold - this.gold
+        lost.sortedByDescending(::price).forEach { name ->
+            val refund = price(name) * REFUND
+            if (refund > 0 && income >= refund) income -= refund.toInt() else known += Carried(name, now)
+        }
+        carried = known.filter { isKept || now - it.since < DELIVERY }
+        seen = present
+        this.gold = gold
+        return (present + carried.map(Carried::name)).groupingBy { it }.eachCount()
+    }
+
+    private fun takeParts(item: Item, take: (String) -> Boolean) {
+        take(RECIPE + item.valve)
+        item.parts.forEach { part -> if (!take(part)) catalog.item(part)?.let { takeParts(it, take) } }
+    }
+
+    private fun MutableList<Carried>.removeFirst(name: String): Boolean {
+        val index = indexOfFirst { it.name == name }
+        if (index >= 0) removeAt(index)
+        return index >= 0
+    }
+
+    private fun price(name: String): Int = if (name.startsWith(RECIPE)) {
+        catalog.item(name.removePrefix(RECIPE))?.recipeCost ?: 0
+    } else {
+        catalog.item(name)?.cost ?: 0
+    }
+
+    private companion object {
+        val PLACES = (0..8).map { "slot$it" } + (0..5).map { "stash$it" }
+        const val DELIVERY = 180_000L
+
+        /** The shop gives back a half, some gold may be lost in the same moment. */
+        const val REFUND = .45f
+    }
+}

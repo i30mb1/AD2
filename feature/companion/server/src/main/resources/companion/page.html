@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="{{language}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About Dota</title>
+<style>
+/* Alegreya Sans: Copyright 2013 The Alegreya Sans Project Authors, SIL Open Font License 1.1 */
+@font-face { font-family: "Alegreya Sans"; font-weight: 700; src: url("/alegreya_sans_bold.woff2") format("woff2"); }
+:root {
+  --ink: #F7EFE4; --dim: #C3B6A8; --gold: #F2C14E; --green: #6FE0A6; --red: #F44336; --base: #141213; --hair: rgba(255,220,180,.13);
+  color-scheme: dark;
+  /* the page is drawn for 1280x800 and grows with the window */
+  font-size: clamp(16px, min(1.25vw, 2vh), 28px);
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--base); color: var(--ink); font-family: Roboto, "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2, .number { font-family: "Alegreya Sans", Roboto, "Segoe UI", sans-serif; font-weight: 700; font-feature-settings: "lnum"; letter-spacing: -.01em; }
+svg { display: block; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+:focus-visible { outline: .1875rem solid var(--gold); outline-offset: .1875rem; }
+
+.scene { position: fixed; left: 0; top: 0; width: 32.5rem; height: 100vh; overflow: hidden;
+  background: radial-gradient(35rem 33.25rem at 20rem 18.75rem, #8A3A1C 0, #5A2415 34%, #2A1712 66%, transparent 100%); }
+.scene svg { position: absolute; left: 0; top: 0; width: 32.5rem; height: 50rem; stroke: rgb(255,150,70); }
+.scene div { position: absolute; inset: 0;
+  -webkit-mask-image: linear-gradient(#000 28.75rem, transparent 47.5rem); mask-image: linear-gradient(#000 28.75rem, transparent 47.5rem); }
+.scene img { position: absolute; width: 53.75rem; left: -8.4375rem; top: 2.5rem; filter: drop-shadow(1.5px -1px 0 rgba(255,168,92,.75)); }
+.scene::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 60%, var(--base)); }
+.brand { position: absolute; left: 2.5rem; top: 2.5rem; font-size: 1.375rem; line-height: 1.8125rem; font-weight: 600; }
+
+main { position: relative; min-height: 100vh; margin-left: 31.25rem; padding: 3.5rem 4rem 2.75rem 0; max-width: 60rem; display: flex; flex-direction: column; }
+h1 { font-size: 3rem; line-height: 3.375rem; text-wrap: balance; }
+h2 { font-size: 1.75rem; line-height: 1.9375rem; }
+p { font-size: 1.0625rem; line-height: 1.4375rem; color: var(--dim); text-wrap: pretty; }
+h1 + p { padding-top: .625rem; }
+ol { list-style: none; padding: 1.25rem 0; }
+li { display: flex; gap: 1.5rem; align-items: center; padding: 1.5rem 0; }
+li + li { border-top: 1px solid var(--hair); }
+.number { width: 2.5rem; flex: none; font-size: 4rem; line-height: 4.0625rem; color: var(--gold); }
+.text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .25rem; }
+.download { display: flex; align-items: center; justify-content: center; gap: .625rem; flex: none; height: 3.5rem; padding: 0 1.75rem; border-radius: 1.75rem;
+  background: var(--ink); color: #1C1512; font-size: 1.125rem; font-weight: 600; text-decoration: none; }
+.download:hover { background: #fff; }
+.download svg { width: 1.375rem; height: 1.375rem; }
+.path { display: flex; align-items: center; gap: .75rem; padding-top: .375rem; }
+.path code { font: 500 .875rem/1.25rem Consolas, ui-monospace, monospace; color: var(--ink); overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
+.copy { display: flex; align-items: center; justify-content: center; gap: .5rem; flex: none; min-width: 3rem; height: 3rem; padding: 0 .75rem; border: 0; border-radius: 1.5rem;
+  background: rgba(20,16,15,.62); box-shadow: inset 0 0 0 1px rgba(255,225,190,.18); color: var(--ink); font: 500 1rem/1.25rem Roboto, "Segoe UI", system-ui, sans-serif; cursor: pointer; }
+.copy:hover { box-shadow: inset 0 0 0 1px rgba(255,225,190,.5); }
+.copy svg { width: 1.5rem; height: 1.5rem; }
+.path span { white-space: nowrap; }
+.path .copy { min-width: 2.5rem; height: 2.5rem; padding: 0 .625rem; }
+.path .copy svg { width: 1.25rem; height: 1.25rem; }
+
+.plate { position: sticky; bottom: 1rem; margin-top: auto; border-radius: 1.375rem; padding: 1.125rem 1.5rem; background: linear-gradient(180deg, #3A281E, #261D19 58%, #201A18);
+  box-shadow: inset 0 1px 0 rgba(255,205,130,.42), inset 0 0 0 1px rgba(255,190,120,.11), 0 18px 30px rgba(0,0,0,.35); }
+.plate > div { display: flex; align-items: center; gap: 1rem; min-height: 1.5625rem; font-size: 1.1875rem; line-height: 1.5625rem; font-weight: 500; }
+.dot { width: .75rem; height: .75rem; border-radius: 50%; flex: none; background: var(--green); }
+.plate .text { gap: .125rem; font-size: 1.125rem; line-height: 1.5rem; font-weight: 600; }
+.plate p { font-size: 1rem; line-height: 1.3125rem; font-weight: 400; }
+.plate b { font-weight: 600; color: var(--ink); white-space: nowrap; }
+.tick { width: 1.5625rem; height: 1.5625rem; margin: 0 -.3125rem; stroke-width: 2.5; color: var(--green); }
+
+/* a laptop with the bars of the browser */
+@media (max-height: 760px) and (min-width: 861px) {
+  main { padding-top: 1.75rem; padding-bottom: 1rem; }
+  .brand { top: 1.75rem; }
+  ol { padding: .5rem 0; }
+  li { padding: .875rem 0; }
+}
+@media (max-width: 1100px) and (min-width: 861px) {
+  .scene { left: -6rem; }
+  .brand { left: 1.5rem; }
+  main { margin-left: 23rem; padding-right: 2rem; }
+}
+@media (max-width: 860px) {
+  .scene { position: absolute; width: 100%; height: 20rem; background: radial-gradient(26rem 20rem at 60% 8rem, #8A3A1C 0, #5A2415 34%, #2A1712 66%, transparent 100%);
+    -webkit-mask-image: linear-gradient(#000 9rem, transparent); mask-image: linear-gradient(#000 9rem, transparent); }
+  .scene div { -webkit-mask-image: none; mask-image: none; }
+  .scene img { width: 32rem; left: calc(60% - 15.8rem); top: -2rem; }
+  .scene::after { display: none; }
+  .brand { left: 1.25rem; top: 1.25rem; }
+  main { margin: 0 auto; max-width: 40rem; padding: 15rem 1.25rem 1.25rem; }
+  h1 { font-size: 2.25rem; line-height: 2.5rem; }
+  h2 { font-size: 1.5rem; line-height: 1.75rem; }
+  li { flex-wrap: wrap; align-items: flex-start; gap: 1rem; }
+  .number { width: 2rem; font-size: 3rem; line-height: 2.5rem; }
+  .download { width: 100%; }
+  .plate { padding: 1rem 1.25rem; }
+}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true">
+<svg viewBox="0 0 520 800"><path d="M140 380l1.0 -2.4" stroke-opacity="0.52" stroke-width="1"/><path d="M66 138l0.9 -2.1" stroke-opacity="0.60" stroke-width="1.2"/><path d="M429 130l1.2 -2.9" stroke-opacity="0.60" stroke-width="1.2"/><path d="M419 246l2.2 -5.3" stroke-opacity="0.44" stroke-width="1"/><path d="M444 726l2.2 -5.2" stroke-opacity="0.74" stroke-width="1"/><path d="M104 387l1.3 -3.2" stroke-opacity="0.78" stroke-width="1.2"/><path d="M64 690l1.4 -3.3" stroke-opacity="0.51" stroke-width="1"/><path d="M111 323l1.6 -3.9" stroke-opacity="0.35" stroke-width="1.6"/><path d="M450 377l0.9 -2.0" stroke-opacity="0.46" stroke-width="1.6"/><path d="M471 389l2.3 -5.4" stroke-opacity="0.58" stroke-width="1.2"/><path d="M236 683l1.3 -3.2" stroke-opacity="0.55" stroke-width="1"/><path d="M176 335l2.2 -5.3" stroke-opacity="0.32" stroke-width="1"/><path d="M256 711l2.5 -6.0" stroke-opacity="0.59" stroke-width="1.6"/><path d="M261 421l1.1 -2.6" stroke-opacity="0.67" stroke-width="1"/><path d="M231 277l1.9 -4.5" stroke-opacity="0.54" stroke-width="1"/><path d="M202 516l2.1 -5.0" stroke-opacity="0.48" stroke-width="1.6"/><path d="M121 401l1.0 -2.4" stroke-opacity="0.33" stroke-width="1"/><path d="M162 666l1.9 -4.5" stroke-opacity="0.43" stroke-width="1.2"/><path d="M498 251l1.3 -3.2" stroke-opacity="0.31" stroke-width="1.2"/><path d="M377 154l2.3 -5.6" stroke-opacity="0.83" stroke-width="1.6"/><path d="M365 404l0.9 -2.1" stroke-opacity="0.46" stroke-width="1"/><path d="M416 737l1.5 -3.6" stroke-opacity="0.82" stroke-width="1.6"/><path d="M368 149l1.3 -3.2" stroke-opacity="0.41" stroke-width="1.2"/><path d="M169 209l1.3 -3.0" stroke-opacity="0.63" stroke-width="1"/><path d="M189 656l0.9 -2.0" stroke-opacity="0.32" stroke-width="1"/><path d="M206 441l2.5 -6.0" stroke-opacity="0.61" stroke-width="1.2"/><path d="M126 504l2.4 -5.7" stroke-opacity="0.36" stroke-width="1"/><path d="M48 242l1.8 -4.4" stroke-opacity="0.83" stroke-width="1.6"/><path d="M40 629l1.7 -4.0" stroke-opacity="0.44" stroke-width="1"/><path d="M82 611l1.3 -3.2" stroke-opacity="0.85" stroke-width="1.6"/><path d="M122 559l1.2 -2.8" stroke-opacity="0.54" stroke-width="1.2"/><path d="M38 294l1.5 -3.7" stroke-opacity="0.44" stroke-width="1.2"/><path d="M445 290l1.7 -4.0" stroke-opacity="0.32" stroke-width="1.2"/><path d="M149 318l1.7 -4.1" stroke-opacity="0.72" stroke-width="1.2"/><path d="M465 337l1.1 -2.6" stroke-opacity="0.33" stroke-width="1.2"/><path d="M309 189l2.5 -6.0" stroke-opacity="0.52" stroke-width="1.6"/></svg>
+<div><img src="/legion_commander.webp" alt=""></div>
+</div>
+<div class="brand">About Dota</div>
+<main>
+<h1>{{title}}</h1>
+<p>{{about}}</p>
+<ol>
+<li><span class="number">1</span><div class="text"><h2>{{file_title}}</h2><p>{{file_text}}</p></div>
+<a class="download" href="/gamestate_integration_aboutdota.cfg" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.8l4.5 4.5 4.5-4.5M5 19.5h14"/></svg>{{file_button}}</a></li>
+<li><span class="number">2</span><div class="text"><h2>{{folder_title}}</h2><p>{{folder_text}}</p>
+<div class="path"><code id="folder">steamapps\<wbr>common\<wbr><span>dota 2 beta\</span><wbr>game\<wbr>dota\<wbr>cfg\<wbr>gamestate_integration</code><button class="copy" type="button" data-copy="folder" aria-label="{{copy}}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg><span role="status" hidden>{{copied}}</span></button></div></div></li>
+<li><span class="number">3</span><div class="text"><h2>{{start_title}}</h2><p>{{start_text}}</p></div></li>
+</ol>
+<div class="plate" role="status">
+<div data-state="wait"><span class="dot"></span>{{wait}}</div>
+<div data-state="help" hidden><span class="dot" style="background:var(--gold)"></span><div class="text">{{help_title}}<p>{{help_text}}</p></div><button class="copy" type="button" data-copy="option" aria-label="{{copy}}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg><span role="status" hidden>{{copied}}</span></button></div>
+<div data-state="done" hidden><svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="m5.5 12.5 4.3 4.3 8.7-9.3"/></svg>{{done}}</div>
+<div data-state="lost" hidden><span class="dot" style="background:var(--red)"></span>{{lost}}</div>
+</div>
+</main>
+<script>
+const states = document.querySelectorAll('[data-state]');
+const show = state => states.forEach(it => it.hidden = it.dataset.state !== state);
+let failures = 0;
+async function poll() {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), 5000);
+  try {
+    const answer = await fetch('/status', { signal: abort.signal });
+    const status = await answer.json();
+    failures = 0;
+    show(status.step === 'done' ? 'done' : status.isHelpNeeded ? 'help' : 'wait');
+  } catch (e) {
+    if (++failures >= 3) show('lost');
+  }
+  clearTimeout(timer);
+  setTimeout(poll, 2000);
+}
+poll();
+
+// navigator.clipboard is only for https, so the text is selected and copied as by Ctrl+C; if that fails it stays selected
+document.querySelectorAll('[data-copy]').forEach(button => button.addEventListener('click', () => {
+  const selection = getSelection();
+  selection.selectAllChildren(document.getElementById(button.dataset.copy));
+  if (!document.execCommand('copy')) return;
+  selection.removeAllRanges();
+  const showCopied = isCopied => {
+    button.querySelector('svg').toggleAttribute('hidden', isCopied);
+    button.querySelector('span').hidden = !isCopied;
+  };
+  showCopied(true);
+  setTimeout(showCopied, 2000, false);
+}));
+</script>
+</body>
+</html>

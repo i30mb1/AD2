@@ -45,6 +45,12 @@ internal class DrawerViewModel @AssistedInject constructor(
         if (selectedMenu.type == VOMenuType.NEWS) markNewsRead()
     }
 
+    /** "My match" opens over the menu, so the section under it stays selected. */
+    fun onCompanionOpened() {
+        menu.update { list -> list.map { menu -> menu.copy(isNew = false) } }
+        viewModelScope.launch { infoSource.setCompanionOpened() }
+    }
+
     private fun markNewsRead() {
         menu.update { list -> list.map { menu -> if (menu.type == VOMenuType.NEWS) menu.copy(info = null) else menu } }
         viewModelScope.launch { infoSource.setNewsSeenAt(System.currentTimeMillis() / 1000) }

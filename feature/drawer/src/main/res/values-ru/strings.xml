@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="companion">Мой матч</string>
     <string name="heroes">Герои</string>
     <string name="tournaments">Турниры</string>
     <string name="items">Предметы</string>
     <string name="news">Новости</string>
     <string name="streams">Стримы</string>
     <string name="games">Игры</string>
+    <string name="companion_subtitle">Подсказки в игре</string>
+    <string name="menu_new">новое</string>
     <string name="heroes_subtitle">Способности и гайды</string>
     <string name="items_subtitle">Сборки и рецепты</string>
     <string name="news_subtitle">Патчи и события</string>

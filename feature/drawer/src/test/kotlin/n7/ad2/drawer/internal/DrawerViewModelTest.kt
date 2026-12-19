@@ -54,6 +54,7 @@ internal class DrawerViewModelTest {
             ResourcesFake(),
             PreferenceFake(),
             settingsApi,
+            infoSource,
             LoggerFake(),
             coroutineRule.dispatchers,
         ),
@@ -68,7 +69,7 @@ internal class DrawerViewModelTest {
         val drawerViewModel = createViewModel()
         advanceUntilIdle()
         Truth.assertThat(drawerViewModel.menu.value.map(VOMenu::type))
-            .containsExactly(VOMenuType.HEROES, VOMenuType.ITEMS, VOMenuType.NEWS, VOMenuType.TOURNAMENTS, VOMenuType.STREAMS, VOMenuType.GAMES)
+            .containsExactly(VOMenuType.COMPANION, VOMenuType.HEROES, VOMenuType.ITEMS, VOMenuType.NEWS, VOMenuType.TOURNAMENTS, VOMenuType.STREAMS, VOMenuType.GAMES)
             .inOrder()
     }
 
@@ -77,7 +78,7 @@ internal class DrawerViewModelTest {
         val drawerViewModel = createViewModel()
         advanceUntilIdle()
         Truth.assertThat(drawerViewModel.menu.value.map(VOMenu::type))
-            .containsExactly(VOMenuType.HEROES, VOMenuType.NEWS)
+            .containsExactly(VOMenuType.COMPANION, VOMenuType.HEROES, VOMenuType.NEWS)
             .inOrder()
     }
 
@@ -90,6 +91,17 @@ internal class DrawerViewModelTest {
         val info = drawerViewModel.menu.value.associate { it.type to it.info }
         Truth.assertThat(info[VOMenuType.NEWS]).isEqualTo(VOMenuInfo.News(1))
         Truth.assertThat(info[VOMenuType.TOURNAMENTS]).isEqualTo(VOMenuInfo.LiveMatches(2))
+    }
+
+    @Test
+    fun `opening my match takes the new mark off and leaves the open section`() = runTest {
+        val drawerViewModel = createViewModel()
+        advanceUntilIdle()
+        drawerViewModel.onCompanionOpened()
+        advanceUntilIdle()
+        Truth.assertThat(drawerViewModel.menu.value.none { it.isNew }).isTrue()
+        Truth.assertThat(drawerViewModel.menu.value.single { it.isSelected }.type).isEqualTo(VOMenuType.HEROES)
+        Truth.assertThat(infoSource.isCompanionOpened).isTrue()
     }
 
     @Test
@@ -107,14 +119,6 @@ internal class DrawerViewModelTest {
 
 internal class SettingsApiFake : SettingsApi {
     var isError = false
-    override suspend fun getSettings(): Settings = if (isError) {
-        error("oops!")
-    } else {
-        Settings(
-            menu = listOf(
-                Menu(VOMenuType.HEROES, true),
-                Menu(VOMenuType.NEWS, false),
-            ),
-        )
-    }
+    var menu = listOf(Menu(VOMenuType.HEROES, true), Menu(VOMenuType.NEWS, false))
+    override suspend fun getSettings(): Settings = if (isError) error("oops!") else Settings(menu)
 }

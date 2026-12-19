@@ -22,6 +22,7 @@ internal class GetMenuItemsUseCase @Inject constructor(
     private val res: Resources,
     private val preference: Preference,
     private val settingsApi: SettingsApi,
+    private val source: MenuInfoSource,
     private val logger: Logger,
     private val dispatchers: DispatchersProvider,
 ) {
@@ -48,8 +49,13 @@ internal class GetMenuItemsUseCase @Inject constructor(
         logger.log("could not load settings (${error.message})")
         emit(Settings(defaultMenu))
     }.map { settings ->
-        settings.menu?.map { menu ->
+        val menuFromServer = settings.menu ?: error("sorry we fucked up...")
+        // old versions show an unknown type as a broken row, so the server never sends this one and the app adds it itself
+        val fullMenu = listOf(Menu(VOMenuType.COMPANION)) + menuFromServer.filter { menu -> menu.type != VOMenuType.COMPANION }
+        val isCompanionOpened = source.isCompanionOpened()
+        fullMenu.map { menu ->
             val (title, subtitle) = when (menu.type) {
+                VOMenuType.COMPANION -> R.string.companion to R.string.companion_subtitle
                 VOMenuType.HEROES -> R.string.heroes to R.string.heroes_subtitle
                 VOMenuType.ITEMS -> R.string.items to R.string.items_subtitle
                 VOMenuType.NEWS -> R.string.news to R.string.news_subtitle
@@ -64,7 +70,8 @@ internal class GetMenuItemsUseCase @Inject constructor(
                 subtitle = if (menu.isEnable) subtitle else R.string.menu_disabled,
                 isEnable = menu.isEnable,
                 isSelected = menu.type == VOMenuType.HEROES,
+                isNew = menu.type == VOMenuType.COMPANION && !isCompanionOpened,
             )
-        } ?: error("sorry we fucked up...")
+        }
     }.flowOn(dispatchers.Default)
 }

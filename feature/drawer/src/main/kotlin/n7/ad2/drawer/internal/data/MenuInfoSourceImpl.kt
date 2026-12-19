@@ -11,6 +11,7 @@ import javax.inject.Inject
 
 private const val PREFERENCES = "drawer"
 private const val KEY_NEWS_SEEN_AT = "news_seen_at"
+private const val KEY_COMPANION_OPENED = "companion_opened"
 
 internal class MenuInfoSourceImpl @Inject constructor(
     private val application: Application,
@@ -30,5 +31,11 @@ internal class MenuInfoSourceImpl @Inject constructor(
 
     override suspend fun setNewsSeenAt(seconds: Long) = withContext(dispatchers.IO) {
         preferences.edit { putLong(KEY_NEWS_SEEN_AT, seconds) }
+    }
+
+    override suspend fun isCompanionOpened(): Boolean = withContext(dispatchers.IO) { preferences.getBoolean(KEY_COMPANION_OPENED, false) }
+
+    override suspend fun setCompanionOpened() = withContext(dispatchers.IO) {
+        preferences.edit { putBoolean(KEY_COMPANION_OPENED, true) }
     }
 }

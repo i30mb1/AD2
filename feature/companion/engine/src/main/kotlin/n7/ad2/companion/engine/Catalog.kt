@@ -1,0 +1,46 @@
+package n7.ad2.companion.engine
+
+/** What the app knows about items and heroes, by the names Dota sends them with. */
+interface Catalog {
+
+    /** [valve] is the name from a packet without the "item_" prefix: "black_king_bar", "recipe_black_king_bar" is not an item here. */
+    fun item(valve: String): Item?
+
+    /** [valve] is the name from a packet with its prefix: "npc_dota_hero_legion_commander". */
+    fun hero(valve: String): Hero?
+
+    /** Everything that can be picked as a goal by hand, by name. */
+    val goals: List<Item>
+}
+
+/**
+ * @property key folder of the item in the assets of the app, null when the app has no such item and therefore no picture
+ * @property cost full price in the shop, the recipe included
+ * @property parts Valve names of the parts in the order of the game files, repeated when two are needed; without the recipe
+ * @property recipeCost 0 when the item has no recipe
+ */
+data class Item(
+    val valve: String,
+    val key: String?,
+    val name: String,
+    val cost: Int,
+    val parts: List<String>,
+    val recipeCost: Int,
+    val isSecretShop: Boolean,
+)
+
+/**
+ * @property key folder of the hero in the assets of the app
+ * @property recommended Valve names of the items people build on the hero, in the order of the app
+ * @property art where the face is on the Valve render of the hero
+ */
+data class Hero(
+    val valve: String,
+    val key: String,
+    val name: String,
+    val recommended: List<String>,
+    val art: HeroArt,
+)
+
+/** Middle of the face as a share of the square render, 0..1 from its left top corner, and the height of the head as a share of it. */
+data class HeroArt(val faceX: Float, val faceY: Float, val headHeight: Float)

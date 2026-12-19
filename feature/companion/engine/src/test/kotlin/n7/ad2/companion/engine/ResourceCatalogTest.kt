@@ -1,0 +1,142 @@
+package n7.ad2.companion.engine
+
+import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Test
+import java.io.File
+
+class ResourceCatalogTest {
+
+    private val assets = File("../../../core/database/src/main/assets")
+    private val catalog = ResourceCatalog()
+    private val items = valveNames("items").map { requireNotNull(catalog.item(it)) }
+    private val heroes = valveNames("heroes").map { requireNotNull(catalog.hero(it)) }
+
+    @Test
+    fun `prices and recipes are those of the game`() {
+        assertItem("black_king_bar", cost = 4050, recipe = 1450, "mithril_hammer" to 1600, "ogre_axe" to 1000)
+        assertItem("heavens_halberd", cost = 2400, recipe = 425, "ogre_axe" to 1000, "helm_of_iron_will" to 975)
+        assertItem("blade_mail", cost = 2350, recipe = 400, "broadsword" to 1000, "splintmail" to 950)
+        assertItem("assault", cost = 5125, recipe = 1300, "buckler" to 425, "hyperstone" to 2000, "platemail" to 1400)
+        assertItem("phase_boots", cost = 1450, recipe = 0, "boots" to 500, "chainmail" to 500, "blades_of_attack" to 450)
+    }
+
+    @Test
+    fun `a part that is needed twice is there twice`() {
+        assertThat(catalog.item("desolator")?.parts).containsExactly("mithril_hammer", "mithril_hammer", "blight_stone").inOrder()
+    }
+
+    @Test
+    fun `a next level is the previous one and the same recipe`() {
+        assertItem("dagon_2", cost = 4100, recipe = 1100, "dagon" to 3000)
+        assertItem("travel_boots_2", cost = 4500, recipe = 2000, "travel_boots" to 2500)
+    }
+
+    @Test
+    fun `parts and the recipe are the price of every item`() {
+        items.filter { it.parts.isNotEmpty() }.forEach { item ->
+            val parts = item.parts.map { part -> requireNotNull(catalog.item(part)) { "${item.valve} needs $part" } }
+            assertWithMessage(item.valve).that(parts.sumOf(Item::cost) + item.recipeCost).isEqualTo(item.cost)
+        }
+    }
+
+    @Test
+    fun `only the secret shop sells these`() {
+        val secret = listOf("platemail", "hyperstone", "demon_edge", "reaver", "relic", "mystic_staff", "ultimate_orb", "eagle", "void_stone")
+        val usual = listOf("ogre_axe", "mithril_hammer", "blink", "broadsword", "black_king_bar", "tpscroll")
+
+        assertThat(secret.filter { catalog.item(it)?.isSecretShop == true }).isEqualTo(secret)
+        assertThat(usual.filter { catalog.item(it)?.isSecretShop == false }).isEqualTo(usual)
+    }
+
+    @Test
+    fun `Valve names lead to the folders of the app`() {
+        assertThat(catalog.item("assault")?.key).isEqualTo("assault_cuirass")
+        assertThat(catalog.item("blink")?.key).isEqualTo("blink_dagger")
+        assertThat(catalog.item("bfury")?.key).isEqualTo("battle_fury")
+        assertThat(catalog.item("ultimate_scepter")?.key).isEqualTo("aghanim's_scepter")
+    }
+
+    @Test
+    fun `every item with a key has a picture`() {
+        val withoutPicture = items.mapNotNull(Item::key).filterNot { File(assets, "items/$it/full.webp").exists() }
+
+        assertThat(withoutPicture).isEmpty()
+    }
+
+    @Test
+    fun `the app has a picture of every item of the shop but the new ones`() {
+        assertThat(items.filter { it.key == null }.map(Item::valve)).containsExactly(
+            "berserkers_sabatons", "bloodslinger", "caduceus", "quarterstaff", "ristuls_devotion", "skypiercer", "starforge",
+        )
+    }
+
+    @Test
+    fun `names that are not items of the shop are not known`() {
+        assertThat(catalog.item("recipe_black_king_bar")).isNull()
+        assertThat(catalog.item("empty")).isNull()
+        assertThat(catalog.hero("npc_dota_hero_nobody")).isNull()
+    }
+
+    @Test
+    fun `goals are whole items and expensive parts by name and Dagon is there once`() {
+        val goals = catalog.goals
+
+        assertThat(goals.map(Item::name)).isInOrder()
+        assertThat(goals.map(Item::name)).containsNoDuplicates()
+        assertThat(goals.filter { it.key == null || it.parts.isEmpty() && it.cost < 900 }).isEmpty()
+        assertThat(goals.map(Item::valve)).containsAtLeast("black_king_bar", "dagon", "travel_boots", "travel_boots_2", "magic_wand", "ogre_axe")
+        assertThat(goals.map(Item::valve)).containsNoneOf("dagon_2", "dagon_5", "quarterstaff", "chainmail")
+    }
+
+    @Test
+    fun `every hero of the app is there with a face inside the picture`() {
+        val folders = assets.resolve("heroes").listFiles(File::isDirectory).orEmpty().map(File::getName)
+
+        assertThat(heroes.map(Hero::key)).containsExactlyElementsIn(folders)
+        heroes.forEach { hero ->
+            val (x, y, height) = hero.art
+            assertWithMessage(hero.valve).that(height).isGreaterThan(0.05f)
+            assertWithMessage(hero.valve).that(height).isLessThan(0.3f)
+            assertWithMessage(hero.valve).that(listOf(x, y).all { it in 0f..1f }).isTrue()
+        }
+    }
+
+    @Test
+    fun `heroes have their names and their items in the order of the app`() {
+        val legion = requireNotNull(catalog.hero("npc_dota_hero_legion_commander"))
+
+        assertThat(legion.name).isEqualTo("Legion Commander")
+        assertThat(legion.key).isEqualTo("legion_commander")
+        assertThat(legion.recommended.filter { requireNotNull(catalog.item(it)).cost >= 900 }.take(3))
+            .containsExactly("phase_boots", "blink", "blade_mail").inOrder()
+        assertThat(catalog.hero("npc_dota_hero_necrolyte")?.key).isEqualTo("necrophos")
+        assertThat(catalog.hero("npc_dota_hero_vengefulspirit")?.name).isEqualTo("Vengeful Spirit")
+        assertThat(catalog.hero("npc_dota_hero_nevermore")?.name).isEqualTo("Shadow Fiend")
+    }
+
+    @Test
+    fun `recommended items are known and not repeated`() {
+        heroes.forEach { hero ->
+            assertWithMessage(hero.valve).that(hero.recommended.filter { catalog.item(it) == null }).isEmpty()
+            assertWithMessage(hero.valve).that(hero.recommended).containsNoDuplicates()
+        }
+    }
+
+    private fun assertItem(valve: String, cost: Int, recipe: Int, vararg parts: Pair<String, Int>) {
+        val item = requireNotNull(catalog.item(valve))
+
+        assertWithMessage(valve).that(item.cost).isEqualTo(cost)
+        assertWithMessage(valve).that(item.recipeCost).isEqualTo(recipe)
+        assertWithMessage(valve).that(item.parts.map { it to catalog.item(it)?.cost }).containsExactlyElementsIn(parts).inOrder()
+    }
+
+    private fun valveNames(file: String): List<String> {
+        val text = File("src/main/resources/companion/$file.json").readText()
+        return Json.parseToJsonElement(text).jsonArray.map { it.jsonObject.getValue("valve").jsonPrimitive.content }
+    }
+}

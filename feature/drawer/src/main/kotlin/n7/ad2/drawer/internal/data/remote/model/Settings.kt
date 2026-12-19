@@ -4,7 +4,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import n7.ad2.drawer.internal.data.remote.adapter.StringVOMenuTypeAdapter
 
-internal enum class VOMenuType { HEROES, ITEMS, NEWS, TOURNAMENTS, STREAMS, GAMES, UNKNOWN }
+internal enum class VOMenuType { COMPANION, HEROES, ITEMS, NEWS, TOURNAMENTS, STREAMS, GAMES, UNKNOWN }
 
 @Serializable
 internal data class Settings(

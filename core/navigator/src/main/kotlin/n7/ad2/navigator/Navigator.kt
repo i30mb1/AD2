@@ -1,5 +1,6 @@
 package n7.ad2.navigator
 
+import n7.ad2.navigator.api.CompanionApi
 import n7.ad2.navigator.api.DrawerApi
 import n7.ad2.navigator.api.GamesApi
 import n7.ad2.navigator.api.HeroPageApi
@@ -22,6 +23,7 @@ interface Navigator {
     val drawerApi: DrawerApi
     val heroPageApi: HeroPageApi
     val itemPageApi: ItemPageApi
+    val companionApi: CompanionApi
 
     companion object {
         fun empty(): Navigator = object : Navigator {
@@ -44,6 +46,8 @@ interface Navigator {
             override val heroPageApi: HeroPageApi
                 get() = error("empty realization for demo app's")
             override val itemPageApi: ItemPageApi
+                get() = error("empty realization for demo app's")
+            override val companionApi: CompanionApi
                 get() = error("empty realization for demo app's")
         }
     }

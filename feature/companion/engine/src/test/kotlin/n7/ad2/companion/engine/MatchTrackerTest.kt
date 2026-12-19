@@ -1,0 +1,484 @@
+package n7.ad2.companion.engine
+
+import com.google.common.truth.Truth.assertThat
+import org.junit.Test
+
+class MatchTrackerTest {
+
+    private val tracker = MatchTracker(FakeCatalog, PLACES)
+    private var now = 1_000_000L
+
+    private fun send(packet: GsiPacket, after: Int = 1): LiveState {
+        now += after * 1000L
+        return tracker.onPacket(packet, now)
+    }
+
+    private fun tick(after: Int): LiveState {
+        now += after
+        return tracker.onTick(now)
+    }
+
+    /** The phone was there from the horn and for long enough, the gate of signals is open. */
+    private fun play(packet: GsiPacket = packet(clock = 10)): LiveState {
+        send(packet(clock = 0, at = packet.hero!!.place!!))
+        return (0..10).map { send(packet) }.last()
+    }
+
+    private val goal get() = tracker.state.match?.plate as Plate.Goal
+
+    // link
+
+    @Test
+    fun `silent until the first packet`() {
+        assertThat(tracker.state).isEqualTo(LiveState())
+        assertThat(tick(100_000)).isEqualTo(LiveState())
+    }
+
+    @Test
+    fun `the menu is not a match and is never lost`() {
+        assertThat(send(MENU)).isEqualTo(LiveState(Link.IDLE))
+        assertThat(tick(100_000)).isEqualTo(LiveState(Link.IDLE))
+    }
+
+    @Test
+    fun `a silent match fades after 5 seconds, is lost after 20 and comes back`() {
+        assertThat(play().link).isEqualTo(Link.LIVE)
+        assertThat(tick(5_000).link).isEqualTo(Link.LIVE)
+        assertThat(tick(1).link).isEqualTo(Link.FADING)
+        assertThat(tick(14_999).link).isEqualTo(Link.FADING)
+        assertThat(tick(1).link).isEqualTo(Link.LOST)
+        assertThat(send(packet(clock = 40)).link).isEqualTo(Link.LIVE)
+    }
+
+    @Test
+    fun `in a pause Dota writes seldom, it is not a loss`() {
+        play(packet(clock = 10, map = { it.copy(isPaused = true) }))
+
+        assertThat(tick(30_000).link).isEqualTo(Link.LIVE)
+        assertThat(tick(10_001).link).isEqualTo(Link.LOST)
+    }
+
+    // whose game it is
+
+    @Test
+    fun `only the own game on the usual map is a match`() {
+        listOf(
+            packet(player = { it.copy(activity = "menu") }),
+            packet(map = { it.copy(name = "hero_demo_main") }),
+            packet(map = { it.copy(customGame = "\\custom") }),
+            packet().copy(isWatching = true),
+            packet().copy(map = null),
+            packet().copy(player = null),
+        ).forEach { assertThat(send(it)).isEqualTo(LiveState(Link.IDLE)) }
+    }
+
+    @Test
+    fun `broken sections do not stop it`() {
+        play()
+        assertThat(send(packet(clock = 20).copy(hero = null, items = null, buildings = emptyMap())).match?.clock).isEqualTo(20)
+        assertThat(send(packet(clock = 21, map = { GsiMap(name = "start") })).link).isEqualTo(Link.LIVE)
+    }
+
+    // phases
+
+    @Test
+    fun `while heroes are picked there is a hero and no clock`() {
+        val match = send(packet(clock = -28, map = { it.copy(state = "DOTA_GAMERULES_STATE_STRATEGY_TIME") })).match
+
+        assertThat(match).isEqualTo(LiveMatch(Phase.PICK, FakeCatalog.hero(LEGION), clock = null))
+    }
+
+    @Test
+    fun `before the horn it asks what to build and the first is taken at zero`() {
+        val start = send(packet(clock = -60)).match
+
+        assertThat(start).isEqualTo(
+            LiveMatch(
+                phase = Phase.START,
+                hero = FakeCatalog.hero(LEGION),
+                clock = -60,
+                plate = Plate.Question(FakeCatalog.all("phase_boots", "blink", "blade_mail"), null),
+                options = FakeCatalog.hero(LEGION)!!.recommended.map(FakeCatalog::get),
+            ),
+        )
+        send(packet(clock = 0))
+        assertThat(goal.item.valve).isEqualTo("phase_boots")
+    }
+
+    @Test
+    fun `an answer is on the screen at once`() {
+        send(packet(clock = -60, gold = 600))
+        val state = tracker.pickGoal("blade_mail", now)
+
+        assertThat((state.match?.plate as Plate.Goal).item.valve).isEqualTo("blade_mail")
+        assertThat(tracker.state).isEqualTo(state)
+    }
+
+    @Test
+    fun `a pick of an unknown thing or without a match changes nothing`() {
+        assertThat(tracker.pickGoal("blink", now)).isEqualTo(LiveState())
+        val state = play()
+        assertThat(tracker.pickGoal("nobody_knows", now)).isEqualTo(state)
+    }
+
+    // time
+
+    @Test
+    fun `time goes on between packets, for two seconds at most`() {
+        play(packet(clock = 100))
+
+        assertThat(tick(900).match?.clock).isEqualTo(100)
+        assertThat(tick(100).match).isEqualTo(tracker.state.match?.copy(clock = 101, rune = RuneTimer(RuneTimer.Kind.WATER, 19)))
+        assertThat(tick(9000).match?.clock).isEqualTo(102)
+    }
+
+    @Test
+    fun `a pause stops everything`() {
+        play(packet(clock = 100, map = { it.copy(isPaused = true) }))
+
+        val match = tick(1500).match
+        assertThat(match?.clock).isEqualTo(100)
+        assertThat(match?.isPaused).isTrue()
+    }
+
+    // signals
+
+    private val atRune = PLACES.runeTop.copy(x = PLACES.runeTop.x - 1000)
+
+    @Test
+    fun `the call to a power rune is on the screen for 5 seconds and its time goes`() {
+        play(packet(clock = 340, at = atRune))
+        val signal = send(packet(clock = 346, at = atRune)).signal as Signal.Rune
+
+        assertThat(signal.spot).isEqualTo(RuneSpot.TOP)
+        assertThat(signal.seconds).isEqualTo(14)
+        assertThat(signal.heroX).isWithin(.02f).of(.35f)
+        assertThat(signal.heroY).isWithin(.02f).of(.44f)
+        assertThat(tick(2000).signal).isEqualTo(signal.copy(seconds = 12))
+        send(packet(clock = 349, at = atRune), after = 1)
+        assertThat(tick(1999).signal).isNotNull()
+        assertThat(tick(1).signal).isNull()
+        assertThat(send(packet(clock = 352, at = atRune)).signal).isNull()
+    }
+
+    @Test
+    fun `nothing is called in a pause, right after joining, in danger, or when it is switched off`() {
+        send(packet(clock = 346, at = atRune))
+        assertThat(send(packet(clock = 347, at = atRune)).signal).isNull()
+
+        play(packet(clock = 460, at = atRune))
+        assertThat(send(packet(clock = 466, at = atRune, map = { it.copy(isPaused = true) })).signal).isNull()
+
+        play(packet(clock = 580, at = atRune))
+        assertThat(send(packet(clock = 586, at = atRune, hero = { it.copy(healthPercent = 80) })).signal).isNull()
+
+        tracker.setSignals(isRuneOn = false, isTeleportOn = true)
+        play(packet(clock = 700, at = atRune))
+        assertThat(send(packet(clock = 706, at = atRune)).signal).isNull()
+    }
+
+    @Test
+    fun `the silence of a pause is not a gap, three seconds after it are enough`() {
+        play(packet(clock = 340, at = atRune))
+        send(packet(clock = 340, at = atRune, map = { it.copy(isPaused = true) }))
+        send(packet(clock = 340, at = atRune), after = 15)
+
+        assertThat(send(packet(clock = 346, at = atRune), after = 2).signal).isNull()
+        assertThat(send(packet(clock = 347, at = atRune), after = 1).signal).isNotNull()
+    }
+
+    @Test
+    fun `an ally at the spot goes for the rune`() {
+        play(packet(clock = 340, at = atRune))
+
+        assertThat(send(packet(clock = 346, at = atRune, minimap = listOf(ally(PLACES.runeTop)))).signal).isNull()
+        val own = GsiMark("minimap_herocircle", 2, LEGION, PLACES.runeTop.x, PLACES.runeTop.y)
+        val unplaced = ally(Point(0f, 0f))
+        val enemy = ally(PLACES.runeTop).copy(team = 3)
+        assertThat(send(packet(clock = 347, at = atRune, minimap = listOf(own, unplaced, enemy))).signal).isNotNull()
+    }
+
+    private val base = Point(-7000f, -6500f)
+    private val outside = Point(-6000f, -5800f)
+    private val noScroll = mapOf("teleport0" to GsiItem("empty"))
+
+    @Test
+    fun `leaving the base without a teleport`() {
+        play(packet(clock = 200, gold = 100, at = base, items = noScroll))
+
+        assertThat(send(packet(clock = 201, gold = 100, at = outside, items = noScroll)).signal).isInstanceOf(Signal.NoTeleport::class.java)
+        assertThat(tick(5000).signal).isNull()
+    }
+
+    @Test
+    fun `nothing about the teleport early, without gold, with a scroll or the boots, when it is switched off`() {
+        fun leave(clock: Int = 200, gold: Int = 100, items: Map<String, GsiItem> = noScroll): Signal? {
+            play(packet(clock = clock, gold = gold, at = base, items = items))
+            return send(packet(clock = clock, gold = gold, at = outside, items = items)).signal
+        }
+
+        assertThat(leave(clock = 180)).isNull()
+        assertThat(leave(gold = 99)).isNull()
+        assertThat(leave(items = SCROLL)).isNull()
+        assertThat(leave(items = noScroll + slots("travel_boots"))).isNull()
+        tracker.setSignals(isRuneOn = true, isTeleportOn = false)
+        assertThat(leave()).isNull()
+        tracker.setSignals(isRuneOn = true, isTeleportOn = true)
+        assertThat(leave()).isNotNull()
+    }
+
+    @Test
+    fun `a switched off signal leaves the minute to the other, and ids grow`() {
+        play(packet(clock = 300, gold = 100, at = base, items = noScroll))
+        val first = send(packet(clock = 301, gold = 100, at = outside, items = noScroll)).signal!!
+        repeat(44) { send(packet(clock = 302 + it, gold = 100, at = atRune, items = noScroll)) }
+        assertThat(tracker.state.signal).isNull()
+        repeat(16) { send(packet(clock = 454 + it, gold = 100, at = atRune, items = noScroll)) }
+
+        assertThat(tracker.state.signal?.id).isEqualTo(first.id + 1)
+    }
+
+    @Test
+    fun `death takes the signal off`() {
+        play(packet(clock = 340, at = atRune))
+        send(packet(clock = 346, at = atRune))
+
+        assertThat(send(packet(clock = 347, at = atRune, hero = { it.dead(20) })).signal).isNull()
+    }
+
+    // plate
+
+    @Test
+    fun `the next part and how much is missing`() {
+        play(packet(clock = 10, gold = 100, items = SCROLL + slots("phase_boots", "blink", "broadsword")))
+
+        assertThat(goal.item.valve).isEqualTo("blade_mail")
+        assertThat(goal.buy).isNull()
+        assertThat(goal.missingGold).isEqualTo(300)
+    }
+
+    @Test
+    fun `the secret shop by the place of the hero, and never in Turbo`() {
+        val things = SCROLL + slots("buckler")
+        val near = secretShop(Point(-5080f, 1947f))
+        play(packet(clock = 10, gold = 1500, items = things, minimap = listOf(near)))
+        assertThat((tracker.pickGoal("assault", now).match?.plate as Plate.Goal).isSecretShop).isTrue()
+
+        send(packet(clock = 11, gold = 1500, items = things, minimap = listOf(near), at = Point(-5080f, 0f)))
+        assertThat(goal.isReady).isTrue()
+
+        send(packet(clock = 12, gold = 1500, items = things, towerHealth = 1300))
+        assertThat(goal.isReady).isTrue()
+    }
+
+    @Test
+    fun `at the fountain the ordinary shop goes first`() {
+        play(packet(clock = 10, gold = 1500, items = SCROLL + slots("buckler"), at = base))
+        tracker.pickGoal("assault", now)
+
+        assertThat(goal.buy).isNull()
+        assertThat(goal.isReady).isTrue()
+    }
+
+    private val six = SCROLL + slots("phase_boots", "blade_mail", "black_king_bar", "heavens_halberd", "assault", "desolator")
+
+    @Test
+    fun `with six finished items only the buyback is left`() {
+        val packet = packet(clock = 10, gold = 700, items = six, hero = { it.copy(buybackCost = 1000) })
+        play(packet)
+        assertThat(tracker.state.match?.plate).isEqualTo(Plate.SaveForBuyback(300))
+
+        send(packet.copy(player = packet.player!!.copy(gold = 1200)))
+        assertThat(tracker.state.match?.plate).isEqualTo(Plate.SaveForBuyback(0))
+
+        send(packet.copy(hero = packet.hero!!.copy(buybackCooldown = 100)))
+        assertThat(tracker.state.match?.plate).isNull()
+
+        tracker.pickGoal("swift_blink", now)
+        assertThat(goal.item.valve).isEqualTo("swift_blink")
+    }
+
+    @Test
+    fun `Aegis pushed a finished item into the backpack - there is still no place`() {
+        val items = six + mapOf("slot0" to GsiItem("item_aegis"), "slot6" to GsiItem("item_phase_boots", OWN_ID))
+        play(packet(clock = 10, gold = 700, items = items, hero = { it.copy(buybackCost = 1000) }))
+
+        assertThat(tracker.state.match?.plate).isEqualTo(Plate.SaveForBuyback(300))
+    }
+
+    @Test
+    fun `joined in the middle - not golden for three minutes`() {
+        send(packet(clock = 600, gold = 9000))
+        assertThat(goal.missingGold).isEqualTo(0)
+        assertThat(goal.isReady).isFalse()
+
+        repeat(179) { send(packet(clock = 601 + it, gold = 9000)) }
+        assertThat(goal.isReady).isFalse()
+        send(packet(clock = 780, gold = 9000))
+        assertThat(goal.isReady).isTrue()
+    }
+
+    // death
+
+    private fun die(gold: Int, seconds: Int, buyback: Int = 800, cooldown: Int = 0): LiveMatch {
+        val hero = { hero: GsiHero -> hero.dead(seconds).copy(buybackCost = buyback, buybackCooldown = cooldown) }
+        play(packet(clock = 1200, gold = gold))
+        repeat(2) { send(packet(clock = 1201 + it, gold = gold, player = { p -> p.copy(deaths = 1) }, hero = hero)) }
+        tracker.pickGoal("black_king_bar", now)
+        return tracker.state.match!!
+    }
+
+    @Test
+    fun `a long death - the buyback stays`() {
+        val match = die(gold = 1800, seconds = 50)
+
+        assertThat(match.death).isEqualTo(Death(50, isShort = false, buyback = Buyback.STAYS))
+        assertThat(goal.buy?.valve).isEqualTo("ogre_axe")
+        assertThat(goal.isReady).isTrue()
+        assertThat(tick(1000).match?.death?.seconds).isEqualTo(49)
+    }
+
+    @Test
+    fun `a long death - the part eats the buyback`() {
+        assertThat(die(gold = 1700, seconds = 50).death?.buyback).isEqualTo(Buyback.SPENT)
+        assertThat(goal.missingGold).isEqualTo(0)
+        assertThat(goal.isReady).isFalse()
+    }
+
+    @Test
+    fun `nothing about the buyback when there is none, no gold for it or the death is short`() {
+        assertThat(die(gold = 1700, seconds = 50, cooldown = 10).death).isEqualTo(Death(50, isShort = false))
+        assertThat(goal.isReady).isTrue()
+        assertThat(die(gold = 700, seconds = 50).death?.buyback).isNull()
+        assertThat(die(gold = 900, seconds = 50).death?.buyback).isNull()
+        assertThat(die(gold = 1800, seconds = 20).death).isEqualTo(Death(20, isShort = true))
+        assertThat(goal.isReady).isTrue()
+    }
+
+    // the end and the next one
+
+    private fun end(winner: String = "radiant", id: String = "77", player: (GsiPlayer) -> GsiPlayer = { it }) =
+        packet(clock = 1500, map = { it.copy(state = "DOTA_GAMERULES_STATE_POST_GAME", winner = winner, matchId = id) }, player = player)
+
+    @Test
+    fun `the result for the list`() {
+        val score = { p: GsiPlayer -> p.copy(kills = 3, deaths = 2, assists = 1, lastHits = 90, goldPerMinute = 400) }
+        play()
+        assertThat(tracker.state.summary?.isFinished).isFalse()
+        val state = send(end(player = score).copy(items = slots("blink", "recipe_assault", "aegis")))
+
+        val summary = MatchSummary("77", LEGION, true, true, 3, 2, 1, 1500, 400, 90, listOf("blink", "aegis"), true)
+        assertThat(state).isEqualTo(LiveState(Link.IDLE, summary = summary))
+        assertThat(send(MENU).summary).isEqualTo(summary)
+    }
+
+    @Test
+    fun `lost, and a winner nobody saw`() {
+        play()
+        assertThat(send(end(winner = "dire")).summary?.isWin).isFalse()
+        assertThat(send(end(winner = "none")).summary?.isWin).isFalse()
+        play(packet(map = { it.copy(matchId = "78") }))
+        assertThat(send(end(winner = "none", id = "78")).summary?.isWin).isNull()
+    }
+
+    @Test
+    fun `a match without a number and a match of another player are not for the list`() {
+        play(packet(map = { it.copy(matchId = "0") }))
+        assertThat(send(end(id = "0")).summary).isNull()
+        assertThat(send(end(id = "79", player = { it.copy(accountId = "brother") })).summary).isNull()
+        assertThat(send(end(id = "80")).summary).isNotNull()
+    }
+
+    @Test
+    fun `a hero nobody has advice for still gets the question with other items`() {
+        assertThat(play(packet(clock = 100, hero = { it.copy(name = "npc_dota_hero_invoker") })).match?.plate).isEqualTo(Plate.Question(emptyList(), null))
+        assertThat(tracker.pickGoal("blink", now).match?.plate).isInstanceOf(Plate.Goal::class.java)
+    }
+
+    @Test
+    fun `the match knows what else may be built and what is there already`() {
+        val match = play(packet(clock = 100, items = slots("phase_boots", "ogre_axe"))).match!!
+        assertThat(match.owned).containsExactly("phase_boots", 1, "ogre_axe", 1)
+        assertThat(match.options.map(Item::valve)).containsExactly("blink", "blade_mail", "black_king_bar", "heavens_halberd", "assault", "desolator").inOrder()
+    }
+
+    @Test
+    fun `left the base with a scroll and uses it on the way - no signal`() {
+        play(packet(clock = 300, at = base, items = SCROLL))
+        send(packet(clock = 301, gold = 500, at = outside, items = SCROLL))
+        assertThat(send(packet(clock = 302, gold = 500, at = outside, items = noScroll)).signal).isNull()
+    }
+
+    @Test
+    fun `the pick goes on in a new tracker, but only in the same match`() {
+        play()
+        tracker.pickGoal("assault", now)
+        val picked = tracker.lastPick
+        assertThat(picked).isEqualTo(PickedGoal("77", "assault", had = 0))
+
+        val later = MatchTracker(FakeCatalog, PLACES, picked = picked)
+        assertThat(later.lastPick).isEqualTo(picked)
+        assertThat((later.onPacket(packet(clock = 20), now).match?.plate as Plate.Goal).item.valve).isEqualTo("assault")
+
+        val other = MatchTracker(FakeCatalog, PLACES, picked = picked)
+        other.onPacket(packet(clock = 20, map = { it.copy(matchId = "78") }), now)
+        assertThat(other.lastPick).isNull()
+    }
+
+    @Test
+    fun `the owner of the phone is remembered between launches and can be forgotten`() {
+        assertThat(tracker.owner).isNull()
+        play()
+        assertThat(tracker.owner).isEqualTo("owner")
+        val later = MatchTracker(FakeCatalog, PLACES, owner = "brother")
+        assertThat(later.onPacket(end(), now).summary).isNull()
+        assertThat(later.owner).isEqualTo("brother")
+        later.forgetOwner()
+        assertThat(later.onPacket(end(), now).summary).isNotNull()
+    }
+
+    @Test
+    fun `no result while heroes are picked`() {
+        assertThat(send(packet(clock = -5)).summary).isNull()
+    }
+
+    @Test
+    fun `incomplete when opened after the first minute or silent for more than two`() {
+        assertThat(send(packet(clock = 61)).summary?.isComplete).isFalse()
+        assertThat(send(packet(clock = 60, map = { it.copy(matchId = "78") })).summary?.isComplete).isTrue()
+        assertThat(send(packet(clock = 180, map = { it.copy(matchId = "78") }), after = 120).summary?.isComplete).isTrue()
+        assertThat(send(packet(clock = 301, map = { it.copy(matchId = "78") }), after = 121).summary?.isComplete).isFalse()
+    }
+
+    @Test
+    fun `a new match starts from nothing`() {
+        play(packet(clock = 100, items = SCROLL + slots("phase_boots")))
+        tracker.pickGoal("desolator", now)
+        send(end())
+        send(packet(clock = -50, map = { it.copy(matchId = "78") }))
+
+        assertThat(tracker.state.match?.plate).isInstanceOf(Plate.Question::class.java)
+        assertThat(tracker.state.summary).isNull()
+    }
+
+    @Test
+    fun `a new match without a number is known by its time`() {
+        val bots = { map: GsiMap -> map.copy(matchId = "0") }
+        play(packet(clock = 100, map = bots))
+        tracker.pickGoal("desolator", now)
+        send(packet(clock = -50, map = bots))
+
+        assertThat(tracker.state.match?.plate).isInstanceOf(Plate.Question::class.java)
+    }
+
+    @Test
+    fun `the same match goes on after the menu`() {
+        play(packet(clock = 100))
+        tracker.pickGoal("desolator", now)
+        send(MENU)
+        send(packet(clock = 130))
+
+        assertThat(goal.item.valve).isEqualTo("desolator")
+        assertThat(tracker.state.summary?.isComplete).isTrue()
+    }
+}

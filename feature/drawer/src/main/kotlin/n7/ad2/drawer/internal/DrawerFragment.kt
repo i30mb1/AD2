@@ -32,6 +32,7 @@ import n7.ad2.android.DrawerPercentListener
 import n7.ad2.android.SplashScreen
 import n7.ad2.android.TouchEvent
 import n7.ad2.android.findDependencies
+import n7.ad2.android.getMainFragmentNavigator
 import n7.ad2.app.logger.Logger
 import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.core.ui.frameCounter.JankStatsFrameCounter
@@ -66,14 +67,15 @@ internal class DrawerFragment :
     @Inject lateinit var navigator: Navigator
 
     private var _binding: FragmentDrawerBinding? = null
+    private var isCompanionOpening = false
     private val binding: FragmentDrawerBinding get() = _binding!!
     private val loggerAdapter: LoggerAdapter by lazyUnsafe { LoggerAdapter(layoutInflater) }
     private val viewModel: DrawerViewModel by viewModel { drawerViewModel.create() }
     private val onMenuItemClick: (menuItem: VOMenu) -> Unit = { menuItem: VOMenu ->
-        if (!menuItem.isEnable || menuItem.type == VOMenuType.UNKNOWN) {
-            Snackbar.make(binding.root, getString(R.string.item_disabled), Snackbar.LENGTH_SHORT).show()
-        } else {
-            viewModel.updateMenu(menuItem)
+        when {
+            !menuItem.isEnable || menuItem.type == VOMenuType.UNKNOWN -> Snackbar.make(binding.root, getString(R.string.item_disabled), Snackbar.LENGTH_SHORT).show()
+            menuItem.type == VOMenuType.COMPANION -> openCompanion()
+            else -> viewModel.updateMenu(menuItem)
         }
     }
 
@@ -85,6 +87,7 @@ internal class DrawerFragment :
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentDrawerBinding.bind(view)
+        isCompanionOpening = false
         lifecycle.addObserver(binding.fingerCoordinator)
 
         setupMenu()
@@ -172,6 +175,14 @@ internal class DrawerFragment :
             setReorderingAllowed(true)
             replace(binding.container.id, fragment, null)
         }
+    }
+
+    /** The second of two quick taps would open it twice, and the hidden one would listen to Dota instead of the visible one. */
+    private fun openCompanion() {
+        if (isCompanionOpening) return
+        isCompanionOpening = true
+        viewModel.onCompanionOpened()
+        getMainFragmentNavigator?.setMainFragment(navigator.companionApi.getFragment()) { addToBackStack(null) }
     }
 
     private fun setupMenu() {

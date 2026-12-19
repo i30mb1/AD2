@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companion_title">My match</string>
+    <string name="companion_back">Back</string>
+    <string name="companion_settings">Settings</string>
+    <string name="companion_connect">Connect</string>
+    <string name="companion_connect_again">Connect again</string>
+
+    <string name="companion_intro_title">You play on the\u00a0computer, the tips are on\u00a0your phone</string>
+    <string name="companion_intro_text">You set it up only once.</string>
+    <string name="companion_intro_demo">Show me first</string>
+    <string name="companion_demo">Example</string>
+
+    <string name="companion_allow_title">Allow the\u00a0connection over Wi\u2011Fi</string>
+    <string name="companion_allow_text">Without it the phone can\'t hear Dota.</string>
+    <string name="companion_allow_button">Allow</string>
+    <string name="companion_allow_settings">Open settings</string>
+    <string name="companion_network_title">Connect your phone to\u00a0Wi\u2011Fi</string>
+    <string name="companion_network_text">To the same network as the computer.</string>
+    <string name="companion_network_button">Open Wi\u2011Fi</string>
+    <string name="companion_lost_title">Dota is silent</string>
+    <string name="companion_lost_text">If the game is closed, all\u00a0is\u00a0well. If a match is on, check the network on the\u00a0computer.</string>
+
+    <string name="companion_step_page">Page</string>
+    <string name="companion_step_file">File</string>
+    <string name="companion_step_dota" translatable="false">Dota</string>
+    <string name="companion_step_state">Step %1$d of %2$d</string>
+    <string name="companion_page_title">Open this in a\u00a0browser on\u00a0the\u00a0computer</string>
+    <string name="companion_page_text">The computer and the phone must be in the same network.\nDoesn\'t open? Turn off the VPN.</string>
+    <string name="companion_file_title">Download the\u00a0file and put it in\u00a0the\u00a0Dota folder</string>
+    <string name="companion_file_hint">The button and the path to the folder are on\u00a0the computer screen</string>
+    <string name="companion_file_text">The phone will go to the next step by itself.</string>
+    <string name="companion_dota_title">Start Dota</string>
+    <string name="companion_dota_hint">Already open? Close it and\u00a0start again</string>
+    <string name="companion_dota_text">The phone will see the game by itself.</string>
+
+    <string name="companion_ready_title">Done</string>
+    <string name="companion_ready_text">Put the phone next to you and keep the app open. The tips will appear when a match starts.</string>
+    <string name="companion_ready_power">The screen stays on, so better keep the phone charging.</string>
+    <string name="companion_ready_button">Go to my match</string>
+
+    <string name="companion_home_waiting">Ready, waiting for the game</string>
+    <string name="companion_home_moved">The phone has a new address</string>
+    <string name="companion_home_update">Update the file</string>
+    <string name="companion_home_matches">Recent matches</string>
+    <string name="companion_home_empty">Play a match and\u00a0you\u00a0will see it here</string>
+    <string name="companion_home_empty_text">Before a game open “My match” and\u00a0put the phone next to you.</string>
+    <string name="companion_home_dark">Waiting for the game</string>
+    <string name="companion_win">Win</string>
+    <string name="companion_loss">Loss</string>
+    <string name="companion_today">today</string>
+    <string name="companion_yesterday">yesterday</string>
+
+    <string name="companion_clock">Match</string>
+    <string name="companion_paused">Paused</string>
+    <string name="companion_rune_power">Power rune</string>
+    <string name="companion_rune_water">Water rune</string>
+    <string name="companion_rune_far">Rune is far</string>
+    <string name="companion_no_teleport">No teleport</string>
+    <string name="companion_respawn">Respawn in</string>
+    <string name="companion_buyback_stays">Buyback stays</string>
+    <string name="companion_buyback_spent">No gold left for buyback</string>
+    <string name="companion_check_top">Check\nthe top rune</string>
+    <string name="companion_check_bottom">Check\nthe bottom rune</string>
+
+    <string name="companion_until_item">To %1$s</string>
+    <string name="companion_until_recipe">To the recipe</string>
+    <string name="companion_gold">gold</string>
+    <string name="companion_enough">Enough for</string>
+    <string name="companion_recipe">Recipe</string>
+    <string name="companion_for_item">for %1$s</string>
+    <string name="companion_secret_shop">Secret shop</string>
+    <string name="companion_until_buyback">To buyback</string>
+    <string name="companion_has_buyback">Buyback is ready</string>
+    <string name="companion_bought">%1$s bought</string>
+    <string name="companion_question">What are you building?</string>
+    <string name="companion_choose">Choose an item</string>
+    <string name="companion_other">Other</string>
+
+    <string name="companion_pick_title">What to build</string>
+    <string name="companion_pick_current">Building</string>
+    <string name="companion_pick_owned">bought</string>
+    <string name="companion_pick_next">Next %1$s</string>
+    <string name="companion_pick_next_recipe">Next the recipe</string>
+    <string name="companion_pick_missing">%1$s more</string>
+    <string name="companion_pick_enough">enough gold</string>
+    <string name="companion_pick_others">Other options</string>
+    <string name="companion_pick_build">Build %1$s</string>
+    <string name="companion_pick_search">Another item</string>
+    <string name="companion_search_hint">Search for an item</string>
+    <string name="companion_search_clear">Clear</string>
+    <string name="companion_search_empty">No such item</string>
+
+    <string name="companion_reminders">Remind me about</string>
+    <string name="companion_reminder_rune">only when you are near</string>
+    <string name="companion_reminder_teleport">when you leave the base</string>
+    <string name="companion_phone">Phone</string>
+</resources>

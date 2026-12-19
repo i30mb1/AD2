@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companion_title">Мой матч</string>
+    <string name="companion_back">Назад</string>
+    <string name="companion_settings">Настройки</string>
+    <string name="companion_connect">Подключить</string>
+    <string name="companion_connect_again">Подключить заново</string>
+
+    <string name="companion_intro_title">Играешь на\u00a0компьютере, подсказки на\u00a0телефоне</string>
+    <string name="companion_intro_text">Настроить нужно один раз.</string>
+    <string name="companion_intro_demo">Сначала посмотреть</string>
+    <string name="companion_demo">Пример</string>
+
+    <string name="companion_allow_title">Разреши связь по\u00a0Wi\u2011Fi</string>
+    <string name="companion_allow_text">Иначе телефон не услышит Dota.</string>
+    <string name="companion_allow_button">Разрешить</string>
+    <string name="companion_allow_settings">Открыть настройки</string>
+    <string name="companion_network_title">Подключи телефон к\u00a0Wi\u2011Fi</string>
+    <string name="companion_network_text">К той же сети, где компьютер.</string>
+    <string name="companion_network_button">Открыть Wi\u2011Fi</string>
+    <string name="companion_lost_title">Dota молчит</string>
+    <string name="companion_lost_text">Если игра закрыта, всё\u00a0в\u00a0порядке. Если идёт матч, проверь сеть на\u00a0компьютере.</string>
+
+    <string name="companion_step_page">Страница</string>
+    <string name="companion_step_file">Файл</string>
+    <string name="companion_step_state">Шаг %1$d из %2$d</string>
+    <string name="companion_page_title">Открой на\u00a0компьютере в\u00a0браузере</string>
+    <string name="companion_page_text">Компьютер и телефон должны быть в\u00a0одной сети.\nНе открылась? Выключи VPN.</string>
+    <string name="companion_file_title">Скачай файл и\u00a0положи в\u00a0папку Dota</string>
+    <string name="companion_file_hint">Кнопка и путь к папке уже на\u00a0экране компьютера</string>
+    <string name="companion_file_text">Телефон сам перейдёт к\u00a0следующему\u00a0шагу.</string>
+    <string name="companion_dota_title">Запусти Dota</string>
+    <string name="companion_dota_hint">Уже открыта? Закрой и\u00a0запусти снова</string>
+    <string name="companion_dota_text">Телефон сам увидит игру.</string>
+
+    <string name="companion_ready_title">Готово</string>
+    <string name="companion_ready_text">Положи телефон рядом и не закрывай приложение. Начнётся матч, и появятся подсказки.</string>
+    <string name="companion_ready_power">Экран не погаснет, лучше поставить на\u00a0зарядку.</string>
+    <string name="companion_ready_button">К моему матчу</string>
+
+    <string name="companion_home_waiting">Телефон готов, жду игру</string>
+    <string name="companion_home_moved">Адрес телефона сменился</string>
+    <string name="companion_home_update">Обновить файл</string>
+    <string name="companion_home_matches">Последние матчи</string>
+    <string name="companion_home_empty">Сыграй матч, и\u00a0здесь появится итог</string>
+    <string name="companion_home_empty_text">Перед игрой открой «Мой матч» и\u00a0положи телефон рядом.</string>
+    <string name="companion_home_dark">Жду игру</string>
+    <string name="companion_win">Победа</string>
+    <string name="companion_loss">Поражение</string>
+    <string name="companion_today">сегодня</string>
+    <string name="companion_yesterday">вчера</string>
+
+    <string name="companion_clock">Матч</string>
+    <string name="companion_paused">Пауза</string>
+    <string name="companion_rune_power">Руна силы</string>
+    <string name="companion_rune_water">Руна воды</string>
+    <string name="companion_rune_far">Руна далеко</string>
+    <string name="companion_no_teleport">Нет телепорта</string>
+    <string name="companion_respawn">До возрождения</string>
+    <string name="companion_buyback_stays">Выкуп останется</string>
+    <string name="companion_buyback_spent">Выкупа не останется</string>
+    <string name="companion_check_top">Проверь\nверхнюю руну</string>
+    <string name="companion_check_bottom">Проверь\nнижнюю руну</string>
+
+    <string name="companion_until_item">До %1$s</string>
+    <string name="companion_until_recipe">До рецепта</string>
+    <string name="companion_gold">золота</string>
+    <string name="companion_enough">Хватает на</string>
+    <string name="companion_recipe">Рецепт</string>
+    <string name="companion_for_item">для %1$s</string>
+    <string name="companion_secret_shop">Секретная лавка</string>
+    <string name="companion_until_buyback">До выкупа</string>
+    <string name="companion_has_buyback">Выкуп есть</string>
+    <string name="companion_bought">Куплен %1$s</string>
+    <string name="companion_question">Что собираешь?</string>
+    <string name="companion_choose">Выбрать предмет</string>
+    <string name="companion_other">Другой</string>
+
+    <string name="companion_pick_title">Что собирать</string>
+    <string name="companion_pick_current">Собираешь</string>
+    <string name="companion_pick_owned">куплен</string>
+    <string name="companion_pick_next">Дальше %1$s</string>
+    <string name="companion_pick_next_recipe">Дальше рецепт</string>
+    <string name="companion_pick_missing">ещё %1$s</string>
+    <string name="companion_pick_enough">хватает</string>
+    <string name="companion_pick_others">Другие варианты</string>
+    <string name="companion_pick_build">Собирать %1$s</string>
+    <string name="companion_pick_search">Другой предмет</string>
+    <string name="companion_search_hint">Поиск предмета</string>
+    <string name="companion_search_clear">Стереть</string>
+    <string name="companion_search_empty">Такого предмета нет</string>
+
+    <string name="companion_reminders">О чём напоминать</string>
+    <string name="companion_reminder_rune">только если ты рядом</string>
+    <string name="companion_reminder_teleport">когда уходишь с базы</string>
+    <string name="companion_phone">Телефон</string>
+</resources>
