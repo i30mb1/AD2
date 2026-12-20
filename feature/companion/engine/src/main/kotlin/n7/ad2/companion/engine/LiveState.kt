@@ -43,7 +43,18 @@ data class LiveMatch(
     val owned: Map<String, Int> = emptyMap(),
     /** There is a free point and this is the place for it. */
     val skill: Skill? = null,
+    /** Who plays against, empty while it is not known. */
+    val enemies: List<Enemy> = emptyList(),
 )
+
+/**
+ * @property unseen seconds since the enemy was on the map, 0 - is there now, null - has not been there yet
+ * @property place only while the enemy is seen
+ */
+data class Enemy(val hero: Hero, val unseen: Int?, val place: MapShare? = null, val isDead: Boolean = false)
+
+/** A place on the map, 0..1 from the left top corner. */
+data class MapShare(val x: Float, val y: Float)
 
 enum class Phase { PICK, START, PLAY }
 
@@ -87,9 +98,14 @@ sealed interface Plate {
     /** "What are you building?": the options to tap (none when there is no advice for the hero), [bought] is the part that made it unclear, null at the start of a match. */
     data class Question(val options: List<Item>, val bought: Item?) : Plate
 
+    /** What to buy before the horn. */
+    data class Start(val items: List<StartItem>, val cost: Int) : Plate
+
     /** All the places are taken by finished items: only the buyback is worth saving for. 0 - there is enough. */
     data class SaveForBuyback(val missingGold: Int) : Plate
 }
+
+data class StartItem(val item: Item, val count: Int, val isOwned: Boolean)
 
 /** @property item null for the recipe; [isOwned] is the green tick */
 data class Part(val item: Item?, val cost: Int, val isOwned: Boolean)

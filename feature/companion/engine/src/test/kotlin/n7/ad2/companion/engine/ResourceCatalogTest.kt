@@ -149,6 +149,16 @@ class ResourceCatalogTest {
     }
 
     @Test
+    fun `the first shopping is for 600 gold at most`() {
+        assertThat(heroes.filter { it.start.isEmpty() }.map(Hero::key)).isEmpty()
+        heroes.forEach { hero ->
+            assertWithMessage(hero.valve).that(hero.start.sumOf { requireNotNull(catalog.item(it)).cost }).isIn(350..600)
+            // more pictures do not fit the plate
+            assertWithMessage(hero.valve).that(hero.start.distinct().size).isAtMost(7)
+        }
+    }
+
+    @Test
     fun `recommended items are known and not repeated`() {
         heroes.forEach { hero ->
             assertWithMessage(hero.valve).that(hero.recommended.filter { catalog.item(it) == null }).isEmpty()

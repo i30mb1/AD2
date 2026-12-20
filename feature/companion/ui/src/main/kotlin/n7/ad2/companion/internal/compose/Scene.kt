@@ -1,14 +1,20 @@
 package n7.ad2.companion.internal.compose
 
+import android.animation.ValueAnimator
+import android.os.PowerManager
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.FloatState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -33,11 +39,17 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import coil.compose.AsyncImagePainter
 import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlin.random.Random
+import kotlinx.coroutines.delay
 import n7.ad2.companion.engine.Hero
 import n7.ad2.companion.engine.HeroArt
 import n7.ad2.feature.companion.ui.R
@@ -97,6 +109,7 @@ internal fun legionFigure(): Figure =
 @Composable
 internal fun Scene(mood: Mood, placement: Placement, figure: Figure?, shift: DpOffset = DpOffset.Zero) {
     Box(Modifier.fillMaxSize().glow(mood, placement)) {
+        Sparks(mood.sparks, height = placement.sparks)
         if (figure != null && figure.alpha > 0f) Spacer(Modifier.fillMaxSize().figure(figure, mood, placement, shift))
         Spacer(Modifier.fillMaxSize().drawBehind { drawRect(Brush.verticalGradient(listOf(Color(0x80120D0C), Color(0x00120D0C)), endY = 110.dp.toPx())) })
     }
@@ -105,35 +118,72 @@ internal fun Scene(mood: Mood, placement: Placement, figure: Figure?, shift: DpO
 internal fun Modifier.glow(mood: Mood, placement: Placement): Modifier = drawWithCache {
     val center = Offset((placement.face.x + 30.dp).toPx(), (placement.face.y - 30.dp).toPx())
     val brush = Brush.radialGradient(0f to mood.near, .34f to mood.middle, .66f to mood.far, 1f to mood.far.copy(alpha = 0f), center = center, radius = placement.glow.toPx())
-    val sparks = sparks(size.width.toDp().value, placement.sparks.value)
     onDrawBehind {
         drawRect(Palette.base)
         drawRect(brush)
-        sparks.forEach { drawSpark(it, mood.sparks) }
     }
 }
 
-private class Spark(val x: Float, val y: Float, val length: Float, val alpha: Float, val width: Float)
+private class Spark(val x: Float, val y: Float, val length: Float, val alpha: Float, val width: Float, val speed: Float, val phase: Float)
 
-/** Always the same ones and they do not fly: nothing on the phone moves for no reason during a match. */
 private fun sparks(width: Float, height: Float): List<Spark> {
     val random = Random(SPARKS_SEED)
     // as many for a piece of the screen, whatever its height
-    return List((SPARKS * (height - SPARKS_TOP) / SPARKS_HEIGHT).roundToInt().coerceIn(0, SPARKS)) {
+    return List((SPARKS * height / SPARKS_HEIGHT).roundToInt().coerceIn(0, 2 * SPARKS)) {
         Spark(
             x = 20f + random.nextFloat() * (width - 30f),
-            y = SPARKS_TOP + random.nextFloat() * (height - SPARKS_TOP),
+            y = random.nextFloat() * height,
             length = 2f + random.nextFloat() * 4f,
             alpha = .3f + random.nextFloat() * .55f,
             width = 1f + random.nextFloat() * .6f,
+            speed = 7f + random.nextFloat() * 15f,
+            phase = random.nextFloat() * 6f,
         )
     }
 }
 
-private fun DrawScope.drawSpark(spark: Spark, color: Color) {
-    val start = Offset(spark.x.dp.toPx(), spark.y.dp.toPx())
-    val end = Offset((spark.x + spark.length * .42f).dp.toPx(), (spark.y - spark.length).dp.toPx())
-    drawLine(color.copy(alpha = spark.alpha), start, end, spark.width.dp.toPx(), StrokeCap.Round)
+/** Sparks that fall slowly over the upper [height] of the place. Only they are drawn again, see [rememberSparkTime] for how often. */
+@Composable
+internal fun Sparks(color: Color, modifier: Modifier = Modifier, height: Dp = Dp.Unspecified) {
+    val time = rememberSparkTime()
+    Spacer(
+        modifier.fillMaxSize().drawWithCache {
+            val fall = if (height.isSpecified) height.value else size.height.toDp().value
+            val sparks = sparks(size.width.toDp().value, fall)
+            onDrawBehind { sparks.forEach { drawSpark(it, color, time.floatValue, fall) } }
+        },
+    )
+}
+
+private fun DrawScope.drawSpark(spark: Spark, color: Color, time: Float, fall: Float) {
+    val y = (spark.y + spark.speed * time) % fall
+    val x = spark.x + sin(time * .5f + spark.phase) * SWAY
+    // comes out of the dark and goes back into it
+    val light = minOf(1f, y / SPARK_FADE, (fall - y) / SPARK_FADE) * (.75f + .25f * sin(time * 1.7f + spark.phase))
+    val start = Offset(x.dp.toPx(), y.dp.toPx())
+    val end = Offset((x + spark.length * .42f).dp.toPx(), (y - spark.length).dp.toPx())
+    drawLine(color.copy(alpha = spark.alpha * light.coerceIn(0f, 1f)), start, end, spark.width.dp.toPx(), StrokeCap.Round)
+}
+
+/**
+ * Seconds for the sparks. A match is long and the phone may not be charged: some 20 pictures a second, and none at all
+ * while the screen is away, the phone saves the battery or the animations of the system are off.
+ */
+@Composable
+private fun rememberSparkTime(): FloatState {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val time = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(lifecycle) {
+        val power = context.getSystemService(PowerManager::class.java)
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (ValueAnimator.areAnimatorsEnabled() && !power.isPowerSaveMode) {
+                withInfiniteAnimationFrameMillis { time.floatValue += SPARKS_EVERY / 1000f }
+                delay(SPARKS_EVERY)
+            }
+        }
+    }
+    return time
 }
 
 private fun Modifier.figure(figure: Figure, mood: Mood, placement: Placement, shift: DpOffset): Modifier = graphicsLayer {
@@ -215,5 +265,7 @@ private const val BIGGEST = 1.5f
 private const val FADE_MILLIS = 280
 private const val SPARKS = 26
 private const val SPARKS_SEED = 4
-private const val SPARKS_TOP = 70f
+private const val SPARKS_EVERY = 50L
+private const val SPARK_FADE = 50f
+private const val SWAY = 7f
 private const val SPARKS_HEIGHT = 280f

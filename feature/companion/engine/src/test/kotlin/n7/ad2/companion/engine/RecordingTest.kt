@@ -35,12 +35,15 @@ class RecordingTest {
         assertThat(states.map { it.match?.phase }.changes()).containsExactly(null, Phase.PICK, Phase.START, Phase.PLAY, null, Phase.PICK, Phase.START, Phase.PLAY, null).inOrder()
         assertThat(states.mapNotNull { it.match?.plate.name }.changes()).containsExactly(
             // the first match, 600 gold
-            "phase_boots, blink, blade_mail?", "phase_boots",
+            "start", "phase_boots, blink, blade_mail?", "phase_boots",
             // the second one, all the gold of the world: a recipe turns the goal, a built item gives the one before back
-            "phase_boots, blink, blade_mail?", "blink, blade_mail, black_king_bar?", "blade_mail, black_king_bar, invis_sword?",
+            "start", "phase_boots, blink, blade_mail?", "blink, blade_mail, black_king_bar?", "blade_mail, black_king_bar, invis_sword?",
             "swift_blink", "monkey_king_bar", "swift_blink", "blade_mail", "buyback",
         ).inOrder()
         assertThat(states.mapNotNull { it.signal }).isEmpty()
+        assertThat(states.mapNotNull { it.match }.first { it.enemies.isNotEmpty() }.run { phase to enemies.map { it.hero.key } })
+            .isEqualTo(Phase.PICK to listOf("sven", "earthshaker", "necrophos", "vengeful_spirit", "lion"))
+        assertThat(states.mapNotNull { it.match }.maxOf { it.enemies.size }).isEqualTo(5)
         assertThat(states.mapNotNull { it.match?.rune }.all { it.kind == RuneTimer.Kind.WATER && it.seconds in 40..120 }).isTrue()
         assertThat(states.last().summary?.run { listOf(isFinished, isWin, isComplete, items.size, durationSeconds) }).containsExactly(true, true, true, 6, 72).inOrder()
     }
@@ -86,6 +89,7 @@ class RecordingTest {
             is Plate.Goal -> item.valve
             is Plate.Question -> options.joinToString(postfix = "?") { it.valve }
             is Plate.SaveForBuyback -> "buyback"
+            is Plate.Start -> "start"
             null -> null
         }
 

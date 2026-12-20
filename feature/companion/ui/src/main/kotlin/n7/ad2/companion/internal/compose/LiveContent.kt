@@ -67,13 +67,17 @@ internal fun LiveContent(
         val screen = remember(maxWidth, maxHeight) { ScreenShape(maxWidth, maxHeight) }
         val mood = if (death == null) Mood.EMBER else Mood.COLD
         Scene(mood, screen.placement(match), figure.takeUnless { screen.isTooLowForHero }, shift)
-        if (match.phase == Phase.PICK) {
-            match.hero?.let { hero -> Box(Modifier.fillMaxSize().semantics { contentDescription = hero.name }) }
-            return@BoxWithConstraints
-        }
+        if (match.phase == Phase.PICK) match.hero?.let { hero -> Box(Modifier.fillMaxSize().semantics { contentDescription = hero.name }) }
         CompositionLocalProvider(LocalFaded provides isFaded) {
             Box(Modifier.offset(shift.x, shift.y)) {
+                val top = @Composable {
+                    Column {
+                        header()
+                        Enemies(match, Modifier.padding(start = 8.dp, top = 8.dp, end = 8.dp))
+                    }
+                }
                 val facts = @Composable {
+                    if (match.phase == Phase.PICK && match.hero == null) PickHero()
                     if (isWithoutTeleport) NoTeleport()
                     FreePoint(match, areKeysOn)
                     if (death != null) {
@@ -83,7 +87,7 @@ internal fun LiveContent(
                     }
                 }
                 val goal = @Composable { minHeight: Dp -> if (plate != null) LivePlate(plate, actions, minHeight = minHeight) }
-                if (screen.isWide) WideColumns(screen, insets, header, facts, goal) else OneColumn(insets, header, facts, goal)
+                if (screen.isWide) WideColumns(screen, insets, top, facts, goal) else OneColumn(insets, top, facts, goal)
             }
         }
     }
@@ -128,6 +132,13 @@ internal fun LiveHeader(match: LiveMatch, onSettings: (() -> Unit)?) {
         }
         SettingsButton(onSettings)
     }
+}
+
+/** The hero is not chosen yet and the screen would be empty. */
+@Composable
+private fun PickHero() {
+    Heading(stringResource(R.string.companion_pick_hero), 44)
+    Body(stringResource(R.string.companion_pick_hero_text), 20, Modifier.padding(top = 6.dp), Palette.dim)
 }
 
 @Composable

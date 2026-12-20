@@ -94,7 +94,7 @@ internal fun LiveScreen(live: LiveState, reminders: Reminders, actions: Companio
                 )
             }
         }
-        Crossfade(rune?.id, animationSpec = tween(ALERT_FADE, easing = EaseOut), label = "alert") { id -> if (id != null) lastRune.value?.let { RuneAlert(it, match?.hero) } }
+        Crossfade(rune?.id, animationSpec = tween(ALERT_FADE, easing = EaseOut), label = "alert") { id -> if (id != null) lastRune.value?.let { RuneAlert(it, match?.hero, match?.enemies.orEmpty()) } }
         SignalAttention(live.signal)
     }
 }

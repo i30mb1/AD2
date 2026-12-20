@@ -96,6 +96,7 @@ internal class TrackedMatch(private val id: String, private val catalog: Catalog
     private val gate = SignalGate()
     private val runeCaller = RuneCaller(places)
     private val baseExit = BaseExit()
+    private val enemies = EnemyWatch(catalog)
 
     private var packet = GsiPacket()
     private var packetAt: Long? = null
@@ -152,6 +153,8 @@ internal class TrackedMatch(private val id: String, private val catalog: Catalog
             unsureUntil = now + UNSURE
         }
         gate.update(this.hero, isGap, map.isPaused, now)
+        val isStrategy = map.state == "DOTA_GAMERULES_STATE_STRATEGY_TIME"
+        if (isStrategy || phase != Phase.PICK) enemies.update(packet, isStrategy, gameTime)
         if (phase != Phase.PICK) play(now)
         if (phase == Phase.PLAY) call(clock, isRuneOn, isTeleportOn, now)
         if (phase == Phase.PLAY || isOver) sum(isListed, clock)
@@ -199,11 +202,22 @@ internal class TrackedMatch(private val id: String, private val catalog: Catalog
             isPaused = map.isPaused,
             rune = if (phase == Phase.PLAY && clock != null) runeTimer(clock, hero.place, places) else null,
             death = death?.let { it.copy(seconds = maxOf(0, it.seconds - passed)) },
-            plate = question ?: plate,
+            plate = firstShopping() ?: question ?: plate,
             options = options,
             owned = owned,
             skill = if (phase == Phase.PICK) null else knownHero?.skills?.let { nextSkill(it, hero, packet.abilities, packet.talents) },
+            enemies = enemies.show(gameTime + passed),
         )
+    }
+
+    /** Before the horn, until the gold is spent on these things or on others. While heroes are picked Dota does not say what is bought. */
+    private fun firstShopping(): Plate.Start? {
+        val start = knownHero?.start.orEmpty().mapNotNull(catalog::item)
+        if (phase == Phase.PLAY || player.gold < SHOPPING_OVER || goals.byHand != null) return null
+        val isOwnWay = owned.keys.any { valve -> start.none { it.valve == valve } && (catalog.item(valve)?.cost ?: 0) >= OWN_WAY }
+        if (isOwnWay) return null
+        val items = start.groupingBy { it }.eachCount().map { (item, count) -> StartItem(item, count, isOwned = (owned[item.valve] ?: 0) >= count) }
+        return if (items.all(StartItem::isOwned)) null else Plate.Start(items, start.sumOf(Item::cost))
     }
 
     fun signal(now: Long): Signal? {
@@ -368,6 +382,10 @@ internal class TrackedMatch(private val id: String, private val catalog: Catalog
         const val LONG_SILENCE = 120_000L
         const val FIRST_MINUTE = 60
         const val UNSURE = 180_000L
+        const val SHOPPING_OVER = 150
+
+        /** Something else of this price is bought instead of the advice, a ward is bought beside it. */
+        const val OWN_WAY = 100
         const val SIGNAL_STAYS = 5_000L
 
         /** The first tower of an ordinary game, in Turbo it has less. */

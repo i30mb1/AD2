@@ -46,11 +46,20 @@
     <string name="companion_home_empty">Просто запусти\u00a0Dota</string>
     <string name="companion_home_empty_text">Всё подключено, заново настраивать не\u00a0нужно. Начнётся игра, и\u00a0здесь появятся подсказки. Итоги матчей сохранятся, кроме пробы героя.</string>
     <string name="companion_home_dark">Жду игру</string>
+    <string name="companion_home_dark_text">Начнётся матч, и\u00a0подсказки появятся сами.</string>
     <string name="companion_win">Победа</string>
     <string name="companion_loss">Поражение</string>
     <string name="companion_today">сегодня</string>
     <string name="companion_yesterday">вчера</string>
 
+    <string name="companion_pick_hero">Выбери героя</string>
+    <string name="companion_pick_hero_text">Подскажу, что\u00a0купить на\u00a0старт.</string>
+    <string name="companion_against">Против тебя</string>
+    <string name="companion_enemy_seen">%1$s на\u00a0карте</string>
+    <string name="companion_enemy_unseen">%1$s: не\u00a0видно %2$d\u00a0с</string>
+    <string name="companion_enemy_unknown">%1$s: ещё не\u00a0видно</string>
+    <string name="companion_enemy_dead">%1$s: погиб</string>
+    <string name="companion_start">Купи на старт</string>
     <string name="companion_clock">Матч</string>
     <string name="companion_paused">Пауза</string>
     <string name="companion_rune_power">Руна силы</string>

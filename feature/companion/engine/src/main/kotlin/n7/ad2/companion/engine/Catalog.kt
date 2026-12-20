@@ -34,6 +34,7 @@ data class Item(
  * @property recommended Valve names of the items people build on the hero, in the order of the app
  * @property art where the face is on the Valve render of the hero
  * @property skills null when nobody plays the hero
+ * @property start Valve names of what to buy before the horn, as many times as needed
  */
 data class Hero(
     val valve: String,
@@ -42,6 +43,7 @@ data class Hero(
     val recommended: List<String>,
     val art: HeroArt,
     val skills: SkillBuild? = null,
+    val start: List<String> = emptyList(),
 )
 
 /** Middle of the face as a share of the square render, 0..1 from its left top corner, and the height of the head as a share of it. */

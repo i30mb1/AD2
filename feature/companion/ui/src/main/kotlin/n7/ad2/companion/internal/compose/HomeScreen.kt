@@ -3,7 +3,12 @@ package n7.ad2.companion.internal.compose
 import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.EaseInOut
 import androidx.compose.animation.core.EaseOut
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -23,6 +28,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -37,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -131,11 +138,11 @@ private fun ColumnScope.NoMatches(isAddressOld: Boolean, actions: CompanionActio
 
 /** A hero that is only guessed in the dark, so that an empty page is not just a page with a text. */
 @Composable
-private fun Modifier.emptyArt(): Modifier {
+private fun Modifier.emptyArt(light: Float = .28f): Modifier {
     val painter = painterResource(R.drawable.companion_art_juggernaut)
     return graphicsLayer {
         compositingStrategy = CompositingStrategy.Offscreen
-        alpha = .28f
+        alpha = light
     }.drawWithCache {
         val side = 760.dp.toPx() * (size.height / 728.dp.toPx()).coerceIn(.6f, 1.2f)
         val mask = Brush.verticalGradient(.06f to Color.Transparent, .24f to Color.Black, .46f to Color.Black, .7f to Color.Transparent)
@@ -190,16 +197,34 @@ private fun playedDay(playedAt: Long): String {
     }
 }
 
-/** Nothing happens for a minute: almost a black screen, a touch or a match brings the page back. */
+/** Nothing happens for a minute: the lights go down, only the fire behind the hero breathes. A touch or a match brings the page back. */
 @Composable
 private fun DarkWaiting(onTouch: () -> Unit) {
     val shift = rememberShift()
-    Box(Modifier.fillMaxSize().background(Color.Black).clickable(null, indication = null, onClick = onTouch), Alignment.Center) {
-        Body(stringResource(R.string.companion_home_dark), 20, Modifier.offset(shift.x, shift.y), Palette.dim.copy(alpha = .5f))
+    val fire = rememberInfiniteTransition(label = "fire")
+    val breath by fire.animateFloat(.35f, 1f, infiniteRepeatable(tween(BREATH, easing = EaseInOut), RepeatMode.Reverse), label = "breath")
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).clickable(null, indication = null, onClick = onTouch)) {
+        Spacer(Modifier.fillMaxSize().graphicsLayer { alpha = breath }.fireGlow())
+        Sparks(Mood.EMBER.sparks)
+        if (maxHeight >= 440.dp) Spacer(Modifier.fillMaxSize().offset(shift.x, shift.y).emptyArt(.5f))
+        Column(Modifier.align(Alignment.BottomStart).windowInsetsPadding(screenInsets).padding(start = 24.dp, end = 24.dp, bottom = 36.dp).offset(shift.x, shift.y)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(12.dp).graphicsLayer { alpha = breath }.background(Palette.green, CircleShape))
+                Heading(stringResource(R.string.companion_home_dark), 36)
+            }
+            Body(stringResource(R.string.companion_home_dark_text), 18, Modifier.padding(top = 8.dp), Palette.dim.copy(alpha = .75f))
+        }
     }
+}
+
+private fun Modifier.fireGlow(): Modifier = drawWithCache {
+    val center = Offset(size.width * .6f, size.height * .3f)
+    val brush = Brush.radialGradient(0f to Color(0xFF6B2C16), .5f to Color(0xFF2A120B), 1f to Color.Transparent, center = center, radius = 420.dp.toPx())
+    onDrawBehind { drawRect(brush) }
 }
 
 /** Dota says nothing until its first game is loaded, so silence is also the search and the draft. The screen is almost black by then. */
 private const val WAIT_FOR_GAME = 45 * 60_000L
 private const val DARK_AFTER = 60_000L
-private const val FADE = 280
+private const val FADE = 700
+private const val BREATH = 4_500

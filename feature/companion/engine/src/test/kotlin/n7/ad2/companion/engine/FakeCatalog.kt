@@ -16,6 +16,8 @@ internal object FakeCatalog : Catalog {
         part("chainmail", 500),
         part("blades_of_attack", 450),
         part("circlet", 155),
+        part("tango", 90),
+        part("branches", 55),
         part("blink", 2250),
         part("aghanims_shard", 1400),
         built("buckler", 425, 270, "circlet"),
@@ -40,11 +42,13 @@ internal object FakeCatalog : Catalog {
         ultimate = "duel",
     )
 
+    private val start = listOf("circlet", "tango", "branches", "branches")
+
     private val heroes = listOf(
         hero(LEGION, "phase_boots", "blink", "blade_mail", "black_king_bar", "heavens_halberd", "assault", "desolator", "travel_boots"),
         hero(SNIPER, "bracer", "aghanims_shard", "ultimate_scepter", "phase_boots", "swift_blink"),
         hero(LONE_DRUID, "phase_boots", "desolator"),
-    ).associateBy(Hero::valve)
+    ).plus((1..9).map { hero("npc_dota_hero_$it", "blink") }).associateBy(Hero::valve)
 
     override val goals: List<Item> = items.values.filter { it.parts.isNotEmpty() }
 
@@ -61,7 +65,7 @@ internal object FakeCatalog : Catalog {
     private fun built(valve: String, cost: Int, recipeCost: Int, vararg parts: String) = Item(valve, valve, valve, cost, parts.toList(), recipeCost, false)
 
     private fun hero(valve: String, vararg recommended: String) =
-        Hero(valve, valve, valve, recommended.toList(), HeroArt(.5f, .5f, .2f), skills.takeIf { valve == LEGION })
+        Hero(valve, valve, valve, recommended.toList(), HeroArt(.5f, .5f, .2f), skills.takeIf { valve == LEGION }, start.takeIf { valve == LEGION }.orEmpty())
 }
 
 internal const val LEGION = "npc_dota_hero_legion_commander"

@@ -101,10 +101,57 @@ class MatchTrackerTest {
 
     @Test
     fun `while heroes are picked there is a hero and no clock`() {
-        val match = send(packet(clock = -28, map = { it.copy(state = "DOTA_GAMERULES_STATE_STRATEGY_TIME") })).match
+        val match = send(packet(clock = -28, map = strategy)).match
 
         assertThat(match).isEqualTo(LiveMatch(Phase.PICK, FakeCatalog.hero(LEGION), clock = null))
     }
+
+    // what to buy before the horn
+
+    private val strategy = { map: GsiMap -> map.copy(state = "DOTA_GAMERULES_STATE_STRATEGY_TIME") }
+
+    private fun startPlate(vararg owned: String) = Plate.Start(
+        items = listOf("circlet" to 1, "tango" to 1, "branches" to 2).map { (valve, count) -> StartItem(FakeCatalog.get(valve), count, valve in owned) },
+        cost = 355,
+    )
+
+    @Test
+    fun `the first shopping is on the screen until it is done, then comes the question`() {
+        val rich = packet(clock = -60, gold = 600, items = emptyMap())
+        assertThat(send(packet(clock = -28, gold = 600, map = strategy)).match?.plate).isEqualTo(startPlate())
+        assertThat(send(rich).match?.plate).isEqualTo(startPlate())
+        assertThat(send(rich.copy(items = slots("tango", "branches"))).match?.plate).isEqualTo(startPlate("tango"))
+
+        val bought = send(packet(clock = -50, gold = 245, items = slots("tango", "branches", "circlet", "branches")))
+        assertThat(bought.match?.plate).isInstanceOf(Plate.Question::class.java)
+    }
+
+    @Test
+    fun `who has bought something else is not asked to buy any more`() {
+        assertThat(send(packet(clock = -60, gold = 50, items = emptyMap())).match?.plate).isInstanceOf(Plate.Question::class.java)
+        assertThat(send(packet(clock = -55, gold = 200, items = slots("boots"))).match?.plate).isInstanceOf(Plate.Question::class.java)
+        // the shopping is over with the horn
+        assertThat(send(packet(clock = 1, gold = 600, items = emptyMap())).match?.plate).isInstanceOf(Plate.Goal::class.java)
+    }
+
+    @Test
+    fun `a hero with nothing to advise has only the picture while heroes are picked`() {
+        val match = send(packet(clock = -28, gold = 600, map = strategy, hero = { it.copy(name = SNIPER) })).match
+        assertThat(match).isEqualTo(LiveMatch(Phase.PICK, FakeCatalog.hero(SNIPER), clock = null))
+    }
+
+    // who plays against
+
+    @Test
+    fun `enemies come to the screen and time without them goes on between packets`() {
+        val seen = GsiMark("minimap_enemyicon", 3, SNIPER, 100f, 200f)
+        assertThat(play(packet(clock = 10, minimap = listOf(seen))).match?.enemies).containsExactly(Enemy(FakeCatalog.hero(SNIPER)!!, 0, shareOf(100f, 200f)))
+
+        send(packet(clock = 17))
+        assertThat(tick(1000).match?.enemies).containsExactly(Enemy(FakeCatalog.hero(SNIPER)!!, 8))
+    }
+
+    private fun shareOf(x: Float, y: Float) = Point(x, y).let { MapShare(it.shareX, it.shareY) }
 
     @Test
     fun `before the horn it asks what to build and the first is taken at zero`() {

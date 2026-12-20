@@ -32,13 +32,16 @@ import androidx.lifecycle.Lifecycle
 import com.google.common.truth.Truth.assertThat
 import n7.ad2.companion.engine.Buyback
 import n7.ad2.companion.engine.Death
+import n7.ad2.companion.engine.Enemy
 import n7.ad2.companion.engine.LiveMatch
+import n7.ad2.companion.engine.MapShare
 import n7.ad2.companion.engine.Phase
 import n7.ad2.companion.engine.Plate
 import n7.ad2.companion.engine.RuneSpot
 import n7.ad2.companion.engine.RuneTimer
 import n7.ad2.companion.engine.Skill
 import n7.ad2.companion.engine.Signal
+import n7.ad2.companion.engine.StartItem
 import n7.ad2.companion.internal.CompanionState
 import n7.ad2.companion.internal.Reminders
 import n7.ad2.feature.companion.ui.R
@@ -58,6 +61,7 @@ class CompanionScreenTest {
     private val actions = RecordedActions()
     private var state: CompanionState by mutableStateOf(CompanionState.Intro)
     private val vibrator get() = shadowOf(compose.activity.getSystemService(VibratorManager::class.java).defaultVibrator)
+    private val zeus = checkNotNull(catalog.hero("npc_dota_hero_zuus"))
     private val rune = Signal.Rune(1, RuneSpot.BOTTOM, 12, .425f, .63f)
 
     private fun show(first: CompanionState) {
@@ -235,14 +239,49 @@ class CompanionScreenTest {
     }
 
     @Test
-    fun `nothing but the hero while heroes are picked`() {
-        show(live(LiveMatch(Phase.PICK, catalog.hero(LEGION), clock = null)))
+    fun `while heroes are picked there is what to buy and who plays against`() {
+        show(live(LiveMatch(Phase.PICK, hero = null, clock = null)))
+        seen(R.string.companion_pick_hero)
 
+        val start = Plate.Start(listOf(StartItem(get("tango"), 1, isOwned = false), StartItem(get("branches"), 2, isOwned = false)), cost = 200)
+        state = live(LiveMatch(Phase.PICK, catalog.hero(LEGION), clock = null, plate = start, enemies = listOf(Enemy(zeus, unseen = null))))
         compose.onNodeWithContentDescription("Legion Commander").assertExists()
-        gone(R.string.companion_settings)
+        gone(R.string.companion_pick_hero)
+        seen(R.string.companion_start)
+        seen("200")
+        seen("Iron Branch \u00d72")
+        seen(R.string.companion_against)
+        compose.onNodeWithContentDescription("Zeus").assertIsDisplayed()
+    }
 
-        state = live(LiveMatch(Phase.PICK, hero = null, clock = null))
-        compose.onNodeWithContentDescription("Legion Commander").assertDoesNotExist()
+    @Test
+    fun `an enemy is grey with the seconds nobody has seen them`() {
+        fun against(vararg enemies: Enemy) = live(playing.copy(enemies = enemies.toList()))
+        fun described(@StringRes id: Int, vararg args: Any) = compose.onNodeWithContentDescription(text(id, *args)).assertIsDisplayed()
+        show(against(Enemy(zeus, unseen = 4)))
+        described(R.string.companion_enemy_seen, "Zeus")
+        gone("4")
+
+        state = against(Enemy(zeus, unseen = 12))
+        described(R.string.companion_enemy_unseen, "Zeus", 12)
+        seen("12")
+        state = against(Enemy(zeus, unseen = 140))
+        seen("99+")
+        state = against(Enemy(zeus, unseen = 12, isDead = true))
+        described(R.string.companion_enemy_dead, "Zeus")
+        gone("12")
+        state = against(Enemy(zeus, unseen = null))
+        described(R.string.companion_enemy_unknown, "Zeus")
+        gone(R.string.companion_against)
+    }
+
+    @Test
+    fun `an enemy near the rune is on the picture of the call`() {
+        val near = Enemy(zeus, unseen = 0, place = MapShare(.5f, .5f))
+        val far = Enemy(checkNotNull(catalog.hero("npc_dota_hero_lina")), unseen = 0, place = MapShare(.9f, .1f))
+        show(live(playing.copy(enemies = listOf(near, far))) { copy(signal = rune) })
+        compose.onNodeWithContentDescription("Zeus").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Lina").assertDoesNotExist()
     }
 
     @Test
@@ -528,6 +567,7 @@ class CompanionScreenTest {
         gone(R.string.companion_home_dark)
         pass(2_000)
         seen(R.string.companion_home_dark)
+        seen(R.string.companion_home_dark_text)
 
         compose.onRoot().performClick()
         pass(1_000)

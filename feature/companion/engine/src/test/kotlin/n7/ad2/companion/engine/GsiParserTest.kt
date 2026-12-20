@@ -32,6 +32,20 @@ class GsiParserTest {
     }
 
     @Test
+    fun `kills and the score`() {
+        val packet = GsiParser.parse(
+            """{"map":{"radiant_score":2,"dire_score":3},"events":[
+            {"game_time":268,"event_type":"generic_event","data":"{\"type\":\"CHAT_MESSAGE_HERO_KILL\",\"playerid1\":1,\"playerid2\":0,\"time\":108.5}"},
+            {"game_time":268,"event_type":"generic_event","data":"{\"type\":\"CHAT_MESSAGE_FIRSTBLOOD\",\"playerid1\":0}"},
+            {"game_time":268,"event_type":"generic_event","data":"broken"},
+            {"game_time":268,"event_type":"chat_message","player_id":1}]}""",
+        )!!
+
+        assertThat(packet.kills).containsExactly(GsiKill(victim = 1, time = 108.5f))
+        assertThat(packet.map).isEqualTo(GsiMap(radiantScore = 2, direScore = 3))
+    }
+
+    @Test
     fun `levels of abilities and the talents that are taken`() {
         val packet = GsiParser.parse(
             """{"hero":{"level":16,"attributes_level":1,"talent_1":false,"talent_2":true,"talent_3":true,"talent_4":false},

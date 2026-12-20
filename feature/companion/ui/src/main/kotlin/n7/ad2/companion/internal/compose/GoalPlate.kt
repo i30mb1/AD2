@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import n7.ad2.companion.engine.Item
 import n7.ad2.companion.engine.Part
 import n7.ad2.companion.engine.Plate
+import n7.ad2.companion.engine.StartItem
 import n7.ad2.feature.companion.ui.R
 
 /** What to tap on the plate, null on a picture of the screen and in the example. */
@@ -36,6 +38,7 @@ internal fun LivePlate(plate: Plate, actions: PlateActions?, modifier: Modifier 
     when (plate) {
         is Plate.Goal -> GoalPlate(plate, actions?.onOpen, modifier, minHeight)
         is Plate.Question -> QuestionPlate(plate, actions, modifier, minHeight)
+        is Plate.Start -> StartPlate(plate, modifier)
         is Plate.SaveForBuyback -> BuybackPlate(plate.missingGold, modifier)
     }
 }
@@ -156,6 +159,34 @@ private fun ChainPart(goal: Plate.Goal, part: Part, isNext: Boolean, width: Dp) 
 private fun hotLook(goal: Plate.Goal) = if (goal.isReady) SegmentLook.ON_GOLD else SegmentLook.HOT
 
 @Composable
+private fun StartPlate(start: Plate.Start, modifier: Modifier) {
+    Column(modifier.fillMaxWidth().plate().padding(20.dp), Arrangement.spacedBy(14.dp)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+            Heading(stringResource(R.string.companion_start), 30, Modifier.alignByBaseline())
+            Row(Modifier.alignByBaseline(), Arrangement.spacedBy(5.dp)) {
+                Number(goldText(start.cost), 26, Modifier.alignByBaseline(), Palette.gold)
+                Number(stringResource(R.string.companion_gold), 18, Modifier.alignByBaseline(), Palette.gold)
+            }
+        }
+        start.items.chunked(START_COLUMNS).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { StartPart(it, Modifier.weight(1f)) }
+                repeat(START_COLUMNS - row.size) { Box(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StartPart(part: StartItem, modifier: Modifier) {
+    val name = if (part.count > 1) "${part.item.name} \u00d7${part.count}" else part.item.name
+    Column(modifier.semantics(mergeDescendants = true) {}, Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+        ItemPicture(part.item, 62.dp, isOwned = part.isOwned)
+        Body(name, 14, color = if (part.isOwned) Palette.dim else Palette.ink, weight = FontWeight.Medium, align = TextAlign.Center, maxLines = 2)
+    }
+}
+
+@Composable
 private fun QuestionPlate(question: Plate.Question, actions: PlateActions?, modifier: Modifier, minHeight: Dp) {
     val bought = question.bought
     Column(
@@ -218,4 +249,5 @@ private fun BuybackPlate(missingGold: Int, modifier: Modifier) {
 internal val PLATE_HEIGHT = 260.dp
 private val QUESTION_HEIGHT = 196.dp
 private const val GOLD_SIZE = 30
+private const val START_COLUMNS = 4
 private const val NAME_TWO_LINES = 36

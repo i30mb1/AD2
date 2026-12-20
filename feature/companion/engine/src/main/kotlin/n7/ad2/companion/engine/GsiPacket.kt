@@ -8,6 +8,7 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -38,7 +39,12 @@ data class GsiPacket(
     val abilities: Map<String, Int> = emptyMap(),
     /** The talents that are taken: 1 and 2 are the sides of the level 10, 7 and 8 of the level 25. */
     val talents: Set<Int> = emptySet(),
+    /** They stay in the packets for some seconds. */
+    val kills: List<GsiKill> = emptyList(),
 )
+
+/** @property victim number of the player, it says nothing about the side */
+data class GsiKill(val victim: Int, val time: Float)
 
 @Serializable
 data class GsiMap(
@@ -50,6 +56,8 @@ data class GsiMap(
     @SerialName("paused") val isPaused: Boolean = false,
     @SerialName("win_team") val winner: String? = null,
     @SerialName("customgamename") val customGame: String? = null,
+    @SerialName("radiant_score") val radiantScore: Int = 0,
+    @SerialName("dire_score") val direScore: Int = 0,
 ) {
     /** "Demo Hero" of the game: everything works there, but it is not a match to remember. */
     val isHeroDemo get() = name.orEmpty().startsWith("hero_demo")
@@ -108,6 +116,8 @@ data class GsiMark(
 
 object GsiParser {
 
+    private const val HERO_KILL = "CHAT_MESSAGE_HERO_KILL"
+
     private val json = Json { isLenient = true }
 
     /** null when it is not a packet at all. A section or a field of a wrong type is left out, the rest is read. */
@@ -128,6 +138,7 @@ object GsiParser {
             isWatching = listOf("player", "hero").any { root.section(it)?.run { "team2" in this || "team3" in this } == true },
             abilities = root.section("abilities")?.sections()?.values?.mapNotNull { it.level() }.orEmpty().toMap(),
             talents = root.section("hero")?.talents().orEmpty(),
+            kills = (root["events"] as? JsonArray)?.mapNotNull { (it as? JsonObject)?.kill() }.orEmpty(),
         )
     }
 
@@ -138,6 +149,18 @@ object GsiParser {
     private fun JsonObject.level(): Pair<String, Int>? {
         val name = (get("name") as? JsonPrimitive)?.contentOrNull ?: return null
         return (get("level") as? JsonPrimitive)?.intOrNull?.let { name to it }
+    }
+
+    /** The words of the event are one more json in a string. */
+    private fun JsonObject.kill(): GsiKill? {
+        val data = (get("data") as? JsonPrimitive)?.contentOrNull?.takeIf { HERO_KILL in it } ?: return null
+        val event = try {
+            json.parseToJsonElement(data) as? JsonObject
+        } catch (_: SerializationException) {
+            null
+        }
+        val victim = (event?.get("playerid1") as? JsonPrimitive)?.intOrNull ?: return null
+        return GsiKill(victim, (event["time"] as? JsonPrimitive)?.floatOrNull ?: return null)
     }
 
     private fun JsonObject.talents(): Set<Int> =

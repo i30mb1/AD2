@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import coil.compose.AsyncImage
+import n7.ad2.companion.engine.Enemy
 import n7.ad2.companion.engine.Hero
 import n7.ad2.companion.engine.RuneSpot
 import n7.ad2.companion.engine.Signal
@@ -55,7 +56,7 @@ private val darkAlert = AlertColors(listOf(Color(0xFF2A638F), Color(0xFF163E5E),
 
 /** The hero is near a power rune and it is time to go. */
 @Composable
-internal fun RuneAlert(signal: Signal.Rune, hero: Hero?) {
+internal fun RuneAlert(signal: Signal.Rune, hero: Hero?, enemies: List<Enemy> = emptyList()) {
     val colors = if (isSystemInDarkTheme()) darkAlert else lightAlert
     val words = runeWords(signal.spot)
     // it takes the touches, the buttons under it are not seen
@@ -64,7 +65,7 @@ internal fun RuneAlert(signal: Signal.Rune, hero: Hero?) {
             if (maxWidth >= 600.dp && maxHeight < 600.dp) {
                 val scale = minOf(1f, maxWidth / 820.dp, maxHeight / 230.dp)
                 Row(horizontalArrangement = Arrangement.spacedBy(30.dp * scale), verticalAlignment = Alignment.CenterVertically) {
-                    RuneMap(signal, hero, colors, 190.dp * scale)
+                    RuneMap(signal, hero, enemies, colors, 190.dp * scale)
                     AlertTime(signal.seconds, 168 * scale, colors.ink)
                     Words(words, 42 * scale, colors.ink, TextAlign.Start)
                 }
@@ -72,7 +73,7 @@ internal fun RuneAlert(signal: Signal.Rune, hero: Hero?) {
                 // the size of a phone, smaller in a split screen and bigger on a tablet
                 val scale = maxOf(minOf(1f, maxWidth / 340.dp, maxHeight / 560.dp), minOf(1.5f, maxWidth / 560.dp, maxHeight / 800.dp))
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp * scale)) {
-                    RuneMap(signal, hero, colors, 200.dp * scale)
+                    RuneMap(signal, hero, enemies, colors, 200.dp * scale)
                     Spacer(Modifier.height(22.dp * scale))
                     AlertTime(signal.seconds, 190 * scale, colors.ink)
                     Words(words, 44 * scale, colors.ink, TextAlign.Center)
@@ -97,17 +98,22 @@ private fun Modifier.alertGlow(colors: AlertColors): Modifier = drawWithCache {
     onDrawBehind { drawRect(brush) }
 }
 
-/** The river with both places of the rune, the hero and the way to the one to check. */
+/** The river with both places of the rune, the hero and the way to the one to check, and the enemies that are seen there. */
 @Composable
-private fun RuneMap(signal: Signal.Rune, hero: Hero?, colors: AlertColors, side: Dp) {
+private fun RuneMap(signal: Signal.Rune, hero: Hero?, enemies: List<Enemy>, colors: AlertColors, side: Dp) {
     val place = heroOnMap(signal)
     val face = side * .25f
+    fun Modifier.at(place: Offset, face: Dp, ring: Color) = offset(side * (place.x / MAP) - face / 2, side * (place.y / MAP) - face / 2).size(face)
+        .background(ring, CircleShape).border(2.dp, ring, CircleShape).clip(CircleShape)
     Box(Modifier.size(side)) {
         Canvas(Modifier.fillMaxSize()) {
             withTransform({ scale(size.width / MAP, size.height / MAP, Offset.Zero) }) { drawRiver(signal.spot, place, colors) }
         }
-        val picture = Modifier.offset(side * (place.x / MAP) - face / 2, side * (place.y / MAP) - face / 2).size(face)
-            .background(colors.ink, CircleShape).border(2.dp, colors.ink, CircleShape).clip(CircleShape)
+        enemies.forEach { enemy ->
+            val there = enemy.place?.let { onRiver(it.x, it.y) }?.takeIf { it.x in ON_PICTURE && it.y in ON_PICTURE } ?: return@forEach
+            AsyncImage(heroPicture(enemy.hero), enemy.hero.name, Modifier.at(there, face * .8f, Palette.red), contentScale = ContentScale.Crop)
+        }
+        val picture = Modifier.at(place, face, colors.ink)
         if (hero != null) AsyncImage(heroPicture(hero), null, picture, contentScale = ContentScale.Crop) else Box(picture)
     }
 }
@@ -131,22 +137,24 @@ private fun DrawScope.drawRiver(spot: RuneSpot, hero: Offset, colors: AlertColor
 
 private fun RuneSpot.onMap() = if (this == RuneSpot.TOP) Offset(66f, 76f) else Offset(142f, 130f)
 
-/** The picture shows the river closer than the whole map: the place of the hero is taken from the two runes, which are where they are in the game. */
 internal fun heroOnMap(signal: Signal.Rune): Offset {
+    val inside = FACE_ROOM..MAP - FACE_ROOM
+    return onRiver(signal.heroX, signal.heroY).let { Offset(it.x.coerceIn(inside), it.y.coerceIn(inside)) }
+}
+
+/** The picture shows the river closer than the whole map: a place is taken from the two runes, which are where they are in the game. */
+private fun onRiver(x: Float, y: Float): Offset {
     val top = RuneSpot.TOP.onMap()
     val bottom = RuneSpot.BOTTOM.onMap()
     fun between(value: Float, from: Float, to: Float, start: Float, end: Float) = start + (value - from) / (to - from) * (end - start)
-    val inside = FACE_ROOM..MAP - FACE_ROOM
-    return Offset(
-        between(signal.heroX, TOP_RUNE.x, BOTTOM_RUNE.x, top.x, bottom.x).coerceIn(inside),
-        between(signal.heroY, TOP_RUNE.y, BOTTOM_RUNE.y, top.y, bottom.y).coerceIn(inside),
-    )
+    return Offset(between(x, TOP_RUNE.x, BOTTOM_RUNE.x, top.x, bottom.x), between(y, TOP_RUNE.y, BOTTOM_RUNE.y, top.y, bottom.y))
 }
 
 /** The side of the drawing, everything in it is in these units. */
 private const val MAP = 200f
 private const val EDGE = 4f
 private const val FACE_ROOM = 30f
+private val ON_PICTURE = 10f..MAP - 10f
 
 /** The runes on the whole map of patch 7.42, in the shares of [Signal.Rune.heroX] and [Signal.Rune.heroY]. */
 private val TOP_RUNE = Offset(.4085f, .438f)
