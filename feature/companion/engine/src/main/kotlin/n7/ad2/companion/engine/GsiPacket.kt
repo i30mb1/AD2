@@ -94,6 +94,7 @@ data class GsiHero(
     @SerialName("aghanims_shard") val hasShard: Boolean = false,
     val level: Int = 0,
     @SerialName("attributes_level") val attributes: Int = 0,
+    @SerialName("smoked") val isSmoked: Boolean = false,
 ) {
     internal val place: Point? get() = if (x != null && y != null) Point(x, y) else null
 }

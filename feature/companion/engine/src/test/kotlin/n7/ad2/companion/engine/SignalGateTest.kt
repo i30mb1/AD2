@@ -62,6 +62,14 @@ class SignalGateTest {
     }
 
     @Test
+    fun `closed under Smoke of Deceit - the team is sneaking up`() {
+        calm()
+        assertThat(see(hero = healthy.copy(isSmoked = true))).isFalse()
+        assertThat(see(after = 30, hero = healthy.copy(isSmoked = true))).isFalse()
+        assertThat(see()).isTrue()
+    }
+
+    @Test
     fun `one signal in a minute`() {
         calm()
         gate.use(now)

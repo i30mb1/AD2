@@ -11,6 +11,7 @@ internal class SignalGate {
     private var pausedAt: Long? = null
     private var usedAt: Long? = null
     private var isAlive = false
+    private var isSmoked = false
     private var isPaused = false
 
     /** @param isGap the packets came again after a silence, the first one is such too */
@@ -21,11 +22,12 @@ internal class SignalGate {
         val old = health.lastOrNull { now - it.at > BUSY }
         health = listOfNotNull(old) + health.filter { now - it.at <= BUSY } + Health(now, hero.healthPercent)
         isAlive = hero.isAlive
+        isSmoked = hero.isSmoked
         this.isPaused = isPaused
     }
 
     fun isOpen(now: Long): Boolean =
-        isAlive && !isPaused && !isHurt() && now.isPast(gapAt, AFTER_GAP) && now.isPast(pausedAt, AFTER_PAUSE) && now.isPast(usedAt, BETWEEN) &&
+        isAlive && !isSmoked && !isPaused && !isHurt() && now.isPast(gapAt, AFTER_GAP) && now.isPast(pausedAt, AFTER_PAUSE) && now.isPast(usedAt, BETWEEN) &&
             disabledAt.let { it == null || now - it > BUSY }
 
     fun use(now: Long) {
