@@ -95,13 +95,18 @@ data class GsiHero(
     val level: Int = 0,
     @SerialName("attributes_level") val attributes: Int = 0,
     @SerialName("smoked") val isSmoked: Boolean = false,
+    @SerialName("muted") val isMuted: Boolean = false,
+    @SerialName("magicimmune") val isMagicImmune: Boolean = false,
 ) {
     internal val place: Point? get() = if (x != null && y != null) Point(x, y) else null
 }
 
-/** @property purchaser number of the player who paid, the same for all the things of one player */
+/**
+ * @property purchaser number of the player who paid, the same for all the things of one player
+ * @property isReady it can be used this very moment
+ */
 @Serializable
-data class GsiItem(val name: String? = null, val purchaser: Int? = null)
+data class GsiItem(val name: String? = null, val purchaser: Int? = null, @SerialName("can_cast") val isReady: Boolean = false)
 
 /** One thing on the minimap. */
 @Serializable
@@ -113,6 +118,9 @@ data class GsiMark(
     @SerialName("ypos") val y: Float = 0f,
 ) {
     internal val place: Point get() = Point(x, y)
+
+    /** A hero of the team in [team], not an icon of an enemy; an invisible one has a mark of its own. */
+    internal val isHero get() = image == "minimap_herocircle" || image == "minimap_heroinvis"
 }
 
 object GsiParser {

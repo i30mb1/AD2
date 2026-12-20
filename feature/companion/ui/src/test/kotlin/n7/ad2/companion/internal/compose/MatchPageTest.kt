@@ -1,0 +1,180 @@
+package n7.ad2.companion.internal.compose
+
+import androidx.activity.ComponentActivity
+import androidx.annotation.StringRes
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import com.google.common.truth.Truth.assertThat
+import n7.ad2.companion.engine.MatchStory
+import n7.ad2.companion.engine.StoryPurchase
+import n7.ad2.companion.internal.CompanionState
+import n7.ad2.feature.companion.ui.R
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "w390dp-h844dp-xhdpi")
+internal class MatchPageTest {
+
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val now = System.currentTimeMillis()
+    private var state: CompanionState by mutableStateOf(CompanionState.Intro)
+
+    private val actions = RecordedActions()
+
+    private fun show(story: MatchStory?, score: String = "11/4/17", isWin: Boolean? = true, justPlayed: Boolean = true, isBeingRead: Boolean = false, hero: String = LEGION) {
+        val match = played(hero, score, isWin, now, listOf("blink", "phase_boots"), story)
+        val id = match.summary.matchId
+        state = home(listOf(match), justPlayed = id.takeIf { justPlayed }, untold = if (isBeingRead) setOf(id) else emptySet())
+        compose.setContent { CompanionScreen(state, actions, catalog) }
+        compose.waitForIdle()
+    }
+
+    private fun text(@StringRes id: Int, vararg args: Any) = compose.activity.getString(id, *args)
+    private fun seen(text: String) = compose.onNodeWithText(text, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+    private fun seen(@StringRes id: Int, vararg args: Any) = seen(text(id, *args))
+    private fun gone(@StringRes id: Int, vararg args: Any) = compose.onNodeWithText(text(id, *args), useUnmergedTree = true).assertDoesNotExist()
+
+    @Test
+    fun `a match of the list opens and back leads to the list`() {
+        show(story, justPlayed = false)
+        gone(R.string.companion_match_title)
+        compose.onNodeWithText("Legion Commander").performClick()
+        compose.onNodeWithText(text(R.string.companion_match_title)).assertIsDisplayed()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        compose.onNodeWithText(text(R.string.companion_home_matches)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the match that has just ended opens by itself once`() {
+        show(story)
+        compose.onNodeWithText(text(R.string.companion_match_title)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(text(R.string.companion_back)).performClick()
+        assertThat(actions.calls).containsExactly("shown")
+        // the view model has forgotten it, the screen was away for a moment
+        val home = (state as CompanionState.Home).copy(justPlayed = null)
+        state = CompanionState.NoNetwork
+        compose.waitForIdle()
+        state = home
+        compose.waitForIdle()
+        gone(R.string.companion_match_title)
+    }
+
+    @Test
+    fun `the next match begins - its screen is there by itself`() {
+        show(story)
+        state = live()
+        compose.waitForIdle()
+        gone(R.string.companion_match_title)
+    }
+
+    @Test
+    fun `the advice, the deaths and the purchases`() {
+        show(story)
+        seen(R.string.companion_advice_missing)
+        seen(compose.activity.resources.getQuantityString(R.plurals.companion_advice_times, 2, 2, 4))
+        seen("14:03")
+        seen(R.string.companion_death_gold, "1,240")
+        assertThat(compose.onAllNodesWithText(text(R.string.companion_death_missing), useUnmergedTree = true).fetchSemanticsNodes()).hasSize(2)
+        seen(R.string.companion_death_away, 71)
+        compose.onNodeWithContentDescription(text(R.string.companion_death_map)).performScrollTo().assertIsDisplayed()
+        seen("Black King Bar")
+        seen("26:10")
+        seen(R.string.companion_purchase_usual, catalog.hero(LEGION)!!.builds.minutes.getValue("black_king_bar"))
+        // it was bought while the phone was away
+        seen("Overwhelming Blink")
+        gone(R.string.companion_deaths_seen, 4, 4)
+    }
+
+    @Test
+    fun `a big item that came late`() {
+        val usual = catalog.hero(LEGION)!!.builds.minutes.getValue("blink")
+        show(story.copy(deaths = emptyList(), purchases = listOf(StoryPurchase("blink", (usual + 6) * 60))), score = "3/0/9")
+        seen(R.string.companion_advice_sooner, "Blink Dagger")
+        seen(R.string.companion_advice_sooner_text, usual + 6, usual)
+        seen(R.string.companion_deaths_none)
+    }
+
+    @Test
+    fun `no mistakes - no advice`() {
+        show(story.copy(deaths = story.deaths.takeLast(1), purchases = story.purchases.take(1)), score = "3/1/9")
+        gone(R.string.companion_next_match)
+        seen(R.string.companion_deaths)
+    }
+
+    @Test
+    fun `half of the match was not seen`() {
+        show(story.copy(isWhole = false), score = "11/6/17")
+        seen(R.string.companion_part_story)
+        seen(R.string.companion_deaths_seen, 4, 6)
+        gone(R.string.companion_next_match)
+    }
+
+    @Test
+    fun `an old match without a recording`() {
+        show(null)
+        seen(R.string.companion_no_story)
+        seen(R.string.companion_final_items)
+        compose.onNodeWithContentDescription("Blink Dagger").assertIsDisplayed()
+        gone(R.string.companion_deaths)
+    }
+
+    @Test
+    fun `the recording is still being read`() {
+        show(null, isBeingRead = true)
+        seen(R.string.companion_story_soon)
+        gone(R.string.companion_no_story)
+    }
+
+    @Test
+    fun `the end was not seen - no praise and no advice`() {
+        show(story.copy(deaths = emptyList()), score = "3/0/9", isWin = null)
+        seen(R.string.companion_part_story)
+        gone(R.string.companion_deaths_none)
+        gone(R.string.companion_next_match)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    // without it every letter is one pixel wide
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `a long name is not torn by the score`() {
+        show(null, score = "12/10/25", hero = "npc_dota_hero_broodmother", justPlayed = false)
+        fun bounds(text: String) = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertThat(bounds("12/10/25").top).isAtLeast(bounds("Broodmother").bottom)
+    }
+
+    @Test
+    fun `deaths at one place are all seen on the map`() {
+        val spot = Offset(.98f, .5f)
+        val spread = spread(List(8) { spot } + null + Offset(.2f, .2f), distance = .08f, edge = .05f)
+        assertThat(spread[8]).isNull()
+        assertThat(spread[9]).isEqualTo(Offset(.2f, .2f))
+        val marks = spread.take(8).filterNotNull()
+        assertThat(marks.all { it.x in .05f..<.951f && it.y in .05f..<.951f }).isTrue()
+        marks.forEachIndexed { i, one -> marks.drop(i + 1).forEach { assertThat((it - one).getDistance()).isGreaterThan(.06f) } }
+    }
+
+    @Test
+    @Config(qualifiers = "w844dp-h390dp-xhdpi")
+    fun `two columns on a wide screen`() {
+        show(story)
+        fun left(text: String) = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.left
+        assertThat(left(text(R.string.companion_purchases))).isGreaterThan(left(text(R.string.companion_deaths)) + 400)
+    }
+}

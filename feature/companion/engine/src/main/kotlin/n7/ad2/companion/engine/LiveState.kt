@@ -69,6 +69,7 @@ enum class Craft { FIRST, BETTER }
 data class Enemy(val hero: Hero, val unseen: Int?, val place: MapShare? = null, val isDead: Boolean = false, val ultimate: Int? = null)
 
 /** A place on the map, 0..1 from the left top corner. */
+@Serializable
 data class MapShare(val x: Float, val y: Float)
 
 enum class Phase { PICK, START, PLAY }

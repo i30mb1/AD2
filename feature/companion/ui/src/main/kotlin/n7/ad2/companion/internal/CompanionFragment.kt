@@ -98,6 +98,7 @@ internal class CompanionFragment :
 
     override fun onGoalPicked(valve: String) = viewModel.onGoalPicked(valve)
     override fun onUltimateSeen(valve: String) = viewModel.onUltimateSeen(valve)
+    override fun onJustPlayedShown() = viewModel.onJustPlayedShown()
 
     override fun onRemindersChanged(reminders: Reminders) = viewModel.onRemindersChanged(reminders)
 

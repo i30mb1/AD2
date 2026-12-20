@@ -5,7 +5,12 @@ import n7.ad2.companion.engine.Item
 import n7.ad2.companion.engine.Link
 import n7.ad2.companion.engine.LiveMatch
 import n7.ad2.companion.engine.LiveState
+import n7.ad2.companion.engine.DeathCause
+import n7.ad2.companion.engine.MapShare
+import n7.ad2.companion.engine.MatchStory
 import n7.ad2.companion.engine.MatchSummary
+import n7.ad2.companion.engine.StoryDeath
+import n7.ad2.companion.engine.StoryPurchase
 import n7.ad2.companion.engine.Part
 import n7.ad2.companion.engine.Phase
 import n7.ad2.companion.engine.Plate
@@ -57,7 +62,7 @@ internal val playing = LiveMatch(
 internal fun live(match: LiveMatch? = playing, change: LiveState.() -> LiveState = { this }) =
     CompanionState.Live(LiveState(Link.LIVE, match).change(), Reminders())
 
-internal fun played(hero: String, kda: String, isWin: Boolean?, playedAt: Long, items: List<String> = emptyList()): PlayedMatch {
+internal fun played(hero: String, kda: String, isWin: Boolean?, playedAt: Long, items: List<String> = emptyList(), story: MatchStory? = null): PlayedMatch {
     val (kills, deaths, assists) = kda.split("/").map(String::toInt)
     return PlayedMatch(
         MatchSummary(
@@ -75,11 +80,27 @@ internal fun played(hero: String, kda: String, isWin: Boolean?, playedAt: Long, 
             isComplete = true,
         ),
         playedAt,
+        story,
     )
 }
 
-internal fun home(matches: List<PlayedMatch> = emptyList(), isAddressOld: Boolean = false, reminders: Reminders = Reminders()) =
-    CompanionState.Home(matches, isAddressOld, isDotaAround = false, reminders)
+internal fun home(matches: List<PlayedMatch> = emptyList(), isAddressOld: Boolean = false, reminders: Reminders = Reminders(), justPlayed: String? = null, untold: Set<String> = emptySet()) =
+    CompanionState.Home(matches, isAddressOld, isDotaAround = false, reminders, justPlayed, untold)
+
+/** Four deaths, two of them alone over the river. */
+internal val story = MatchStory(
+    purchases = listOf(StoryPurchase("phase_boots", 310), StoryPurchase("blink", 1150), StoryPurchase("black_king_bar", 1570), StoryPurchase("overwhelming_blink", null)),
+    deaths = listOf(
+        StoryDeath(262, MapShare(.14f, .22f), 14, 1240, listOf(DeathCause.GOLD_UNSPENT)),
+        StoryDeath(843, MapShare(.62f, .41f), 31, 300, listOf(DeathCause.ENEMIES_MISSING, DeathCause.ALONE)),
+        StoryDeath(1490, MapShare(.72f, .3f), 48, 800, listOf(DeathCause.ENEMIES_MISSING)),
+        StoryDeath(2105, MapShare(.4f, .66f), 71, 0, emptyList()),
+    ),
+    isRadiant = true,
+    isTurbo = false,
+    isWhole = true,
+    until = 2395,
+)
 
 /** Writes down what the screens ask for. */
 internal class RecordedActions : CompanionActions {
@@ -91,6 +112,7 @@ internal class RecordedActions : CompanionActions {
     override fun onReadySeen() = record("ready")
     override fun onGoalPicked(valve: String) = record("goal $valve")
     override fun onUltimateSeen(valve: String) = record("ultimate $valve")
+    override fun onJustPlayedShown() = record("shown")
     override fun onRemindersChanged(reminders: Reminders) = record("rune ${reminders.isRuneOn} teleport ${reminders.isTeleportOn}")
 
     private fun record(call: String) {

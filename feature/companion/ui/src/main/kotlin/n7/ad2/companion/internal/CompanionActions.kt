@@ -9,5 +9,8 @@ internal interface CompanionActions {
     fun onReadySeen()
     fun onGoalPicked(valve: String)
     fun onUltimateSeen(valve: String)
+
+    /** The page of the match that has just ended is open. */
+    fun onJustPlayedShown()
     fun onRemindersChanged(reminders: Reminders)
 }

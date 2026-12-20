@@ -20,6 +20,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import n7.ad2.companion.engine.MatchStory
 import n7.ad2.companion.engine.MatchTracker
 import n7.ad2.companion.engine.Plate
 import n7.ad2.companion.engine.ResourceCatalog
@@ -202,6 +203,49 @@ internal class CompanionViewModelTest {
         advanceTimeBy(70_000)
         packet(clock = 32, state = "POST_GAME", winner = "radiant")
         assertThat((viewModel.state.value as CompanionState.Home).matches).isEqualTo(home.matches)
+    }
+
+    @Test
+    fun `after the end its page opens and the story of the match is read from the recording`() = test {
+        store.isConnectedBefore = true
+        val viewModel = viewModel()
+        packet(clock = 10)
+        packet(clock = 11, state = "POST_GAME", winner = "dire")
+        runCurrent()
+        val home = viewModel.state.value as CompanionState.Home
+        assertThat(home.justPlayed).isEqualTo("77")
+        assertThat(home.matches.single().story).isEqualTo(MatchStory(emptyList(), emptyList(), isRadiant = true, isTurbo = false, isWhole = true, until = 10))
+        assertThat(home.untold).isEmpty()
+        assertThat(matchStore.read()).isEqualTo(home.matches)
+        viewModel.onJustPlayedShown()
+        runCurrent()
+        assertThat((viewModel.state.value as CompanionState.Home).justPlayed).isNull()
+    }
+
+    @Test
+    fun `nobody has seen the page and the next game has begun - it does not open any more`() = test {
+        store.isConnectedBefore = true
+        val viewModel = viewModel()
+        packet(clock = 10)
+        packet(clock = 11, state = "POST_GAME", winner = "dire")
+        packet(clock = 10, id = "0")
+        packet(clock = 11, id = "0", state = "POST_GAME", winner = "dire")
+        assertThat((viewModel.state.value as CompanionState.Home).justPlayed).isNull()
+    }
+
+    @Test
+    fun `a match that was played before the stories gets its own`() = test {
+        store.isConnectedBefore = true
+        val first = viewModel()
+        repeat(MatchRecorder.FLUSH_EVERY) { packet(clock = 400 + it) }
+        first.saveMatch()
+        jobs.forEach(Job::cancel)
+        first.viewModelScope.cancel()
+        assertThat(matchStore.read().single().story).isNull()
+
+        val home = viewModel().state.value as CompanionState.Home
+        assertThat(home.matches.single().story).isNotNull()
+        assertThat(home.justPlayed).isNull()
     }
 
     @Test

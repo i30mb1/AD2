@@ -359,7 +359,7 @@ internal class TrackedMatch(private val id: String, private val catalog: Catalog
 
     /** Heroes of the team with a known place; the ones without it stand in the very middle. */
     private fun allies(): List<Point> = packet.minimap
-        .filter { it.image == "minimap_herocircle" && it.team == TEAMS[player.team] && it.unit != hero.name }
+        .filter { it.isHero && it.team == TEAMS[player.team] && it.unit != hero.name }
         .map(GsiMark::place)
         .filter { it != Point(0f, 0f) }
 

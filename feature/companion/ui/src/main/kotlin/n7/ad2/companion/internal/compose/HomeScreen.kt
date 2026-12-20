@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
@@ -35,6 +36,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +67,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import n7.ad2.companion.engine.Catalog
+import n7.ad2.companion.engine.Hero
 import n7.ad2.companion.engine.MatchSummary
 import n7.ad2.companion.internal.CompanionActions
 import n7.ad2.companion.internal.CompanionState
@@ -75,21 +78,33 @@ import n7.ad2.feature.companion.ui.R
 @Composable
 internal fun HomeScreen(state: CompanionState.Home, actions: CompanionActions, catalog: Catalog) {
     var isInSettings by rememberSaveable { mutableStateOf(false) }
+    var opened by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(state.justPlayed) {
+        if (state.justPlayed != null) {
+            opened = state.justPlayed
+            actions.onJustPlayedShown()
+        }
+    }
+    val match = state.matches.firstOrNull { it.summary.matchId == opened }
     val touches = remember { Touches() }
     val isForgotten = rememberIsIdle(touches, WAIT_FOR_GAME)
     // with an old address nothing will come, so there is nothing to wait for
     KeepScreenOn(!state.isAddressOld && (state.isDotaAround || !isForgotten))
-    BackHandler(enabled = isInSettings) { isInSettings = false }
+    BackHandler(enabled = isInSettings || match != null) { if (match != null) opened = null else isInSettings = false }
 
     Box(Modifier.fillMaxSize().countTouches(touches)) {
-        if (isInSettings) SettingsPage(state.reminders, actions) { isInSettings = false } else Matches(state, actions, catalog) { isInSettings = true }
-        val isDark = rememberIsIdle(touches, DARK_AFTER) && !state.isAddressOld
+        when {
+            match != null -> MatchPage(match, isBeingRead = match.summary.matchId in state.untold, catalog) { opened = null }
+            isInSettings -> SettingsPage(state.reminders, actions) { isInSettings = false }
+            else -> Matches(state, actions, catalog, onSettings = { isInSettings = true }, onOpen = { opened = it })
+        }
+        val isDark = rememberIsIdle(touches, if (match != null) DARK_AFTER_READING else DARK_AFTER) && !state.isAddressOld
         AnimatedVisibility(isDark, enter = fadeIn(tween(FADE, easing = EaseOut)), exit = fadeOut(tween(FADE, easing = EaseOut))) { DarkWaiting(touches::add) }
     }
 }
 
 @Composable
-private fun Matches(state: CompanionState.Home, actions: CompanionActions, catalog: Catalog, onSettings: () -> Unit) {
+private fun Matches(state: CompanionState.Home, actions: CompanionActions, catalog: Catalog, onSettings: () -> Unit, onOpen: (String) -> Unit) {
     Page(header = { PageHeader(stringResource(R.string.companion_title), actions::onBack) { SettingsButton(onSettings) } }) { bottom ->
         if (state.matches.isEmpty()) {
             NoMatches(state.isAddressOld, actions, bottom)
@@ -99,7 +114,7 @@ private fun Matches(state: CompanionState.Home, actions: CompanionActions, catal
                 item { Heading(stringResource(R.string.companion_home_matches), 24, Modifier.padding(top = 8.dp, bottom = 12.dp)) }
                 items(state.matches, key = { it.summary.matchId }) { match ->
                     HairLine()
-                    MatchRow(match, catalog)
+                    MatchRow(match, catalog) { onOpen(match.summary.matchId) }
                 }
             }
         }
@@ -154,16 +169,33 @@ private fun Modifier.emptyArt(light: Float = .28f): Modifier {
 }
 
 @Composable
-private fun MatchRow(match: PlayedMatch, catalog: Catalog) {
+private fun MatchRow(match: PlayedMatch, catalog: Catalog, onOpen: () -> Unit) {
     val summary = match.summary
     val hero = catalog.hero(summary.heroValve)
-    Row(Modifier.heightIn(min = 70.dp).padding(vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-        HeroPicture(hero)
-        Column(Modifier.weight(1f)) {
-            Body(hero?.name ?: summary.heroValve.removePrefix("npc_dota_hero_"), 18, weight = FontWeight.Medium, maxLines = 2)
-            ResultAndDay(summary, playedDay(match.playedAt))
+    Row(Modifier.tap(rowShape, stringResource(R.string.companion_match_open), onOpen).heightIn(min = 70.dp).padding(vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        HeroAndScore(match, hero, nameSize = 18, scoreSize = 28, Modifier.weight(1f))
+        Glyph(R.drawable.companion_ic_next, 22.dp, color = Palette.dim)
+    }
+}
+
+/** The score goes under the name when a word of the name would be torn beside it. */
+@Composable
+internal fun HeroAndScore(match: PlayedMatch, hero: Hero?, nameSize: Int, scoreSize: Int, modifier: Modifier = Modifier) {
+    val summary = match.summary
+    val name = hero?.name ?: summary.heroValve.removePrefix("npc_dota_hero_")
+    val score = "${summary.kills}/${summary.deaths}/${summary.assists}"
+    BoxWithConstraints(modifier) {
+        val room = maxWidth - PICTURE - GAP * 2 - numberWidth(score, scoreSize)
+        val isBelow = name.split(' ').maxOf { bodyWidth(it, nameSize) } > room
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(GAP), Alignment.CenterVertically) {
+            HeroPicture(hero)
+            Column(Modifier.weight(1f)) {
+                Body(name, nameSize, weight = FontWeight.SemiBold, maxLines = 2)
+                ResultAndDay(summary, playedDay(match.playedAt))
+                if (isBelow) Number(score, scoreSize, Modifier.padding(top = 4.dp))
+            }
+            if (!isBelow) Number(score, scoreSize)
         }
-        Number("${summary.kills}/${summary.deaths}/${summary.assists}", 28)
     }
 }
 
@@ -226,5 +258,8 @@ private fun Modifier.fireGlow(): Modifier = drawWithCache {
 /** Dota says nothing until its first game is loaded, so silence is also the search and the draft. The screen is almost black by then. */
 private const val WAIT_FOR_GAME = 45 * 60_000L
 private const val DARK_AFTER = 60_000L
+private const val DARK_AFTER_READING = 180_000L
 private const val FADE = 700
+private val PICTURE = 72.dp
+private val GAP = 14.dp
 private const val BREATH = 4_500

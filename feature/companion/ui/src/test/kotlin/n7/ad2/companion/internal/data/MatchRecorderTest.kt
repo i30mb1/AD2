@@ -43,6 +43,21 @@ internal class MatchRecorderTest {
     }
 
     @Test
+    fun `all the recordings of a match are read in order, one of them has no end`() {
+        val killed = MatchRecorder(folder.root)
+        repeat(MatchRecorder.FLUSH_EVERY) { killed.write("77", 10L + it, "{\"имя\":$it}") }
+        MatchRecorder(folder.root).run { write("77", 90, "{last}"); close() }
+        MatchRecorder(folder.root).run { write("777", 95, "{other}"); close() }
+
+        val read = mutableListOf<Pair<Long, String>>()
+        MatchRecorder(folder.root).read("77") { at, packet -> read += at to packet }
+        Truth.assertThat(read).hasSize(MatchRecorder.FLUSH_EVERY + 1)
+        Truth.assertThat(read.first()).isEqualTo(10L to "{\"имя\":0}")
+        Truth.assertThat(read.last()).isEqualTo(90L to "{last}")
+        killed.close()
+    }
+
+    @Test
     fun `a packet that comes after the end makes no file`() {
         MatchRecorder(folder.root).run {
             write("77", 1, "{a}")

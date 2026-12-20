@@ -179,6 +179,16 @@ class ResourceCatalogTest {
     }
 
     @Test
+    fun `the usual minute of an item is known`() {
+        val minutes = catalog.hero("npc_dota_hero_antimage")!!.builds.minutes
+        assertThat(minutes["bfury"]).isIn(10..18)
+        assertThat(minutes["bfury"]).isLessThan(minutes["abyssal_blade"])
+        val all = heroes.map(Hero::builds)
+        assertThat(all.count { it.minutes.size >= 10 }).isAtLeast(110)
+        assertThat(all.flatMap { it.minutes.values }.all { it in 1..80 }).isTrue()
+    }
+
+    @Test
     fun `the next levels are made with the recipe of the first one`() {
         listOf("dagon_2", "dagon_5").forEach { assertThat(catalog.item(it)?.recipe).isEqualTo("recipe_dagon") }
         assertThat(catalog.item("travel_boots_2")?.recipe).isEqualTo("recipe_travel_boots")

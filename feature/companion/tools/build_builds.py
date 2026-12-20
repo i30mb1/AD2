@@ -4,8 +4,8 @@ Run it together with build_skills.py, after build_catalog.py, standard library o
 
     python feature/companion/tools/build_builds.py [--days 30]
 
-For every hero the purchases of real pro matches, the fresh ones apart from the older ones, every item is one letter; and
-which items are bought more often against which hero. Where the public API of OpenDota can not be reached, save the answers
+For every hero the purchases of real pro matches, the fresh ones apart from the older ones, every item is one letter; the
+minute an item is usually there; and which items are bought more often against which hero. Where the public API of OpenDota can not be reached, save the answers
 elsewhere and pass them: --matches fresh.json older.json (--show prints the addresses).
 """
 import argparse
@@ -15,6 +15,7 @@ import time
 import urllib.parse
 from collections import Counter, defaultdict
 from pathlib import Path
+from statistics import median_low
 
 from build_catalog import ASSETS, NEXT_LEVELS, OUT, report
 from build_skills import API, OLDEST, load
@@ -38,19 +39,22 @@ BUILDS = 60
 ENOUGH = 10
 # an item against a hero: how sure it is, how much more often than usual, imaginary matches that calm the rare ones
 SURE, MORE, CALM = 3.5, 1.25, 20
+# of fewer purchases the usual minute is not known
+TIMES = 5
 LETTERS = [chr(code) for code in range(48, 1000) if chr(code).isalnum() and chr(code).isprintable()]
 
 
 def read_build(text, prices, pieces):
+    """Items in the order they were bought, with the minutes."""
     pairs = (pair.rsplit(":", 1) for pair in (text or "").split())
     # the next levels of Dagon are the same thing
     bought = [("dagon" if item in DAGONS else item, int(minute)) for item, minute in pairs]
-    build = []
+    build = {}
     for place, (item, minute) in enumerate(bought):
         is_goal = prices.get(item, 0) >= PRICE and (pieces[item] or item in WHOLE)
         is_part = any(item in pieces.get(other, ()) and later - minute < STEP for other, later in bought[place + 1:])
         if is_goal and not is_part and item not in build:
-            build.append(item)
+            build[item] = minute
     return build
 
 
@@ -60,7 +64,7 @@ def count_against(players):
     for player in players:
         matches[player["m"]].append(player)
         games[player["h"]] += 1
-        habits[player["h"]].update(player["build"])
+        habits[player["h"]].update(player["build"].keys())
     seen, usual, spread = Counter(), Counter(), Counter()
     for match in matches.values():
         for player in match:
@@ -127,6 +131,10 @@ def main():
     used = sorted({item for pair in rows.values() for builds in pair for build in builds for item in build})
     letter = dict(zip(used, LETTERS, strict=False))
     against = count_against(ages[0] + ages[1])
+    minutes = defaultdict(lambda: defaultdict(list))
+    for player in ages[0] + ages[1]:
+        for item, minute in player["build"].items():
+            minutes[player["h"]][item].append(minute)
 
     def line(valve, pair):
         return f"{json.dumps(valve)}:" + json.dumps([["".join(map(letter.get, build)) for build in builds] for builds in pair], ensure_ascii=False, separators=(",", ":"))
@@ -134,6 +142,13 @@ def main():
     parts = [
         '"items":' + json.dumps({letter[item]: item for item in used}, ensure_ascii=False, separators=(",", ":")),
         '"heroes":{\n' + ",\n".join(line(*row) for row in rows.items()) + "\n}",
+        '"minutes":{\n' + ",\n".join(
+            f"{json.dumps(valve)}:" + json.dumps(
+                {letter[item]: median_low(times) for item, times in sorted(minutes[number].items()) if item in letter and len(times) >= TIMES},
+                ensure_ascii=False, separators=(",", ":"),
+            )
+            for number, valve in sorted(heroes.items(), key=lambda pair: pair[1])
+        ) + "\n}",
         '"against":{\n' + ",\n".join(
             f"{json.dumps(item)}:" + json.dumps({heroes[enemy]: times for enemy, times in enemies.items() if enemy in heroes}, separators=(",", ":"))
             for item, enemies in sorted(against.items()) if item in letter

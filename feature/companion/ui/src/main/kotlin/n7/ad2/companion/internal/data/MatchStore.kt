@@ -6,6 +6,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import n7.ad2.companion.engine.MatchStory
 import n7.ad2.companion.internal.PlayedMatch
 
 /** The played matches, newest first, in one small file on this phone. */
@@ -22,10 +23,20 @@ internal class MatchStore(private val file: File) {
         emptyList()
     }
 
-    /** Adds the match or replaces what was known about it; writes next to the file first, so a killed process leaves the old list. */
+    /** Adds the match or replaces what was known about it. The story stays only when the match was over already: otherwise it has gone on. */
     @Synchronized
     fun save(match: PlayedMatch): List<PlayedMatch> {
-        val matches = (read().filter { it.summary.matchId != match.summary.matchId } + match).sortedByDescending { it.playedAt }
+        val (same, others) = read().partition { it.summary.matchId == match.summary.matchId }
+        val story = match.story ?: same.firstOrNull { it.summary.isFinished }?.story
+        return write((others + match.copy(story = story)).sortedByDescending { it.playedAt })
+    }
+
+    /** The match may have gone on while its recording was read: only the story is new. */
+    @Synchronized
+    fun addStory(matchId: String, story: MatchStory): List<PlayedMatch> = write(read().map { if (it.summary.matchId == matchId) it.copy(story = story) else it })
+
+    /** Writes next to the file first, so a killed process leaves the old list. */
+    private fun write(matches: List<PlayedMatch>): List<PlayedMatch> {
         val draft = File(file.parentFile, "${file.name}.new")
         try {
             file.parentFile?.mkdirs()

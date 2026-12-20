@@ -9,6 +9,7 @@ import dagger.assisted.AssistedInject
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -23,6 +24,7 @@ import n7.ad2.companion.engine.Link
 import n7.ad2.companion.engine.MatchSummary
 import n7.ad2.companion.engine.MatchTracker
 import n7.ad2.companion.engine.PacketTrimmer
+import n7.ad2.companion.engine.StoryTeller
 import n7.ad2.companion.internal.CompanionState.Setup.Step
 import n7.ad2.companion.internal.data.CompanionStore
 import n7.ad2.companion.internal.data.MatchRecorder
@@ -40,7 +42,7 @@ internal class CompanionViewModel @AssistedInject constructor(
     private val recorder: MatchRecorder,
     private val clock: Clock,
     private val dispatchers: DispatchersProvider,
-    catalog: Catalog,
+    private val catalog: Catalog,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -92,6 +94,8 @@ internal class CompanionViewModel @AssistedInject constructor(
         // read beforehand: the first packet and the first picture do not wait for the file then
         viewModelScope.launch(dispatchers.IO) { catalog.goals }
         viewModelScope.launch { link.events.collect(::onEvent) }
+        // the app was closed before the end of a match, or the match is older than the stories
+        tellStories(matches.value.filter { it.story == null }.map { it.summary.matchId })
     }
 
     /** What goes on by itself while the screen is visible: the timers between packets and the address of the phone. */
@@ -119,6 +123,7 @@ internal class CompanionViewModel @AssistedInject constructor(
     fun connect() {
         store.owner = null
         tracker.forgetOwner()
+        onJustPlayedShown()
         setStep(Step.PAGE)
         listen()
     }
@@ -128,6 +133,10 @@ internal class CompanionViewModel @AssistedInject constructor(
         if (connection.value.setupStep == null) return false
         setStep(null)
         return true
+    }
+
+    fun onJustPlayedShown() {
+        connection.update { it.copy(justPlayed = null) }
     }
 
     fun onUltimateSeen(valve: String) {
@@ -188,6 +197,7 @@ internal class CompanionViewModel @AssistedInject constructor(
         val now = clock.now()
         val state = tracker.onPacket(packet, now)
         lastPacketAt = now
+        if (state.match != null) onJustPlayedShown()
         live.value = state
         onHeard(now)
         val matchId = packet.map?.matchId
@@ -201,6 +211,7 @@ internal class CompanionViewModel @AssistedInject constructor(
         val summary = state.summary ?: return
         val isNews = summary.isFinished && !(saved?.matchId == summary.matchId && saved?.isFinished == true)
         if (isNews || now - savedAt >= SAVE_EVERY) save(summary, now)
+        if (isNews) connection.update { it.copy(justPlayed = summary.matchId) }
     }
 
     private fun onHeard(now: Long) {
@@ -229,6 +240,30 @@ internal class CompanionViewModel @AssistedInject constructor(
         saved = summary
         savedAt = at
         matches.value = matchStore.save(PlayedMatch(summary, at))
+        if (summary.isFinished) tellStories(listOf(summary.matchId))
+    }
+
+    private fun tellStories(matchIds: List<String>) {
+        connection.update { it.copy(untold = it.untold + matchIds) }
+        viewModelScope.launch {
+            matchIds.forEach { matchId ->
+                tellStory(matchId)
+                connection.update { it.copy(untold = it.untold - matchId) }
+            }
+        }
+    }
+
+    /** Goes through the recording of the match, it takes a few seconds. */
+    private suspend fun tellStory(matchId: String) {
+        val story = withContext(dispatchers.IO) {
+            val teller = StoryTeller(catalog)
+            recorder.read(matchId) { at, packet ->
+                ensureActive()
+                GsiParser.parse(packet)?.let { teller.add(it, at) }
+            }
+            teller.tell()
+        } ?: return
+        matches.value = withContext(dispatchers.IO) { matchStore.addStory(matchId, story) }
     }
 
     private fun applyReminders(reminders: Reminders) = tracker.setSignals(isRuneOn = reminders.isRuneOn, isTeleportOn = reminders.isTeleportOn)

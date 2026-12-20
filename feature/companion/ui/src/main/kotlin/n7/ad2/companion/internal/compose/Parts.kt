@@ -144,11 +144,11 @@ internal fun PageHeader(title: String, onBack: () -> Unit, end: @Composable () -
  * The content goes to the very bottom of the screen and keeps its last lines above [bottom] itself.
  */
 @Composable
-internal fun Page(header: @Composable () -> Unit, light: Color = warmLight, content: @Composable ColumnScope.(bottom: Dp) -> Unit) {
+internal fun Page(header: @Composable () -> Unit, light: Color = warmLight, width: Dp = pageWidth, content: @Composable ColumnScope.(bottom: Dp) -> Unit) {
     val insets = screenInsets
     val bottom = insets.asPaddingValues().calculateBottomPadding()
     Box(Modifier.fillMaxSize().quiet(light).windowInsetsPadding(insets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)), Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = pageWidth).fillMaxHeight()) {
+        Column(Modifier.widthIn(max = width).fillMaxHeight()) {
             Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { header() }
             content(bottom)
         }

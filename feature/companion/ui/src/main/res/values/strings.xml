@@ -53,6 +53,40 @@
     <string name="companion_today">today</string>
     <string name="companion_yesterday">yesterday</string>
 
+    <string name="companion_match_title">Match review</string>
+    <string name="companion_match_open">Open the review</string>
+    <string name="companion_match_length">Time</string>
+    <string name="companion_match_gold">Gold per minute</string>
+    <string name="companion_match_last_hits">Last hits</string>
+    <string name="companion_next_match">For the next match</string>
+    <string name="companion_advice_bar">Use Black King Bar as the fight begins</string>
+    <string name="companion_advice_missing">Three enemies missing? Back off</string>
+    <string name="companion_advice_alone">Don\'t cross the river without your team</string>
+    <string name="companion_advice_health">Low health? Heal at once</string>
+    <string name="companion_advice_gold">Spend your gold before a fight</string>
+    <string name="companion_advice_sooner">Get %1$s sooner</string>
+    <string name="companion_advice_sooner_text">You had it at minute %1$d, pros usually at minute %2$d.</string>
+    <plurals name="companion_advice_times">
+        <item quantity="one">It happened in %1$d death out of %2$d.</item>
+        <item quantity="other">It happened in %1$d deaths out of %2$d.</item>
+    </plurals>
+    <string name="companion_deaths">Deaths</string>
+    <string name="companion_deaths_none">Not a single death. Keep it up!</string>
+    <string name="companion_deaths_seen">The phone did not see them all: %1$d of %2$d.</string>
+    <string name="companion_death_map">Map of your deaths</string>
+    <string name="companion_death_away">%1$d\u00a0s out of the game</string>
+    <string name="companion_death_bar">Black King Bar was ready but not used</string>
+    <string name="companion_death_missing">Over the river with three enemies missing</string>
+    <string name="companion_death_alone">Over the river without the team</string>
+    <string name="companion_death_health">Long with almost no health</string>
+    <string name="companion_death_gold">%1$s gold was not spent</string>
+    <string name="companion_purchases">Purchases</string>
+    <string name="companion_purchase_usual">pros %1$d\u00a0min</string>
+    <string name="companion_final_items">Items at the end</string>
+    <string name="companion_no_story">There is no recording of this match, only the result.</string>
+    <string name="companion_story_soon">Reading the recording of the match…</string>
+    <string name="companion_part_story">The phone did not see the whole match, so no advice.</string>
+
     <string name="companion_pick_hero">Pick a hero</string>
     <string name="companion_pick_hero_text">You will see what to\u00a0buy before the start.</string>
     <string name="companion_against">Against you</string>

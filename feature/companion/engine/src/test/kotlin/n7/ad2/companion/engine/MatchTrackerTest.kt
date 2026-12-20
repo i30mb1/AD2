@@ -369,6 +369,7 @@ class MatchTrackerTest {
         play(packet(clock = 340, at = atRune))
 
         assertThat(send(packet(clock = 346, at = atRune, minimap = listOf(ally(PLACES.runeTop)))).signal).isNull()
+        assertThat(send(packet(clock = 346, at = atRune, minimap = listOf(ally(PLACES.runeTop).copy(image = "minimap_heroinvis")))).signal).isNull()
         val own = GsiMark("minimap_herocircle", 2, LEGION, PLACES.runeTop.x, PLACES.runeTop.y)
         val unplaced = ally(Point(0f, 0f))
         val enemy = ally(PLACES.runeTop).copy(team = 3)

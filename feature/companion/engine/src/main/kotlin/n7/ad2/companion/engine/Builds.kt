@@ -7,8 +7,9 @@ import kotlin.math.pow
  *
  * @property now builds of the last weeks
  * @property before older ones, for the heroes that are rarely picked
+ * @property minutes when an item is usually there, only for the items that were bought often enough
  */
-data class Builds(val now: List<List<String>>, val before: List<List<String>> = emptyList()) {
+data class Builds(val now: List<List<String>>, val before: List<List<String>> = emptyList(), val minutes: Map<String, Int> = emptyMap()) {
 
     /** All the builds together. */
     val items: Set<String> by lazy { (now + before).flatten().toSet() }

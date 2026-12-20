@@ -1,0 +1,219 @@
+package n7.ad2.companion.internal.compose
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import n7.ad2.companion.engine.Advice
+import n7.ad2.companion.engine.Catalog
+import n7.ad2.companion.engine.DeathCause
+import n7.ad2.companion.engine.Hero
+import n7.ad2.companion.engine.MatchStory
+import n7.ad2.companion.engine.MatchSummary
+import n7.ad2.companion.engine.StoryDeath
+import n7.ad2.companion.engine.StoryPurchase
+import n7.ad2.companion.engine.advice
+import n7.ad2.companion.engine.isWholeIn
+import n7.ad2.companion.internal.PlayedMatch
+import n7.ad2.feature.companion.ui.R
+
+/**
+ * One played match: the result, the one thing to do better, where the hero died and what was bought.
+ *
+ * @param isBeingRead the recording will tell more in a moment
+ */
+@Composable
+internal fun MatchPage(match: PlayedMatch, isBeingRead: Boolean, catalog: Catalog, onBack: () -> Unit) {
+    val summary = match.summary
+    val hero = catalog.hero(summary.heroValve)
+    val story = match.story
+    val isWide = windowSize.width >= WIDE
+    Page(header = { PageHeader(stringResource(R.string.companion_match_title), onBack) }, width = if (isWide) pageWidth * 2 else pageWidth) { bottom ->
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
+            if (isWide) {
+                Row(horizontalArrangement = Arrangement.spacedBy(48.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Result(match, hero)
+                        Deaths(summary, story)
+                    }
+                    Column(Modifier.weight(1f)) {
+                        NextMatch(summary, story, isBeingRead, hero, catalog)
+                        Purchases(summary, story, hero, catalog)
+                    }
+                }
+            } else {
+                Result(match, hero)
+                NextMatch(summary, story, isBeingRead, hero, catalog)
+                Deaths(summary, story)
+                Purchases(summary, story, hero, catalog)
+            }
+            Spacer(Modifier.height(bottom + 12.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Result(match: PlayedMatch, hero: Hero?) {
+    val summary = match.summary
+    HeroAndScore(match, hero, nameSize = 20, scoreSize = 34, Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 16.dp))
+    FlowRow(Modifier.fillMaxWidth().padding(bottom = 18.dp), Arrangement.spacedBy(24.dp), Arrangement.spacedBy(8.dp)) {
+        Fact(clockText(summary.durationSeconds), stringResource(R.string.companion_match_length))
+        Fact(AnnotatedString(goldText(summary.goldPerMinute)), stringResource(R.string.companion_match_gold))
+        Fact(AnnotatedString(goldText(summary.lastHits)), stringResource(R.string.companion_match_last_hits))
+    }
+}
+
+@Composable
+private fun Fact(value: AnnotatedString, name: String) {
+    Column(Modifier.semantics(mergeDescendants = true) {}) {
+        Number(value, 26)
+        Body(name, 14, color = Palette.dim)
+    }
+}
+
+/** The one advice, or why there is none. Nothing at all when no mistake was repeated. */
+@Composable
+private fun NextMatch(summary: MatchSummary, story: MatchStory?, isBeingRead: Boolean, hero: Hero?, catalog: Catalog) {
+    if (story == null || !story.isWholeIn(summary)) {
+        val text = if (story != null) R.string.companion_part_story else if (isBeingRead) R.string.companion_story_soon else R.string.companion_no_story
+        Body(stringResource(text), 16, Modifier.padding(bottom = 8.dp), Palette.dim)
+        return
+    }
+    val advice = remember(summary, story, hero) { story.advice(summary, hero, catalog) } ?: return
+    Column(Modifier.padding(vertical = 4.dp).wider().plate().padding(horizontal = 20.dp, vertical = 18.dp), Arrangement.spacedBy(6.dp)) {
+        Body(stringResource(R.string.companion_next_match), 14, color = Palette.gold, weight = FontWeight.SemiBold)
+        when (advice) {
+            is Advice.Deaths -> {
+                Heading(stringResource(advice.cause.advice), 28)
+                Body(pluralStringResource(R.plurals.companion_advice_times, advice.times, advice.times, advice.of), 17, color = Palette.dim)
+            }
+
+            is Advice.Sooner -> {
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ItemPicture(advice.item, 64.dp)
+                    Heading(stringResource(R.string.companion_advice_sooner, advice.item.name), 26, Modifier.weight(1f))
+                }
+                Body(stringResource(R.string.companion_advice_sooner_text, advice.minute, advice.usual), 17, color = Palette.dim)
+            }
+        }
+    }
+}
+
+// ---- deaths
+
+@Composable
+private fun Deaths(summary: MatchSummary, story: MatchStory?) {
+    // the match may have gone on without the phone
+    if (story == null || summary.deaths == 0 && !summary.isFinished) return
+    Title(R.string.companion_deaths)
+    if (summary.deaths == 0) {
+        Body(stringResource(R.string.companion_deaths_none), 18, color = Palette.green, weight = FontWeight.Medium)
+        return
+    }
+    if (story.deaths.size < summary.deaths) {
+        Body(stringResource(R.string.companion_deaths_seen, story.deaths.size, summary.deaths), 16, Modifier.padding(bottom = 10.dp), Palette.dim)
+    }
+    if (story.deaths.any { it.place != null }) DeathMap(story.deaths, story.isRadiant, Modifier.fillMaxWidth().widthIn(max = MAP_WIDTH).padding(bottom = 10.dp))
+    story.deaths.forEachIndexed { index, death ->
+        if (index > 0) HairLine()
+        DeathRow(index + 1, death)
+    }
+}
+
+@Composable
+private fun DeathRow(number: Int, death: StoryDeath) {
+    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(vertical = 10.dp), Arrangement.spacedBy(12.dp)) {
+        DeathNumber(number, Modifier.padding(top = 1.dp))
+        Number(clockText(death.at), 24, Modifier.widthIn(min = 62.dp))
+        Column(Modifier.weight(1f)) {
+            val cause = death.causes.firstOrNull()
+            if (cause != null) Body(cause.text(death), 17, weight = FontWeight.Medium)
+            Body(stringResource(R.string.companion_death_away, death.seconds), 16, color = Palette.dim)
+        }
+    }
+}
+
+private val DeathCause.advice: Int
+    get() = when (this) {
+        DeathCause.BAR_UNUSED -> R.string.companion_advice_bar
+        DeathCause.ENEMIES_MISSING -> R.string.companion_advice_missing
+        DeathCause.ALONE -> R.string.companion_advice_alone
+        DeathCause.LOW_HEALTH -> R.string.companion_advice_health
+        DeathCause.GOLD_UNSPENT -> R.string.companion_advice_gold
+    }
+
+@Composable
+private fun DeathCause.text(death: StoryDeath): String = when (this) {
+    DeathCause.BAR_UNUSED -> stringResource(R.string.companion_death_bar)
+    DeathCause.ENEMIES_MISSING -> stringResource(R.string.companion_death_missing)
+    DeathCause.ALONE -> stringResource(R.string.companion_death_alone)
+    DeathCause.LOW_HEALTH -> stringResource(R.string.companion_death_health)
+    DeathCause.GOLD_UNSPENT -> stringResource(R.string.companion_death_gold, goldText(death.gold))
+}
+
+// ---- purchases
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Purchases(summary: MatchSummary, story: MatchStory?, hero: Hero?, catalog: Catalog) {
+    if (!story?.purchases.isNullOrEmpty()) {
+        Title(R.string.companion_purchases)
+        story.purchases.forEachIndexed { index, purchase ->
+            if (index > 0) HairLine()
+            PurchaseRow(purchase, usual = hero?.builds?.minutes?.get(purchase.valve).takeIf { !story.isTurbo }, catalog)
+        }
+        return
+    }
+    val items = summary.items.mapNotNull(catalog::item)
+    if (items.isEmpty()) return
+    Title(R.string.companion_final_items)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        items.forEach { ItemPicture(it, 72.dp, description = it.name) }
+    }
+}
+
+/** @param usual the minute professionals have it, green when the player was not later */
+@Composable
+private fun PurchaseRow(purchase: StoryPurchase, usual: Int?, catalog: Catalog) {
+    val item = catalog.item(purchase.valve) ?: return
+    val at = purchase.at
+    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.heightIn(min = 62.dp).padding(vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        ItemPicture(item, 56.dp)
+        Body(item.name, 18, Modifier.weight(1f), weight = FontWeight.Medium, maxLines = 2)
+        if (at != null) {
+            Column(horizontalAlignment = Alignment.End) {
+                Number(clockText(at), 24)
+                if (usual != null) Body(stringResource(R.string.companion_purchase_usual, usual), 14, color = if (at / 60 <= usual) Palette.green else Palette.dim, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Title(text: Int) = Box(Modifier.padding(top = 22.dp, bottom = 10.dp)) { Heading(stringResource(text), 24) }
+
+/** Two columns fit from here. */
+private val WIDE: Dp = 760.dp
+private val MAP_WIDTH = 420.dp

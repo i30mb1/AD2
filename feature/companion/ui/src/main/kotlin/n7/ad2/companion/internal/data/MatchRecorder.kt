@@ -1,9 +1,12 @@
 package n7.ad2.companion.internal.data
 
+import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.InputStream
+import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 
 /**
@@ -39,6 +42,37 @@ internal class MatchRecorder(private val directory: File) : Closeable {
         } catch (_: IOException) {
             // no space left: the hints matter more than the recording
             output = null
+        }
+    }
+
+    /** Gives every packet of the match to [onPacket], all its recordings one after another. The one that is being written is read as far as it is on the disk. */
+    fun read(matchId: String, onPacket: (at: Long, packet: String) -> Unit) {
+        directory.listFiles().orEmpty().filter { it.name.startsWith("$matchId-") }.sortedBy { it.name }.forEach { file ->
+            try {
+                GZIPInputStream(file.inputStream()).use { input ->
+                    input.forEachLine { line -> line.substringBefore('\t').toLongOrNull()?.let { at -> onPacket(at, line.substringAfter('\t')) } }
+                }
+            } catch (_: IOException) {
+                // the app was killed: the file has no end, what was there is read already
+            }
+        }
+    }
+
+    /** A reader of texts would lose the last lines of a file without an end. */
+    private fun InputStream.forEachLine(onLine: (String) -> Unit) {
+        val buffer = ByteArray(BUFFER)
+        val line = ByteArrayOutputStream()
+        while (true) {
+            val count = read(buffer)
+            if (count < 0) return
+            for (index in 0..<count) {
+                if (buffer[index] == '\n'.code.toByte()) {
+                    onLine(line.toString(Charsets.UTF_8.name()))
+                    line.reset()
+                } else {
+                    line.write(buffer[index].toInt())
+                }
+            }
         }
     }
 

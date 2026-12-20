@@ -52,6 +52,42 @@
     <string name="companion_today">сегодня</string>
     <string name="companion_yesterday">вчера</string>
 
+    <string name="companion_match_title">Разбор матча</string>
+    <string name="companion_match_open">Открыть разбор</string>
+    <string name="companion_match_length">Время</string>
+    <string name="companion_match_gold">Золото в\u00a0минуту</string>
+    <string name="companion_match_last_hits">Добито крипов</string>
+    <string name="companion_next_match">На следующую игру</string>
+    <string name="companion_advice_bar">Нажимай Black King Bar в\u00a0начале драки</string>
+    <string name="companion_advice_missing">Не\u00a0видно троих? Отходи</string>
+    <string name="companion_advice_alone">Не\u00a0ходи за\u00a0реку без команды</string>
+    <string name="companion_advice_health">Мало здоровья? Сразу лечись</string>
+    <string name="companion_advice_gold">Трать золото до\u00a0драки</string>
+    <string name="companion_advice_sooner">Собери %1$s раньше</string>
+    <string name="companion_advice_sooner_text">У\u00a0тебя на\u00a0%1$d-й минуте, у\u00a0профи обычно на\u00a0%2$d-й.</string>
+    <plurals name="companion_advice_times">
+        <item quantity="one">Так было в\u00a0%1$d смерти из\u00a0%2$d.</item>
+        <item quantity="few">Так было в\u00a0%1$d смертях из\u00a0%2$d.</item>
+        <item quantity="many">Так было в\u00a0%1$d смертях из\u00a0%2$d.</item>
+        <item quantity="other">Так было в\u00a0%1$d смертях из\u00a0%2$d.</item>
+    </plurals>
+    <string name="companion_deaths">Смерти</string>
+    <string name="companion_deaths_none">Ни\u00a0одной смерти. Так держать!</string>
+    <string name="companion_deaths_seen">Телефон видел не\u00a0все: %1$d из\u00a0%2$d.</string>
+    <string name="companion_death_map">Карта: где были смерти</string>
+    <string name="companion_death_away">%1$d\u00a0с вне игры</string>
+    <string name="companion_death_bar">Black King Bar была готова, но\u00a0не\u00a0нажата</string>
+    <string name="companion_death_missing">За\u00a0рекой, а\u00a0троих врагов не\u00a0было видно</string>
+    <string name="companion_death_alone">Без команды за\u00a0рекой</string>
+    <string name="companion_death_health">Долго почти без здоровья</string>
+    <string name="companion_death_gold">На\u00a0руках было %1$s золота</string>
+    <string name="companion_purchases">Покупки</string>
+    <string name="companion_purchase_usual">у\u00a0профи %1$d\u00a0мин</string>
+    <string name="companion_final_items">Предметы в\u00a0конце</string>
+    <string name="companion_no_story">Записи этого матча нет, поэтому только итог.</string>
+    <string name="companion_story_soon">Читаю запись матча…</string>
+    <string name="companion_part_story">Телефон видел не\u00a0весь матч, поэтому без совета.</string>
+
     <string name="companion_pick_hero">Выбери героя</string>
     <string name="companion_pick_hero_text">Подскажу, что\u00a0купить на\u00a0старт.</string>
     <string name="companion_against">Против тебя</string>

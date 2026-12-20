@@ -62,10 +62,15 @@ private class HeroRow(val valve: String, val key: String, val name: String, val 
 
 /** @property items what the letters of the builds mean; a hero has its fresh builds and the older ones */
 @Serializable
-private class BuildsFile(val items: Map<Char, String>, val heroes: Map<String, List<List<String>>>, val against: Map<String, Map<String, Float>>) {
+private class BuildsFile(
+    val items: Map<Char, String>,
+    val heroes: Map<String, List<List<String>>>,
+    val minutes: Map<String, Map<Char, Int>>,
+    val against: Map<String, Map<String, Float>>,
+) {
     fun of(valve: String): Builds {
         val (now, before) = heroes.getValue(valve).map { builds -> builds.map { build -> build.map(items::getValue) } }
-        return Builds(now, before)
+        return Builds(now, before, minutes.getValue(valve).mapKeys { (letter, _) -> items.getValue(letter) })
     }
 }
 

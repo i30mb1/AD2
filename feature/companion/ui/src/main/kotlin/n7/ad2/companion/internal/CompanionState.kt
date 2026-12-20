@@ -2,6 +2,7 @@ package n7.ad2.companion.internal
 
 import kotlinx.serialization.Serializable
 import n7.ad2.companion.engine.LiveState
+import n7.ad2.companion.engine.MatchStory
 import n7.ad2.companion.engine.MatchSummary
 
 /** Which screen of "My match" is open. Pages the player opens over it (settings, what to build) live in the screen itself. */
@@ -39,8 +40,17 @@ internal sealed interface CompanionState {
      *
      * @property isAddressOld Dota sends to an address the phone does not have any more
      * @property isDotaAround the same as in [Ready]
+     * @property justPlayed number of the match that has ended while the phone was watching: its page opens by itself, once
+     * @property untold numbers of the matches whose recordings are still being read
      */
-    data class Home(val matches: List<PlayedMatch>, val isAddressOld: Boolean, val isDotaAround: Boolean, val reminders: Reminders) : CompanionState
+    data class Home(
+        val matches: List<PlayedMatch>,
+        val isAddressOld: Boolean,
+        val isDotaAround: Boolean,
+        val reminders: Reminders,
+        val justPlayed: String? = null,
+        val untold: Set<String> = emptySet(),
+    ) : CompanionState
 
     data class Live(val live: LiveState, val reminders: Reminders) : CompanionState
 
@@ -48,9 +58,12 @@ internal sealed interface CompanionState {
     data object Lost : CompanionState
 }
 
-/** @property playedAt when the match was last seen, milliseconds */
+/**
+ * @property playedAt when the match was last seen, milliseconds
+ * @property story what its recording says, null when there is none or nobody has read it yet
+ */
 @Serializable
-internal data class PlayedMatch(val summary: MatchSummary, val playedAt: Long)
+internal data class PlayedMatch(val summary: MatchSummary, val playedAt: Long, val story: MatchStory? = null)
 
 /**
  * What the player wants to be told.

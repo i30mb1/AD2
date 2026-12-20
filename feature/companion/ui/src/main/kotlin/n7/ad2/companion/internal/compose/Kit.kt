@@ -189,6 +189,20 @@ internal fun fittingSize(text: String, sizes: List<Int>, width: Dp): Int {
     }
 }
 
+@Composable
+internal fun numberWidth(text: String, size: Int): Dp = width(text, numberStyle(size))
+
+/** Of the widest text of the page, a name. */
+@Composable
+internal fun bodyWidth(text: String, size: Int): Dp = width(text, TextStyle(fontSize = size.sp, fontWeight = FontWeight.SemiBold))
+
+@Composable
+private fun width(text: String, style: TextStyle): Dp {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(text, style, density) { with(density) { measurer.measure(text, style, softWrap = false).size.width.toDp() } }
+}
+
 /** [description] only where no text is next to the icon. */
 @Composable
 internal fun Glyph(@DrawableRes icon: Int, size: Dp, modifier: Modifier = Modifier, color: Color = Palette.ink, description: String? = null) {
