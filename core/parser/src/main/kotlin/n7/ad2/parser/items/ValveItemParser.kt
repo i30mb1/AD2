@@ -357,20 +357,32 @@ private fun JSONArray.dedupe(): JSONArray {
 internal fun freshInformation(lines: List<String>, bonuses: List<String>): List<String> {
     val head = lines.indexOfFirst(attributesHead::containsMatchIn)
     if (head == -1) return lines.dropLastWhile { it.endsWith(":") }
-    val count = lines.drop(head + 1).takeWhile { it.first().isDigit() }
+    val written = lines.drop(head + 1).takeWhile { it.first().isDigit() }
+    val count = written.map(::withHealthOfToday)
     val isFresh = attributeGains.all { (attribute, gain) ->
-        val written = count.firstNotNullOfOrNull { gain.first.find(it)?.groupValues?.get(1)?.toInt() }
+        val given = count.firstNotNullOfOrNull { gain.first.find(it)?.groupValues?.get(1)?.toInt() }
         val current = bonuses.filter { attribute.containsMatchIn(it) }.map { it.drop(1).substringBefore(' ').toDoubleOrNull() }
-        written == null || null in current || kotlin.math.abs(current.sumOf { it ?: 0.0 } * gain.second - written) <= 1
+        given == null || null in current || kotlin.math.abs(current.sumOf { it ?: 0.0 } * gain.second - given) <= 1
     }
-    return (if (isFresh) lines else lines.take(head) + lines.drop(head + 1 + count.size)).dropLastWhile { it.endsWith(":") }
+    val rest = lines.drop(head + 1 + count.size)
+    return (if (isFresh) lines.take(head + 1) + count + rest else lines.take(head) + rest).dropLastWhile { it.endsWith(":") }
 }
 
 private val attributesHead = Regex("following (additional )?bonuses:|следующие (дополнительные )?бонусы:")
 
+private val health = Regex("\\d+(?= (?:health|здоровья))")
+private const val HEALTH_OF_STRENGTH = 20
+private const val HEALTH_OF_STRENGTH_BEFORE = 22
+
+/** The wiki still counts by the old health of a point of strength: "880 health" are 800 in the game. */
+private fun withHealthOfToday(line: String): String = health.replace(line) { number ->
+    val before = number.value.toInt()
+    if (before % HEALTH_OF_STRENGTH_BEFORE == 0) "${before / HEALTH_OF_STRENGTH_BEFORE * HEALTH_OF_STRENGTH}" else number.value
+}
+
 /** Attribute in the bonuses → what the wiki counts from it and how much one point gives. */
 private val attributeGains = listOf(
-    Regex("Strength|All Attributes|к силе|ко всем атрибутам") to (Regex("(\\d+) (?:health|здоровья)") to 22),
+    Regex("Strength|All Attributes|к силе|ко всем атрибутам") to (Regex("(\\d+) (?:health|здоровья)") to HEALTH_OF_STRENGTH),
     Regex("Agility|All Attributes|к ловкости|ко всем атрибутам") to (Regex("(\\d+) (?:attack speed|скорости атаки)") to 1),
     Regex("Intelligence|All Attributes|к интеллекту|ко всем атрибутам") to (Regex("(\\d+) (?:mana|маны)") to 12),
 )

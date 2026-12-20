@@ -10,14 +10,14 @@ class WikiInformationTest {
 
     @Test
     fun `a count of the current attributes stays`() {
-        val lines = listOf(head, "264 здоровья и 1,2 восстановления здоровья.", "12 основного урона от атаки героям силы.", "Уклонение псевдослучайное.")
+        val lines = listOf(head, "240 здоровья и 1,2 восстановления здоровья.", "12 основного урона от атаки героям силы.", "Уклонение псевдослучайное.")
 
         assertEquals(lines, freshInformation(lines, listOf("+12 к силе", "+4.5 к броне")))
     }
 
     @Test
     fun `a count of the old attributes goes, the rest stays`() {
-        val lines = listOf("Передаваемый предмет.", head, "440 здоровья и 2 восстановления здоровья.", "20 основного урона от атаки героям силы.", "Уклонение псевдослучайное.")
+        val lines = listOf("Передаваемый предмет.", head, "500 здоровья и 2 восстановления здоровья.", "20 основного урона от атаки героям силы.", "Уклонение псевдослучайное.")
 
         assertEquals(listOf("Передаваемый предмет.", "Уклонение псевдослучайное."), freshInformation(lines, listOf("+12 к силе")))
     }
@@ -32,7 +32,7 @@ class WikiInformationTest {
     @Test
     fun `all attributes, agility and intelligence are counted too`() {
         val lines = listOf(
-            "The item's attributes grants the following additional bonuses:", "220 health and 0.9 health regeneration.",
+            "The item's attributes grants the following additional bonuses:", "200 health and 0.9 health regeneration.",
             "240 mana, 1 mana regeneration and 2% flat base magic resistance.", "15 attack speed and 2.5 main armor.",
         )
 
@@ -43,7 +43,7 @@ class WikiInformationTest {
 
     @Test
     fun `levels are not checked`() {
-        val lines = listOf("The item grants the following bonuses:", "132 health and 0.6 health regeneration.")
+        val lines = listOf("The item grants the following bonuses:", "120 health and 0.6 health regeneration.")
 
         assertEquals(lines, freshInformation(lines, listOf("+6/7/8 All Attributes")))
     }
@@ -51,5 +51,24 @@ class WikiInformationTest {
     @Test
     fun `a heading that lost its list goes`() {
         assertEquals(listOf("Уклонение псевдослучайное."), freshInformation(listOf("Уклонение псевдослучайное.", "Для предметов, основанных на Sange:"), emptyList()))
+    }
+
+    // the wiki still counts 22 of health from a point of strength, the game gives 20
+    @Test
+    fun `health of the old formula is counted again`() {
+        val bonuses = listOf("+40 Strength")
+        assertEquals(
+            listOf("Provides the following bonuses:", "800 health and 4 health regeneration"),
+            freshInformation(listOf("Provides the following bonuses:", "880 health and 4 health regeneration"), bonuses),
+        )
+        assertEquals(
+            listOf("Даёт следующие бонусы:", "800 здоровья"),
+            freshInformation(listOf("Даёт следующие бонусы:", "880 здоровья"), listOf("+40 к силе")),
+        )
+    }
+
+    @Test
+    fun `health of neither formula is dropped`() {
+        assertEquals(emptyList<String>(), freshInformation(listOf("Provides the following bonuses:", "500 health"), listOf("+40 Strength")))
     }
 }
