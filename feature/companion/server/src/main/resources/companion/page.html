@@ -110,6 +110,7 @@ li + li { border-top: 1px solid var(--hair); }
 <div class="plate" role="status">
 <div data-state="wait"><span class="dot"></span>{{wait}}</div>
 <div data-state="help" hidden><span class="dot" style="background:var(--gold)"></span><div class="text">{{help_title}}<p>{{help_text}}</p></div><button class="copy" type="button" data-copy="option" aria-label="{{copy}}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg><span role="status" hidden>{{copied}}</span></button></div>
+<div data-state="old" hidden><span class="dot" style="background:var(--gold)"></span><div class="text">{{old_title}}<p>{{old_text}}</p></div></div>
 <div data-state="done" hidden><svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="m5.5 12.5 4.3 4.3 8.7-9.3"/></svg>{{done}}</div>
 <div data-state="lost" hidden><span class="dot" style="background:var(--red)"></span>{{lost}}</div>
 </div>
@@ -125,7 +126,7 @@ async function poll() {
     const answer = await fetch('/status', { signal: abort.signal });
     const status = await answer.json();
     failures = 0;
-    show(status.step === 'done' ? 'done' : status.isHelpNeeded ? 'help' : 'wait');
+    show(status.step === 'done' ? 'done' : status.isFileOld ? 'old' : status.isHelpNeeded ? 'help' : 'wait');
   } catch (e) {
     if (++failures >= 3) show('lost');
   }

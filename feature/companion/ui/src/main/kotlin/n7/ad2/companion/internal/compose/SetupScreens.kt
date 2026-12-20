@@ -184,7 +184,7 @@ internal fun SetupScreen(state: CompanionState.Setup, actions: CompanionActions)
                     Hint(R.drawable.companion_ic_download, stringResource(R.string.companion_file_hint))
                 }
                 CompanionState.Setup.Step.DOTA -> Step(R.string.companion_dota_title, R.string.companion_dota_text) {
-                    Hint(R.drawable.companion_ic_again, stringResource(R.string.companion_dota_hint))
+                    Hint(R.drawable.companion_ic_again, stringResource(if (state.isFileOld) R.string.companion_dota_old_file else R.string.companion_dota_hint))
                 }
             }
         }

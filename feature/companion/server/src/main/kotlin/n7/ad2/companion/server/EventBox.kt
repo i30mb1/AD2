@@ -12,6 +12,7 @@ internal class EventBox {
     private var page: Event? = null
     private var file: Event? = null
     private var packet: Event? = null
+    private var oldFile: Event? = null
 
     val events: Flow<Event> = flow {
         while (true) {
@@ -26,12 +27,13 @@ internal class EventBox {
                 is Event.PageOpened -> page = event
                 is Event.FileTaken -> file = event
                 is Event.Packet -> packet = event
+                is Event.OldFile -> oldFile = event
             }
         }
         signal.trySend(Unit)
     }
 
     private fun take(): Event? = synchronized(this) {
-        page?.also { page = null } ?: file?.also { file = null } ?: packet?.also { packet = null }
+        page?.also { page = null } ?: file?.also { file = null } ?: packet?.also { packet = null } ?: oldFile?.also { oldFile = null }
     }
 }

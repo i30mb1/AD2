@@ -68,7 +68,7 @@ import n7.ad2.feature.companion.ui.R
 internal fun HomeScreen(state: CompanionState.Home, actions: CompanionActions, catalog: Catalog) {
     var isInSettings by rememberSaveable { mutableStateOf(false) }
     val touches = remember { Touches() }
-    val isForgotten = rememberIsIdle(touches, SLEEP_AFTER)
+    val isForgotten = rememberIsIdle(touches, WAIT_FOR_GAME)
     // with an old address nothing will come, so there is nothing to wait for
     KeepScreenOn(!state.isAddressOld && (state.isDotaAround || !isForgotten))
     BackHandler(enabled = isInSettings) { isInSettings = false }
@@ -194,5 +194,7 @@ private fun DarkWaiting(onTouch: () -> Unit) {
     }
 }
 
+/** Dota says nothing until its first game is loaded, so silence is also the search and the draft. The screen is almost black by then. */
+private const val WAIT_FOR_GAME = 45 * 60_000L
 private const val DARK_AFTER = 60_000L
 private const val FADE = 280

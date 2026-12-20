@@ -53,6 +53,9 @@ class GsiServer internal constructor(
         data class FileTaken(val address: String) : Event
 
         data class Packet(val json: String) : Event
+
+        /** Dota writes with the file of another phone or of an earlier install: the new one is not in its folder or the game was not restarted. */
+        data object OldFile : Event
     }
 
     /** From start to stop. Its fields are under [lock]. */
@@ -66,6 +69,12 @@ class GsiServer internal constructor(
     private class Signed(val auth: Auth) {
         @Serializable
         class Auth(val token: String)
+    }
+
+    @Serializable
+    private class FromDota(val provider: Provider) {
+        @Serializable
+        class Provider(val name: String)
     }
 
     private class Reply(val status: String, val headers: String = "", val body: ByteArray = ByteArray(0))
@@ -206,7 +215,13 @@ class GsiServer internal constructor(
 
     private fun packet(body: ByteArray): Reply {
         val text = body.decodeToString()
-        if (!isMine(text)) return Reply("401 Unauthorized")
+        if (!isMine(text)) {
+            if (isFromDota(text)) {
+                progress.onOldFile()
+                box.put(Event.OldFile)
+            }
+            return Reply("401 Unauthorized")
+        }
         progress.onPacket()
         box.put(Event.Packet(text))
         return Reply("200 OK")
@@ -230,6 +245,12 @@ class GsiServer internal constructor(
     private fun isMine(packet: String): Boolean = try {
         val theirs = json.decodeFromString(Signed.serializer(), packet).auth.token
         MessageDigest.isEqual(theirs.toByteArray(), token.toByteArray())
+    } catch (_: SerializationException) {
+        false
+    }
+
+    private fun isFromDota(packet: String): Boolean = try {
+        json.decodeFromString(FromDota.serializer(), packet).provider.name.startsWith("Dota")
     } catch (_: SerializationException) {
         false
     }

@@ -171,10 +171,11 @@ internal class CompanionViewModel @AssistedInject constructor(
             GsiServer.Event.PageOpened -> if (connection.value.setupStep == Step.PAGE) setStep(Step.FILE)
             is GsiServer.Event.FileTaken -> {
                 store.sentAddress = event.address
-                connection.update { it.copy(sentAddress = event.address) }
+                connection.update { it.copy(sentAddress = event.address, isFileOld = false) }
                 if (connection.value.setupStep != null) setStep(Step.DOTA)
             }
             is GsiServer.Event.Packet -> onPacket(event.json)
+            GsiServer.Event.OldFile -> connection.update { it.copy(isFileOld = it.setupStep == Step.DOTA) }
         }
     }
 
@@ -210,13 +211,13 @@ internal class CompanionViewModel @AssistedInject constructor(
             // the phone lies on the table and nobody will press the button
             setStep(null)
         }
-        connection.update { it.copy(isConnectedBefore = true, silence = 0) }
+        connection.update { it.copy(isConnectedBefore = true, silence = 0, isFileOld = false) }
     }
 
     private fun setStep(step: Step?) {
         handle[KEY_STEP] = step?.name
         link.isFileGiven = step != null
-        connection.update { it.copy(setupStep = step, isReadyShown = false) }
+        connection.update { it.copy(setupStep = step, isReadyShown = false, isFileOld = false) }
     }
 
     private fun save(summary: MatchSummary, at: Long) {

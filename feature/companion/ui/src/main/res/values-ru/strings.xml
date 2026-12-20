@@ -31,7 +31,8 @@
     <string name="companion_file_text">Телефон сам перейдёт к\u00a0следующему\u00a0шагу.</string>
     <string name="companion_dota_title">Запусти Dota</string>
     <string name="companion_dota_hint">Уже открыта? Закрой и\u00a0запусти снова</string>
-    <string name="companion_dota_text">Телефон сам увидит игру.</string>
+    <string name="companion_dota_old_file">Dota видит старый файл. Замени его новым и перезапусти игру</string>
+    <string name="companion_dota_text">Телефон увидит Dota, как только начнётся игра. Хочешь проверить сразу? Открой в\u00a0Dota любого героя и\u00a0нажми «Опробовать».</string>
 
     <string name="companion_ready_title">Готово</string>
     <string name="companion_ready_text">Положи телефон рядом и не закрывай приложение. Начнётся матч, и появятся подсказки.</string>

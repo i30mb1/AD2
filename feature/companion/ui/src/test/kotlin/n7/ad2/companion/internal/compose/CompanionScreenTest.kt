@@ -118,6 +118,10 @@ class CompanionScreenTest {
         seen(R.string.companion_file_title)
         state = CompanionState.Setup(CompanionState.Setup.Step.DOTA, "192.168.1.15:3000")
         seen(R.string.companion_dota_title)
+        seen(R.string.companion_dota_hint)
+        state = CompanionState.Setup(CompanionState.Setup.Step.DOTA, "192.168.1.15:3000", isFileOld = true)
+        gone(R.string.companion_dota_hint)
+        seen(R.string.companion_dota_old_file)
         tapIcon(R.string.companion_back)
 
         state = CompanionState.Ready(isDotaAround = true)
@@ -485,12 +489,14 @@ class CompanionScreenTest {
         assertThat(actions.calls).isEmpty()
     }
 
+    // Dota says nothing until its first game is loaded: the phone has to live through the search and the draft
     @Test
-    fun `the phone may sleep after five quiet minutes`() {
+    fun `the phone waits for a game 45 minutes and then may sleep`() {
         show(home())
+        pass(44 * 60_000L)
         assertThat(compose.activity.window.decorView.keepsScreenOn()).isTrue()
 
-        pass(5 * 60_000L + 1_000)
+        pass(60_000L + 1_000)
         compose.waitForIdle()
         assertThat(compose.activity.window.decorView.keepsScreenOn()).isFalse()
     }

@@ -16,6 +16,7 @@ private const val LOST_SHOWN = 300_000L
  * @property isAddressKnown the phone has looked for its address, so null means that there is none
  * @property sentAddress the address that went into the file for Dota
  * @property setupStep the open step of connecting, null when nothing is being connected
+ * @property isFileOld the player has taken the file, but Dota writes with another one
  * @property isReadyShown the first packet of this setup came and the player has not closed the "Ready" screen
  * @property silence milliseconds since the last packet, null when there was none
  */
@@ -27,6 +28,7 @@ internal data class Connection(
     val sentAddress: String? = null,
     val isConnectedBefore: Boolean = false,
     val setupStep: CompanionState.Setup.Step? = null,
+    val isFileOld: Boolean = false,
     val isReadyShown: Boolean = false,
     val silence: Long? = null,
 )
@@ -41,7 +43,7 @@ internal fun companionState(connection: Connection, live: LiveState, matches: Li
         !isSettingUp && !connection.isConnectedBefore -> CompanionState.Intro
         !connection.hasPermission -> CompanionState.Allow(connection.isPermissionBlocked)
         connection.address == null -> if (connection.isAddressKnown) CompanionState.NoNetwork else CompanionState.Loading
-        connection.setupStep != null -> CompanionState.Setup(connection.setupStep, connection.address)
+        connection.setupStep != null -> CompanionState.Setup(connection.setupStep, connection.address, connection.isFileOld)
         live.link == Link.LOST && connection.silence != null && connection.silence < LOST_SHOWN -> CompanionState.Lost
         else -> CompanionState.Home(matches, isAddressOld = !isDotaAround && connection.sentAddress != connection.address, isDotaAround, reminders)
     }

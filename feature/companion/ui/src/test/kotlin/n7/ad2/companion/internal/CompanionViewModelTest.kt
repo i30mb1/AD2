@@ -117,6 +117,20 @@ internal class CompanionViewModelTest {
     }
 
     @Test
+    fun `Dota with an old file is told about until a new file is taken`() = test {
+        val viewModel = viewModel()
+        viewModel.connect()
+        send(Event.OldFile)
+        assertThat(viewModel.state.value).isEqualTo(CompanionState.Setup(Step.PAGE, "192.168.1.15:3000"))
+        send(Event.FileTaken("192.168.1.15:3000"))
+        assertThat(viewModel.state.value).isEqualTo(CompanionState.Setup(Step.DOTA, "192.168.1.15:3000"))
+        send(Event.OldFile)
+        assertThat(viewModel.state.value).isEqualTo(CompanionState.Setup(Step.DOTA, "192.168.1.15:3000", isFileOld = true))
+        send(Event.FileTaken("192.168.1.15:3000"))
+        assertThat(viewModel.state.value).isEqualTo(CompanionState.Setup(Step.DOTA, "192.168.1.15:3000"))
+    }
+
+    @Test
     fun `nobody has to press the button when the match is already on`() = test {
         val viewModel = viewModel()
         viewModel.connect()

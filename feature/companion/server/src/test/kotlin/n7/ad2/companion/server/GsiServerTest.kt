@@ -331,26 +331,26 @@ internal class GsiServerTest {
     fun `the status goes from the page to the first packet`() = test {
         val browser = client()
         val dota = client()
-        assertThat(browser.status()).isEqualTo("""{"step":"page","isHelpNeeded":false}""")
+        assertThat(browser.status()).isEqualTo("""{"step":"page","isHelpNeeded":false,"isFileOld":false}""")
 
         browser.get("/")
         browser.response()
-        assertThat(browser.status()).isEqualTo("""{"step":"file","isHelpNeeded":false}""")
+        assertThat(browser.status()).isEqualTo("""{"step":"file","isHelpNeeded":false,"isFileOld":false}""")
 
         browser.get("/gamestate_integration_aboutdota.cfg")
         browser.response()
-        assertThat(browser.status()).isEqualTo("""{"step":"dota","isHelpNeeded":false}""")
+        assertThat(browser.status()).isEqualTo("""{"step":"dota","isHelpNeeded":false,"isFileOld":false}""")
 
         dota.post("""{"auth":{"token":"wrong"}}""")
         dota.response()
         time += 89.seconds
-        assertThat(browser.status()).isEqualTo("""{"step":"dota","isHelpNeeded":false}""")
+        assertThat(browser.status()).isEqualTo("""{"step":"dota","isHelpNeeded":false,"isFileOld":false}""")
         time += 1.seconds
-        assertThat(browser.status()).isEqualTo("""{"step":"dota","isHelpNeeded":true}""")
+        assertThat(browser.status()).isEqualTo("""{"step":"dota","isHelpNeeded":true,"isFileOld":false}""")
 
         dota.post(packet("first"))
         dota.response()
-        assertThat(browser.status()).isEqualTo("""{"step":"done","isHelpNeeded":false}""")
+        assertThat(browser.status()).isEqualTo("""{"step":"done","isHelpNeeded":false,"isFileOld":false}""")
     }
 
     @Test
@@ -364,9 +364,47 @@ internal class GsiServerTest {
         dota.response()
 
         time += 59.seconds
-        assertThat(browser.status()).isEqualTo("""{"step":"done","isHelpNeeded":false}""")
+        assertThat(browser.status()).isEqualTo("""{"step":"done","isHelpNeeded":false,"isFileOld":false}""")
         time += 60.seconds
-        assertThat(browser.status()).isEqualTo("""{"step":"dota","isHelpNeeded":false}""")
+        assertThat(browser.status()).isEqualTo("""{"step":"dota","isHelpNeeded":false,"isFileOld":false}""")
+    }
+
+    // the browser holds the new file back, the player does not see it and starts Dota with the one of another phone
+    @Test
+    fun `Dota with an old file is told from a silent one`() = test {
+        val events = events()
+        val browser = client()
+        val dota = client()
+        browser.get("/gamestate_integration_aboutdota.cfg")
+        browser.response()
+        events.next()
+
+        for (old in listOf("""{"provider":{"name":"Dota 2"},"auth":{"token":"old"}}""", """{"provider":{"name":"Dota 2"}}""")) {
+            dota.post(old)
+            assertThat(dota.response().status).isEqualTo(401)
+            assertThat(events.next()).isEqualTo(Event.OldFile)
+        }
+        assertThat(browser.status()).isEqualTo("""{"step":"dota","isHelpNeeded":false,"isFileOld":true}""")
+
+        dota.post(packet("by the new file"))
+        dota.response()
+        assertThat(browser.status()).isEqualTo("""{"step":"done","isHelpNeeded":false,"isFileOld":false}""")
+    }
+
+    @Test
+    fun `a closed Dota with an old file is forgotten, taking the file again starts over`() = test {
+        val browser = client()
+        val dota = client()
+        dota.post("""{"provider":{"name":"Dota 2"}}""")
+        dota.response()
+        time += 60.seconds
+        assertThat(browser.status()).isEqualTo("""{"step":"page","isHelpNeeded":false,"isFileOld":false}""")
+
+        dota.post("""{"provider":{"name":"Dota 2"}}""")
+        dota.response()
+        browser.get("/gamestate_integration_aboutdota.cfg")
+        browser.response()
+        assertThat(browser.status()).isEqualTo("""{"step":"dota","isHelpNeeded":false,"isFileOld":false}""")
     }
 
     @Test
@@ -378,9 +416,9 @@ internal class GsiServerTest {
 
         browser.get("/gamestate_integration_aboutdota.cfg")
         browser.response()
-        assertThat(browser.status()).isEqualTo("""{"step":"dota","isHelpNeeded":false}""")
+        assertThat(browser.status()).isEqualTo("""{"step":"dota","isHelpNeeded":false,"isFileOld":false}""")
         time += 90.seconds
-        assertThat(browser.status()).isEqualTo("""{"step":"dota","isHelpNeeded":true}""")
+        assertThat(browser.status()).isEqualTo("""{"step":"dota","isHelpNeeded":true,"isFileOld":false}""")
     }
 
     @Test

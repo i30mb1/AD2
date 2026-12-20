@@ -32,7 +32,8 @@
     <string name="companion_file_text">The phone will go to the next step by itself.</string>
     <string name="companion_dota_title">Start Dota</string>
     <string name="companion_dota_hint">Already open? Close it and\u00a0start again</string>
-    <string name="companion_dota_text">The phone will see the game by itself.</string>
+    <string name="companion_dota_old_file">Dota sees an old file. Replace it with the new one and restart the game</string>
+    <string name="companion_dota_text">The phone sees Dota as soon as a\u00a0game starts. Want to check right away? Open any hero in\u00a0Dota and press “Demo Hero”.</string>
 
     <string name="companion_ready_title">Done</string>
     <string name="companion_ready_text">Put the phone next to you and keep the app open. The tips will appear when a match starts.</string>

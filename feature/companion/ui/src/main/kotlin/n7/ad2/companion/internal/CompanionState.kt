@@ -19,8 +19,11 @@ internal sealed interface CompanionState {
     /** The phone is in no local network. */
     data object NoNetwork : CompanionState
 
-    /** @property address what to open on the computer, "192.168.1.15:3000" */
-    data class Setup(val step: Step, val address: String) : CompanionState {
+    /**
+     * @property address what to open on the computer, "192.168.1.15:3000"
+     * @property isFileOld Dota is running, but with another file
+     */
+    data class Setup(val step: Step, val address: String, val isFileOld: Boolean = false) : CompanionState {
         enum class Step { PAGE, FILE, DOTA }
     }
 

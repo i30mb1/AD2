@@ -15,6 +15,7 @@ internal class Progress(private val timeSource: TimeSource) {
     private var isPageOpened = false
     private var fileTaken: TimeMark? = null
     private var lastPacket: TimeMark? = null
+    private var lastOldFile: TimeMark? = null
 
     @Synchronized
     fun onPageOpened() {
@@ -26,11 +27,18 @@ internal class Progress(private val timeSource: TimeSource) {
     fun onFileTaken() {
         fileTaken = timeSource.markNow()
         lastPacket = null
+        lastOldFile = null
     }
 
     @Synchronized
     fun onPacket() {
         lastPacket = timeSource.markNow()
+        lastOldFile = null
+    }
+
+    @Synchronized
+    fun onOldFile() {
+        lastOldFile = timeSource.markNow()
     }
 
     @Synchronized
@@ -44,6 +52,7 @@ internal class Progress(private val timeSource: TimeSource) {
             else -> "page"
         }
         val isHelpNeeded = packet == null && file != null && file.elapsedNow() >= HELP_AFTER
-        return """{"step":"$step","isHelpNeeded":$isHelpNeeded}"""
+        val isFileOld = step != "done" && lastOldFile.let { it != null && it.elapsedNow() < SILENCE }
+        return """{"step":"$step","isHelpNeeded":$isHelpNeeded,"isFileOld":$isFileOld}"""
     }
 }
