@@ -194,18 +194,24 @@ private fun Purchases(summary: MatchSummary, story: MatchStory?, hero: Hero?, ca
     }
 }
 
-/** @param usual the minute professionals have it, green when the player was not later */
+/** @param usual the minute professionals have it. Only the difference is shown: their minutes go in another order and look like a mess. */
 @Composable
 private fun PurchaseRow(purchase: StoryPurchase, usual: Int?, catalog: Catalog) {
     val item = catalog.item(purchase.valve) ?: return
     val at = purchase.at
     Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.heightIn(min = 62.dp).padding(vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        Number(at?.let(::clockText) ?: AnnotatedString("—"), 24, Modifier.widthIn(min = 62.dp))
         ItemPicture(item, 56.dp)
-        Body(item.name, 18, Modifier.weight(1f), weight = FontWeight.Medium, maxLines = 2)
-        if (at != null) {
-            Column(horizontalAlignment = Alignment.End) {
-                Number(clockText(at), 24)
-                if (usual != null) Body(stringResource(R.string.companion_purchase_usual, usual), 14, color = if (at / 60 <= usual) Palette.green else Palette.dim, maxLines = 1)
+        Column(Modifier.weight(1f)) {
+            Body(item.name, 18, weight = FontWeight.Medium, maxLines = 2)
+            if (at != null && usual != null) {
+                val late = at / 60 - usual
+                val text = when {
+                    late > 0 -> stringResource(R.string.companion_purchase_later, late)
+                    late < 0 -> stringResource(R.string.companion_purchase_sooner, -late)
+                    else -> stringResource(R.string.companion_purchase_same)
+                }
+                Body(text, 15, color = if (late > 0) Palette.dim else Palette.green)
             }
         }
     }

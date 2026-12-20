@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.google.common.truth.Truth.assertThat
+import n7.ad2.companion.engine.MapShare
 import n7.ad2.companion.engine.MatchStory
 import n7.ad2.companion.engine.StoryPurchase
 import n7.ad2.companion.internal.CompanionState
@@ -95,10 +96,38 @@ internal class MatchPageTest {
         compose.onNodeWithContentDescription(text(R.string.companion_death_map)).performScrollTo().assertIsDisplayed()
         seen("Black King Bar")
         seen("26:10")
-        seen(R.string.companion_purchase_usual, catalog.hero(LEGION)!!.builds.minutes.getValue("black_king_bar"))
+        seen(R.string.companion_own_base)
         // it was bought while the phone was away
         seen("Overwhelming Blink")
         gone(R.string.companion_deaths_seen, 4, 4)
+    }
+
+    @Test
+    fun `purchases go by their time, the time is first`() {
+        val usual = catalog.hero(LEGION)!!.builds.minutes
+        fun at(valve: String, late: Int) = StoryPurchase(valve, (usual.getValue(valve) + late) * 60 + 59)
+        show(story.copy(deaths = emptyList(), purchases = listOf(at("phase_boots", 0), at("blink", 3), at("black_king_bar", -2))), score = "3/0/9")
+        seen(R.string.companion_purchase_same)
+        seen(R.string.companion_purchase_later, 3)
+        seen(R.string.companion_purchase_sooner, 2)
+        fun left(text: String) = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.left
+        assertThat(left("${usual.getValue("blink") + 3}:59")).isLessThan(left("Blink Dagger"))
+    }
+
+    @Test
+    fun `in Turbo nothing is compared`() {
+        show(story.copy(isTurbo = true))
+        seen("Black King Bar")
+        compose.onNodeWithText("pros", substring = true, useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a place of the game is at the same place of the picture`() {
+        assertThat(onPicture(MapShare(.5f, .5f))).isEqualTo(Offset(.5f, .5f))
+        // the first tower of Radiant in the middle lane: where it stood in a real match and where the lane is on the picture
+        val tower = onPicture(MapShare(.4308f, .5681f))
+        assertThat(tower.x).isWithin(.002f).of(385f / 904)
+        assertThat(tower.y).isWithin(.002f).of(518f / 904)
     }
 
     @Test

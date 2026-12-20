@@ -40,6 +40,11 @@ NEXT_LEVELS = ("dagon_2", "dagon_3", "dagon_4", "dagon_5", "travel_boots_2")
 
 
 def read_vpk(directory: Path, names):
+    """The texts of a Valve archive, by name."""
+    return {name: data.decode("utf-8-sig") for name, data in read_vpk_bytes(directory, names).items()}
+
+
+def read_vpk_bytes(directory: Path, names):
     """The files of a Valve archive, by name. The table is in *_dir.vpk, the bytes are in the numbered neighbours."""
     with directory.open("rb") as file:
         signature, version, size = struct.unpack("<III", file.read(12))
@@ -66,7 +71,7 @@ def read_vpk(directory: Path, names):
                 if path in names:
                     with directory.with_name(directory.name.replace("_dir", f"_{archive:03}")).open("rb") as file:
                         file.seek(offset)
-                        found[path] = (table[place:place + preload] + file.read(length)).decode("utf-8-sig")
+                        found[path] = table[place:place + preload] + file.read(length)
                 place += preload
     if missing := set(names) - set(found):
         raise SystemExit(f"not in the game: {sorted(missing)}")

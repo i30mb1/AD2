@@ -74,6 +74,7 @@
     <string name="companion_deaths">Смерти</string>
     <string name="companion_deaths_none">Ни\u00a0одной смерти. Так держать!</string>
     <string name="companion_deaths_seen">Телефон видел не\u00a0все: %1$d из\u00a0%2$d.</string>
+    <string name="companion_own_base">твоя база</string>
     <string name="companion_death_map">Карта: где были смерти</string>
     <string name="companion_death_away">%1$d\u00a0с вне игры</string>
     <string name="companion_death_bar">Black King Bar была готова, но\u00a0не\u00a0нажата</string>
@@ -82,7 +83,9 @@
     <string name="companion_death_health">Долго почти без здоровья</string>
     <string name="companion_death_gold">На\u00a0руках было %1$s золота</string>
     <string name="companion_purchases">Покупки</string>
-    <string name="companion_purchase_usual">у\u00a0профи %1$d\u00a0мин</string>
+    <string name="companion_purchase_sooner">на\u00a0%1$d\u00a0мин раньше профи</string>
+    <string name="companion_purchase_later">на\u00a0%1$d\u00a0мин позже профи</string>
+    <string name="companion_purchase_same">как у\u00a0профи</string>
     <string name="companion_final_items">Предметы в\u00a0конце</string>
     <string name="companion_no_story">Записи этого матча нет, поэтому только итог.</string>
     <string name="companion_story_soon">Читаю запись матча…</string>

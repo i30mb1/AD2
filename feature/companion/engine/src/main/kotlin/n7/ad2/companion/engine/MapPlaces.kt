@@ -13,8 +13,8 @@ data class Point(val x: Float, val y: Float) {
 
     internal fun distanceTo(other: Point): Float = hypot(x - other.x, y - other.y)
 
-    private companion object {
-        /** The farthest things of a packet are at 8480. */
+    companion object {
+        /** From the middle to the side of the map of [MapShare]; the farthest things of a packet are at 8480. */
         const val HALF_MAP = 8960f
     }
 }

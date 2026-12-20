@@ -73,6 +73,7 @@
     <string name="companion_deaths">Deaths</string>
     <string name="companion_deaths_none">Not a single death. Keep it up!</string>
     <string name="companion_deaths_seen">The phone did not see them all: %1$d of %2$d.</string>
+    <string name="companion_own_base">your base</string>
     <string name="companion_death_map">Map of your deaths</string>
     <string name="companion_death_away">%1$d\u00a0s out of the game</string>
     <string name="companion_death_bar">Black King Bar was ready but not used</string>
@@ -81,7 +82,9 @@
     <string name="companion_death_health">Long with almost no health</string>
     <string name="companion_death_gold">%1$s gold was not spent</string>
     <string name="companion_purchases">Purchases</string>
-    <string name="companion_purchase_usual">pros %1$d\u00a0min</string>
+    <string name="companion_purchase_sooner">%1$d\u00a0min before the pros</string>
+    <string name="companion_purchase_later">%1$d\u00a0min after the pros</string>
+    <string name="companion_purchase_same">same as the pros</string>
     <string name="companion_final_items">Items at the end</string>
     <string name="companion_no_story">There is no recording of this match, only the result.</string>
     <string name="companion_story_soon">Reading the recording of the match…</string>
