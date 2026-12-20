@@ -22,6 +22,25 @@ class CandidatesTest {
     }
 
     @Test
+    fun `a purchase that was undone is offered again`() {
+        of(LEGION, "blade_mail")
+        candidates.forget(setOf("blade_mail"))
+
+        assertThat(of(LEGION)).contains("blade_mail")
+    }
+
+    @Test
+    fun `new boots after the sold ones - something new first, then the same again`() {
+        of(LEGION, "phase_boots")
+        assertThat(of(LEGION)).doesNotContain("phase_boots")
+        assertThat(of(LEGION, "boots")).contains("travel_boots")
+        assertThat(of(LEGION, "boots")).doesNotContain("phase_boots")
+
+        of(SNIPER, "phase_boots")
+        assertThat(of(SNIPER, "boots")).contains("phase_boots")
+    }
+
+    @Test
     fun `an item inside a bought one is not needed`() {
         assertThat(of(LEGION, "swift_blink")).doesNotContain("blink")
     }

@@ -14,6 +14,10 @@ internal class Purchases(private val catalog: Catalog) {
     private var carried = emptyList<Carried>()
     private var gold = 0
 
+    /** Given back for the whole price since the last packet: the shop allows it for 10 seconds. */
+    var undone = emptySet<String>()
+        private set
+
     /**
      * @param isKept things out of sight are not forgotten: the bear of Lone Druid has them
      * @return how many of each thing there are, by the names without "item_"; a recipe is "recipe_" and the name of its item
@@ -32,10 +36,20 @@ internal class Purchases(private val catalog: Catalog) {
             }
         }
         var income = gold - this.gold
+        val undone = mutableSetOf<String>()
         lost.sortedByDescending(::price).forEach { name ->
-            val refund = price(name) * REFUND
-            if (refund > 0 && income >= refund) income -= refund.toInt() else known += Carried(name, now)
+            val price = price(name)
+            when {
+                price == 0 || gold < GOLD_LIMIT && income < price * REFUND -> known += Carried(name, now)
+                income >= price * WHOLE -> {
+                    undone += name
+                    income -= price
+                }
+
+                else -> income -= (price * REFUND).toInt()
+            }
         }
+        this.undone = undone
         carried = known.filter { isKept || now - it.since < DELIVERY }
         seen = present
         this.gold = gold
@@ -65,5 +79,9 @@ internal class Purchases(private val catalog: Catalog) {
 
         /** The shop gives back a half, some gold may be lost in the same moment. */
         const val REFUND = .45f
+        const val WHOLE = .95f
+
+        /** There is never more, so nothing is seen of a sale. "Demo Hero" gives that much. */
+        const val GOLD_LIMIT = 99_999
     }
 }

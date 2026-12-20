@@ -43,6 +43,7 @@ internal class GoalChooser(private val catalog: Catalog) {
     private var settled = emptySet<String>()
     private var answered = emptySet<String>()
     private var question: Asked? = null
+    private var hasBoots = false
 
     fun pick(item: Item) {
         byHand = Pick(item, count(item, owned))
@@ -75,8 +76,16 @@ internal class GoalChooser(private val catalog: Catalog) {
         }
         first = first?.takeIf { it in facts.candidates } ?: facts.candidates.firstOrNull()
         if (byHand != null) return null
+        turnToBoots(facts.candidates)
         if (!facts.isStarted) return Plate.Question(facts.candidates.take(OPTIONS), null).takeIf { byRecipe.isEmpty() && it.options.size > 1 }
         return weighParts(facts, now)
+    }
+
+    /** Plain boots are cheap, but nobody buys them for themselves. A goal that is begun goes first. */
+    private fun turnToBoots(candidates: List<Item>) {
+        val isBought = BOOTS in owned && !hasBoots
+        hasBoots = BOOTS in owned
+        if (isBought && goal?.let { catalog.pieces(it).any(owned::containsKey) } != true) byPart = candidates.firstOrNull(catalog::isBoots)
     }
 
     private fun weighParts(facts: Facts, now: Long): Plate.Question? {

@@ -138,6 +138,34 @@ class GoalChooserTest {
     }
 
     @Test
+    fun `bought boots are built at once when the goal is not begun`() {
+        val candidates = FakeCatalog.all("black_king_bar", "phase_boots", "travel_boots")
+        see(candidates = candidates)
+        see("boots", candidates = candidates)
+        assertThat(goal).isEqualTo("phase_boots")
+
+        see(candidates = candidates)
+        assertThat(goal).isEqualTo("black_king_bar")
+    }
+
+    @Test
+    fun `boots wait for a goal that is begun or picked by hand`() {
+        val candidates = FakeCatalog.all("black_king_bar", "phase_boots")
+        see("ogre_axe", candidates = candidates)
+        see("ogre_axe", "boots", candidates = candidates)
+        assertThat(goal).isEqualTo("black_king_bar")
+    }
+
+    @Test
+    fun `boots do not move a pick by hand`() {
+        val candidates = FakeCatalog.all("black_king_bar", "phase_boots")
+        see(candidates = candidates)
+        chooser.pick(FakeCatalog.get("black_king_bar"))
+        see("boots", candidates = candidates)
+        assertThat(goal).isEqualTo("black_king_bar")
+    }
+
+    @Test
     fun `a bought recommended item is not a part`() {
         val hero = FakeCatalog.hero(LEGION)!!.copy(recommended = listOf("blink", "phase_boots", "swift_blink"))
         val facts = GoalChooser.Facts(hero, FakeCatalog.all("phase_boots", "swift_blink"), bag("blink"), isStarted = true, isAtRest = false, hasScepter = false, hasShard = false)

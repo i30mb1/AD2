@@ -87,6 +87,23 @@ class PurchasesTest {
     }
 
     @Test
+    fun `at the limit of the gold a sale adds nothing`() {
+        see(slots("ogre_axe"), gold = 99_999)
+
+        assertThat(see(emptyMap(), gold = 99_999)).isEmpty()
+    }
+
+    @Test
+    fun `a thing given back for its whole price was not a purchase`() {
+        see(slots("ogre_axe", "mithril_hammer"), gold = 0)
+        see(slots("mithril_hammer"), gold = 1000)
+        assertThat(purchases.undone).containsExactly("ogre_axe")
+
+        see(emptyMap(), gold = 1800)
+        assertThat(purchases.undone).isEmpty()
+    }
+
+    @Test
     fun `a small growth of the gold is not a sale`() {
         see(slots("ogre_axe"), gold = 100)
 

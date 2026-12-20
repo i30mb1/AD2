@@ -205,6 +205,7 @@ internal class TrackedMatch(private val id: String, private val catalog: Catalog
     private fun play(now: Long) {
         packet.buildings[player.team]?.filterKeys { "tower1" in it }?.values?.firstOrNull()?.let { isTurbo = it != TOWER_HEALTH }
         packet.items?.let { owned = purchases.update(it, player.gold, isKept = hero.name == "npc_dota_hero_lone_druid", now = now) }
+        candidates.forget(purchases.undone)
         death = deaths.update(hero, player.deaths)
         options = knownHero?.let { candidates.of(it, owned, hero, map.clock ?: 0, isTurbo) }.orEmpty()
         val facts = GoalChooser.Facts(
