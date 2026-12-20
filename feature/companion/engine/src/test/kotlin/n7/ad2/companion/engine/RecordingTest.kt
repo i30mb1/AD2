@@ -35,9 +35,9 @@ class RecordingTest {
         assertThat(states.map { it.match?.phase }.changes()).containsExactly(null, Phase.PICK, Phase.START, Phase.PLAY, null, Phase.PICK, Phase.START, Phase.PLAY, null).inOrder()
         assertThat(states.mapNotNull { it.match?.plate.name }.changes()).containsExactly(
             // the first match, 600 gold
-            "start", "phase_boots, blink, blade_mail?", "phase_boots",
+            "start", "phase_boots, blade_mail, blink?", "phase_boots",
             // the second one, all the gold of the world: a recipe turns the goal, a built item gives the one before back
-            "start", "phase_boots, blink, blade_mail?", "blink, blade_mail, black_king_bar?", "blade_mail, black_king_bar, invis_sword?",
+            "start", "phase_boots, blink, blade_mail?", "blade_mail, blink, black_king_bar?", "blade_mail, black_king_bar, ultimate_scepter?",
             "swift_blink", "monkey_king_bar", "swift_blink", "blade_mail", "buyback",
         ).inOrder()
         assertThat(states.mapNotNull { it.signal }).isEmpty()

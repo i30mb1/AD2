@@ -71,6 +71,7 @@ internal fun LiveScreen(live: LiveState, reminders: Reminders, actions: Companio
             LivePage.PICK -> PickPage(
                 goal = match?.plate as? Plate.Goal,
                 options = match?.options.orEmpty(),
+                against = match?.against.orEmpty(),
                 respawn = match?.death?.seconds,
                 owned = match?.owned.orEmpty(),
                 catalog = catalog,

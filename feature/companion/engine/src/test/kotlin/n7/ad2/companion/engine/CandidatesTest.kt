@@ -11,8 +11,61 @@ class CandidatesTest {
         candidates.of(FakeCatalog.hero(hero)!!, bag(*owned), state, clock, isTurbo).map(Item::valve)
 
     @Test
-    fun `recommended from 900 gold in their order`() {
+    fun `a build from 900 gold in its order`() {
         assertThat(of(SNIPER)).containsExactly("ultimate_scepter", "phase_boots", "swift_blink").inOrder()
+    }
+
+    private fun next(now: List<String>, before: List<String> = emptyList(), owned: List<String> = emptyList(), enemies: Set<String> = emptySet()) =
+        Candidates(FakeCatalog).of(
+            hero = FakeCatalog.hero(LEGION)!!.copy(builds = Builds(now.map { it.split(" ") }, before.map { it.split(" ") })),
+            owned = bag(*owned.toTypedArray()),
+            state = GsiHero(),
+            clock = 0,
+            isTurbo = false,
+            enemies = enemies,
+        ).map(Item::valve)
+
+    @Test
+    fun `most of the builds say what is the next`() {
+        val builds = listOf("phase_boots blink assault", "phase_boots blade_mail", "phase_boots blade_mail assault")
+        assertThat(next(builds)).containsExactly("phase_boots", "blade_mail", "assault", "blink").inOrder()
+    }
+
+    @Test
+    fun `builds that look like the one of the player are stronger`() {
+        val fighter = "phase_boots blink assault"
+        val helper = "travel_boots lotus heavens_halberd"
+        val builds = listOf(fighter, fighter, fighter, fighter, helper)
+        assertThat(next(builds).first()).isEqualTo("phase_boots")
+        assertThat(next(builds, owned = listOf("travel_boots")).first()).isEqualTo("lotus")
+        // a part of the next item says nothing yet
+        assertThat(next(builds, owned = listOf("ogre_axe")).first()).isEqualTo("phase_boots")
+        // a smaller item inside a build is a step on the way to it
+        assertThat(next(listOf(helper, helper, "ultimate_scepter_2 assault"), owned = listOf("ultimate_scepter")).first()).isEqualTo("ultimate_scepter_2")
+    }
+
+    @Test
+    fun `what the player has passed over is not offered for the whole match`() {
+        val builds = listOf("phase_boots blade_mail blink assault", "phase_boots blade_mail blink lotus", "phase_boots blade_mail desolator blink assault")
+        assertThat(next(builds, owned = listOf("phase_boots")).first()).isEqualTo("blade_mail")
+        assertThat(next(builds, owned = listOf("phase_boots", "blink"))).containsExactly("assault", "lotus", "blade_mail", "desolator").inOrder()
+        // inside of something bigger it was bought too
+        assertThat(next(builds, owned = listOf("phase_boots", "swift_blink")).first()).isEqualTo("assault")
+    }
+
+    @Test
+    fun `a fresh build is worth several old ones`() {
+        val old = List(5) { "blink" }
+        assertThat(next(now = listOf("blade_mail"), before = old).first()).isEqualTo("blade_mail")
+        assertThat(next(now = emptyList(), before = old)).containsExactly("blink")
+    }
+
+    @Test
+    fun `an item against the enemies goes up`() {
+        val builds = listOf("blink", "blink", "heavens_halberd")
+        assertThat(next(builds).first()).isEqualTo("blink")
+        assertThat(next(builds, enemies = setOf("npc_dota_hero_1")).first()).isEqualTo("heavens_halberd")
+        assertThat(next(builds, enemies = setOf("npc_dota_hero_2")).first()).isEqualTo("blink")
     }
 
     @Test

@@ -33,6 +33,34 @@ class GoalChooserTest {
     }
 
     @Test
+    fun `another item is bought instead of the goal - the advice begins anew`() {
+        see(candidates = FakeCatalog.all("blade_mail", "assault"))
+        see("heavens_halberd", candidates = FakeCatalog.all("assault", "blade_mail"))
+        assertThat(goal).isEqualTo("assault")
+    }
+
+    @Test
+    fun `another item is bought, but the goal is begun`() {
+        see("broadsword", candidates = FakeCatalog.all("blade_mail", "assault"))
+        see("broadsword", "heavens_halberd", candidates = FakeCatalog.all("assault", "blade_mail"))
+        assertThat(goal).isEqualTo("blade_mail")
+    }
+
+    @Test
+    fun `a part of a usual item says nothing about a rare one`() {
+        val usual = listOf("phase_boots", "blink", "blade_mail", "assault", "lotus", "travel_boots", "desolator", "swift_blink", "buckler", "bracer", "aghanims_shard", "black_king_bar")
+        val candidates = (usual + "heavens_halberd").map(FakeCatalog::get)
+        see("ogre_axe", candidates = candidates)
+        assertThat(see("ogre_axe", candidates = candidates, after = 10, isAtRest = true)).isNull()
+        assertThat(goal).isEqualTo("black_king_bar")
+
+        // and this one is for the rare item only
+        see("helm_of_iron_will", candidates = candidates)
+        see("helm_of_iron_will", candidates = candidates, after = 10)
+        assertThat(goal).isEqualTo("heavens_halberd")
+    }
+
+    @Test
     fun `nothing recommended - no goal`() {
         assertThat(see(candidates = emptyList())).isNull()
         assertThat(goal).isNull()
@@ -167,7 +195,7 @@ class GoalChooserTest {
 
     @Test
     fun `a bought recommended item is not a part`() {
-        val hero = FakeCatalog.hero(LEGION)!!.copy(recommended = listOf("blink", "phase_boots", "swift_blink"))
+        val hero = FakeCatalog.hero(LEGION)!!.copy(builds = Builds(listOf(listOf("blink", "phase_boots", "swift_blink"))))
         val facts = GoalChooser.Facts(hero, FakeCatalog.all("phase_boots", "swift_blink"), bag("blink"), isStarted = true, isAtRest = false, hasScepter = false, hasShard = false, undone = emptySet())
         chooser.update(facts, 0)
         chooser.update(facts, 20_000)

@@ -7,6 +7,7 @@ package n7.ad2.companion.engine
 internal class GoalChooser(private val catalog: Catalog) {
 
     /**
+     * @property candidates the best is the first, the rare ones are after [USUAL]
      * @property owned names of things and how many of them
      * @property isStarted the horn was there
      * @property isAtRest dead or at the fountain, the player has time for a question
@@ -71,6 +72,7 @@ internal class GoalChooser(private val catalog: Catalog) {
         val recipes = (facts.owned.keys - owned.keys).filter { it.startsWith(RECIPE) }.mapNotNull { catalog.item(it.removePrefix(RECIPE)) }.filter { it.cost >= BIG_PRICE }
         val last = goal?.let { Bought(it, isByHand = byRecipe.isEmpty() && byHand != null) }
         val had = last?.let { count(it.item, owned) } ?: 0
+        val isNewBought = (facts.owned.keys - owned.keys).any { catalog.isFinished(it, facts.hero) }
         owned = facts.owned
         since = owned.mapValues { (name, count) -> since[name].orEmpty().take(count).let { known -> known + List(count - known.size) { now } } }
         settled = settled.filterKeys(owned::containsKey).mapValues { (name, count) -> minOf(count, owned.getValue(name)) }
@@ -83,7 +85,7 @@ internal class GoalChooser(private val catalog: Catalog) {
             byPart = null
             settled = emptyMap()
         }
-        first = first?.takeIf { it in facts.candidates } ?: facts.candidates.firstOrNull()
+        first = first?.takeIf { if (isNewBought) isGoing(it, facts.candidates) else it in facts.candidates } ?: facts.candidates.firstOrNull()
         if (last != null && count(last.item, owned) > had) bought = last
         if (byHand == null) takeBack(facts.undone)
         if (byHand != null) return null
@@ -114,12 +116,13 @@ internal class GoalChooser(private val catalog: Catalog) {
     /** The candidate with the most gold in its parts is what the player builds. */
     private fun weighParts(facts: Facts, now: Long): Plate.Question? {
         val parts = since.mapValues { (_, times) -> times.count { now - it >= LIES } }
-            .filter { (name, count) -> count > 0 && price(name) > LANE_PRICE && name !in hero?.recommended.orEmpty() }
+            .filter { (name, count) -> count > 0 && price(name) > LANE_PRICE && name !in hero?.items.orEmpty() }
         val worth = facts.candidates.associateWith { worth(it, parts) }
         val best = worth.values.maxOrNull() ?: 0
         val leaders = worth.filterValues { it == best }.keys
+        val usual = facts.candidates.take(USUAL).filter(leaders::contains).ifEmpty { leaders }
         // an item and the one it grows into have the same parts
-        val options = leaders.filter { item -> catalog.pieces(item).let { pieces -> leaders.none { it.valve in pieces } } }
+        val options = usual.filter { item -> catalog.pieces(item).let { pieces -> usual.none { it.valve in pieces } } }
         val news = parts.filter { (name, count) -> count > maxOf(settled[name] ?: 0, answered[name] ?: 0) && options.any { name in catalog.pieces(it) } }.keys
         if (best < BIG_PRICE || worth[byPart ?: first] == best || news.isEmpty()) {
             question = null

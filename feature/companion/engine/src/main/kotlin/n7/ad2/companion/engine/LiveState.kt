@@ -37,7 +37,7 @@ data class LiveMatch(
     val rune: RuneTimer? = null,
     val death: Death? = null,
     val plate: Plate? = null,
-    /** What is worth building now, the goal of the plate may be among them. */
+    /** What is worth building now, the best is the first; the goal of the plate may be among them. */
     val options: List<Item> = emptyList(),
     /** Valve names of everything the player has, in the stash and on the way too, and how many. */
     val owned: Map<String, Int> = emptyMap(),
@@ -45,6 +45,8 @@ data class LiveMatch(
     val skill: Skill? = null,
     /** Who plays against, empty while it is not known. */
     val enemies: List<Enemy> = emptyList(),
+    /** Valve name of an item -> the enemy it is bought against more often than usual. */
+    val against: Map<String, Hero> = emptyMap(),
     val craft: Craft? = null,
 )
 

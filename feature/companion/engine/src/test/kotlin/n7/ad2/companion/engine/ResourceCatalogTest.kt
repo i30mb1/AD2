@@ -136,13 +136,11 @@ class ResourceCatalogTest {
     }
 
     @Test
-    fun `heroes have their names and their items in the order of the app`() {
+    fun `heroes have their names`() {
         val legion = requireNotNull(catalog.hero("npc_dota_hero_legion_commander"))
 
         assertThat(legion.name).isEqualTo("Legion Commander")
         assertThat(legion.key).isEqualTo("legion_commander")
-        assertThat(legion.recommended.filter { requireNotNull(catalog.item(it)).cost >= 900 }.take(3))
-            .containsExactly("phase_boots", "blink", "blade_mail").inOrder()
         assertThat(catalog.hero("npc_dota_hero_necrolyte")?.key).isEqualTo("necrophos")
         assertThat(catalog.hero("npc_dota_hero_vengefulspirit")?.name).isEqualTo("Vengeful Spirit")
         assertThat(catalog.hero("npc_dota_hero_nevermore")?.name).isEqualTo("Shadow Fiend")
@@ -166,18 +164,29 @@ class ResourceCatalogTest {
     }
 
     @Test
-    fun `recommended items are known and not repeated`() {
+    fun `the builds are of known items worth saving for`() {
         heroes.forEach { hero ->
-            assertWithMessage(hero.valve).that(hero.recommended.filter { catalog.item(it) == null }).isEmpty()
-            assertWithMessage(hero.valve).that(hero.recommended).containsNoDuplicates()
+            assertWithMessage(hero.valve).that(hero.items.filter { (catalog.item(it)?.cost ?: 0) < 900 }).isEmpty()
+            (hero.builds.now + hero.builds.before).forEach { assertWithMessage(hero.valve).that(it).containsNoDuplicates() }
         }
     }
 
     @Test
     fun `every hero has something to build`() {
-        val poor = heroes.filter { hero -> hero.recommended.count { requireNotNull(catalog.item(it)).cost >= 900 } < 6 }
+        val poor = heroes.filter { it.items.size < 8 || it.builds.now.size + it.builds.before.size < 10 }
 
-        assertThat(poor.map(Hero::key)).containsExactly("bex_&_bogg")
+        assertThat(poor.map(Hero::key)).containsExactly("bex_&_bogg", "tinker", "elder_titan")
+    }
+
+    @Test
+    fun `it is known what is bought against whom`() {
+        assertThat(catalog.against.getValue("sphere")).containsKey("npc_dota_hero_doom_bringer")
+        assertThat(catalog.against.getValue("monkey_king_bar")).containsKey("npc_dota_hero_windrunner")
+        catalog.against.forEach { (item, enemies) ->
+            assertWithMessage(item).that(catalog.item(item)).isNotNull()
+            assertWithMessage(item).that(enemies.keys.filter { catalog.hero(it) == null }).isEmpty()
+            assertWithMessage(item).that(enemies.values.min()).isAtLeast(1.25f)
+        }
     }
 
     @Test

@@ -3,7 +3,7 @@ package n7.ad2.companion.engine
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** Reads the files made by build_catalog.py, build_skills.py and build_starts.py of feature/companion/tools, each one when it is needed for the first time. */
+/** Reads the files made by build_catalog.py, build_builds.py, build_skills.py and build_starts.py of feature/companion/tools, each one when it is needed for the first time. */
 class ResourceCatalog : Catalog {
 
     private val items: Map<String, Item> by lazy {
@@ -12,8 +12,9 @@ class ResourceCatalog : Catalog {
     private val heroes: Map<String, Hero> by lazy {
         val skills = Json.decodeFromString<Map<String, SkillsRow>>(read("skills"))
         val starts = Json.decodeFromString<Map<String, List<String>>>(read("starts"))
-        Json.decodeFromString<List<HeroRow>>(read("heroes")).associate { it.valve to it.toHero(skills[it.valve], starts[it.valve].orEmpty()) }
+        Json.decodeFromString<List<HeroRow>>(read("heroes")).associate { it.valve to it.toHero(builds.of(it.valve), skills[it.valve], starts[it.valve].orEmpty()) }
     }
+    private val builds: BuildsFile by lazy { Json.decodeFromString(read("builds")) }
 
     /** All the levels of Dagon have one name, the first one stands for them. */
     override val goals: List<Item> by lazy {
@@ -24,6 +25,8 @@ class ResourceCatalog : Catalog {
     }
 
     override val neutrals: List<NeutralTier> by lazy { Json.decodeFromString(read("neutrals")) }
+
+    override val against: Map<String, Map<String, Float>> get() = builds.against
 
     override fun item(valve: String): Item? = items[valve]
 
@@ -51,9 +54,18 @@ private class ItemRow(
 }
 
 @Serializable
-private class HeroRow(val valve: String, val key: String, val name: String, val recommended: List<String>, val art: ArtRow) {
-    fun toHero(skills: SkillsRow?, start: List<String>) =
-        Hero(valve, key, name, recommended, HeroArt(art.faceX, art.faceY, art.headHeight), skills?.toBuild(), start)
+private class HeroRow(val valve: String, val key: String, val name: String, val art: ArtRow) {
+    fun toHero(builds: Builds, skills: SkillsRow?, start: List<String>) =
+        Hero(valve, key, name, builds, HeroArt(art.faceX, art.faceY, art.headHeight), skills?.toBuild(), start)
+}
+
+/** @property items what the letters of the builds mean; a hero has its fresh builds and the older ones */
+@Serializable
+private class BuildsFile(val items: Map<Char, String>, val heroes: Map<String, List<List<String>>>, val against: Map<String, Map<String, Float>>) {
+    fun of(valve: String): Builds {
+        val (now, before) = heroes.getValue(valve).map { builds -> builds.map { build -> build.map(items::getValue) } }
+        return Builds(now, before)
+    }
 }
 
 @Serializable

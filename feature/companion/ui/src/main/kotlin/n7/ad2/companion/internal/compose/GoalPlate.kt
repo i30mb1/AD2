@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import n7.ad2.companion.engine.Hero
 import n7.ad2.companion.engine.Item
 import n7.ad2.companion.engine.Part
 import n7.ad2.companion.engine.Plate
@@ -33,10 +34,17 @@ import n7.ad2.feature.companion.ui.R
 /** What to tap on the plate, null on a picture of the screen and in the example. */
 internal class PlateActions(val onOpen: () -> Unit, val onPick: (Item) -> Unit, val onOther: () -> Unit)
 
+/** @param against Valve name of an item -> the enemy it is bought against */
 @Composable
-internal fun LivePlate(plate: Plate, actions: PlateActions?, modifier: Modifier = Modifier, minHeight: Dp = PLATE_HEIGHT) {
+internal fun LivePlate(
+    plate: Plate,
+    against: Map<String, Hero>,
+    actions: PlateActions?,
+    modifier: Modifier = Modifier,
+    minHeight: Dp = PLATE_HEIGHT,
+) {
     when (plate) {
-        is Plate.Goal -> GoalPlate(plate, actions?.onOpen, modifier, minHeight)
+        is Plate.Goal -> GoalPlate(plate, against[plate.item.valve], actions?.onOpen, modifier, minHeight)
         is Plate.Question -> QuestionPlate(plate, actions, modifier, minHeight)
         is Plate.Start -> StartPlate(plate, modifier)
         is Plate.SaveForBuyback -> BuybackPlate(plate.missingGold, modifier)
@@ -44,7 +52,7 @@ internal fun LivePlate(plate: Plate, actions: PlateActions?, modifier: Modifier 
 }
 
 @Composable
-private fun GoalPlate(goal: Plate.Goal, onOpen: (() -> Unit)?, modifier: Modifier, minHeight: Dp) {
+private fun GoalPlate(goal: Plate.Goal, enemy: Hero?, onOpen: (() -> Unit)?, modifier: Modifier, minHeight: Dp) {
     val isEnough = goal.missingGold == 0
     val ink = if (goal.isReady) Palette.dark else Palette.ink
     val quietInk = if (goal.isReady) Palette.darkDim else Palette.dim
@@ -72,6 +80,7 @@ private fun GoalPlate(goal: Plate.Goal, onOpen: (() -> Unit)?, modifier: Modifie
             val note = when {
                 goal.isSecretShop -> stringResource(R.string.companion_secret_shop)
                 goal.buy == null -> stringResource(R.string.companion_for_item, goal.item.name)
+                enemy != null && !goal.isBought -> stringResource(R.string.companion_item_against, enemy.name)
                 else -> null
             }
             if (note != null) Body(note, 20, color = quietInk, weight = FontWeight.Medium, maxLines = 1)

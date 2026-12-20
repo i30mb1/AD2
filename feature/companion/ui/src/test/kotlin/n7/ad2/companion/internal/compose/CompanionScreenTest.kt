@@ -356,6 +356,20 @@ class CompanionScreenTest {
     }
 
     @Test
+    fun `an item says which enemy it is bought against`() {
+        val zeus = checkNotNull(catalog.hero("npc_dota_hero_zuus"))
+        val goal = checkNotNull(playing.plate as? Plate.Goal).item
+        val other = playing.options.first { it.valve != goal.valve }
+        show(live(playing.copy(against = mapOf(goal.valve to zeus))))
+        seen(R.string.companion_item_against, "Zeus")
+
+        state = live(playing.copy(against = mapOf(other.valve to zeus)))
+        gone(R.string.companion_item_against, "Zeus")
+        openPick()
+        seen(R.string.companion_item_against, "Zeus")
+    }
+
+    @Test
     fun `no teleport closes the page, the words are under it`() {
         show(live())
         openPick()

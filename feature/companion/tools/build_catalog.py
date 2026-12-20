@@ -5,7 +5,7 @@ Run it again after every patch, standard library only:
     python feature/companion/tools/build_catalog.py --game "N:/SteamLibrary/steamapps/common/dota 2 beta"
 
 --game is the folder of the installed and updated Dota: the prices, the shop and the names are read from its pak01_dir.vpk
-(shops.txt is nowhere else, the GitHub trackers do not keep it). The recommended items (but BOUGHT) and the folder names come from the
+(shops.txt is nowhere else, the GitHub trackers do not keep it). The folder names come from the
 assets of the app, the faces from hero_art.json next to this file. That file is kept by hand: a new hero has to be added to
 it, the script says which one is missing. Read what it prints, then run the tests of :feature:companion:engine.
 
@@ -23,17 +23,6 @@ ROOT = Path(__file__).resolve().parents[3]
 ASSETS = ROOT / "core/database/src/main/assets"
 OUT = ROOT / "feature/companion/engine/src/main/resources/companion"
 HERO_ART = Path(__file__).with_name("hero_art.json")
-
-# The wiki has no list of items for these heroes: what the professionals bought for them in December 2026, in the order of time.
-BOUGHT = {
-    "invoker": "hand_of_midas meteor_hammer kaya travel_boots black_king_bar blink ultimate_scepter soul_booster shivas_guard octarine_core "
-               "aghanims_shard sheepstick refresher",
-    "kez": "power_treads falcon_blade desolator black_king_bar ultimate_scepter blink manta greater_crit swift_blink sphere monkey_king_bar skadi satanic",
-    "largo": "phase_boots kaya meteor_hammer pers kaya_and_sange lotus_orb aghanims_shard black_king_bar ultimate_scepter sphere octarine_core",
-    "primal_beast": "phase_boots blink aghanims_shard black_king_bar heart ultimate_scepter armlet shivas_guard berserkers_sabatons sphere",
-    "ringmaster": "bloodslinger arcane_boots essence_distiller pavise solar_crest cyclone force_staff blink glimmer_cape aeon_disk aether_lens ultimate_scepter",
-    "warlock": "bloodslinger arcane_boots ancient_janggo pavise solar_crest glimmer_cape force_staff vladmir aghanims_shard ultimate_scepter blink refresher",
-}
 
 # The sections of shops.txt that are on the screen of a normal match. The others are side shops that the map has no more,
 # copies for the time before the horn and events.
@@ -172,34 +161,14 @@ def build_items(files):
     return items
 
 
-def build_heroes(files, items):
+def build_heroes(files):
     in_game = set(re.findall(r"heroes/(npc_dota_hero_\w+)\.txt", files["scripts/npc/npc_heroes.txt"]))
     art = json.loads(HERO_ART.read_text(encoding="utf-8"))
-    by_name = {}
-    for item in items:
-        by_name.setdefault(item["name"].lower(), item["valve"])
-
-    heroes, unknown_items, no_items = [], {}, []
+    heroes = []
     for path in sorted((ASSETS / "heroes").glob("*/en/description.json")):
         hero = json.loads(path.read_text(encoding="utf-8"))
-        key, recommended = path.parents[1].name, []
-        for section in hero["wiki"].get("recommendedItems") or []:
-            for entry in section["entries"]:
-                name = entry["name"]
-                if not name:
-                    continue
-                valve = by_name.get(name.lower())
-                if valve is None:
-                    unknown_items.setdefault(name, []).append(key)
-                elif valve not in recommended:
-                    recommended.append(valve)
-        recommended = recommended or BOUGHT.get(key, "").split()
-        if not recommended:
-            no_items.append(key)
-        heroes.append({"valve": hero["key"], "key": key, "name": hero["name"], "recommended": recommended, "art": art.get(hero["key"])})
+        heroes.append({"valve": hero["key"], "key": path.parents[1].name, "name": hero["name"], "art": art.get(hero["key"])})
     report("heroes the game does not know", [hero["key"] for hero in heroes if hero["valve"] not in in_game])
-    report("heroes without recommended items", no_items)
-    report("recommended, but not sold", [f"{name}: {', '.join(keys)}" for name, keys in sorted(unknown_items.items())])
     if no_art := [hero["valve"] for hero in heroes if hero["art"] is None]:
         raise SystemExit(f"add to {HERO_ART.name}: {no_art}")
     return heroes
@@ -244,7 +213,7 @@ def main():
     })
     items = build_items(files)
     write("items.json", items)
-    write("heroes.json", build_heroes(files, items))
+    write("heroes.json", build_heroes(files))
     write("neutrals.json", build_neutrals(files["scripts/npc/neutral_items.txt"]))
 
 

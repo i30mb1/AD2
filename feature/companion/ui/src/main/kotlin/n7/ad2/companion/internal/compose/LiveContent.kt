@@ -89,7 +89,7 @@ internal fun LiveContent(
                         Rune(rune, if (screen.isLarge) 96 else 74)
                     }
                 }
-                val goal = @Composable { minHeight: Dp -> if (plate != null) LivePlate(plate, actions, minHeight = minHeight) }
+                val goal = @Composable { minHeight: Dp -> if (plate != null) LivePlate(plate, match.against, actions, minHeight = minHeight) }
                 if (screen.isWide) WideColumns(screen, insets, top, facts, goal) else OneColumn(insets, top, facts, goal)
             }
         }

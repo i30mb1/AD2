@@ -106,6 +106,7 @@ internal class TrackedMatch(private val id: String, private val catalog: Catalog
     private var isTurbo = false
     private var owned = emptyMap<String, Int>()
     private var options = emptyList<Item>()
+    private var against = emptyMap<String, Hero>()
     private var question: Plate.Question? = null
     private var plate: Plate? = null
     private var death: Death? = null
@@ -207,6 +208,7 @@ internal class TrackedMatch(private val id: String, private val catalog: Catalog
             owned = owned,
             skill = if (phase == Phase.PICK) null else knownHero?.skills?.let { nextSkill(it, hero, packet.abilities, packet.talents) },
             enemies = enemies.show(gameTime + passed),
+            against = against,
             craft = if (phase == Phase.PLAY && clock != null) craft(clock) else null,
         )
     }
@@ -252,10 +254,15 @@ internal class TrackedMatch(private val id: String, private val catalog: Catalog
         packet.items?.let { owned = purchases.update(it, player.gold, isKept = hero.name == "npc_dota_hero_lone_druid", now = now) }
         candidates.forget(purchases.undone)
         death = deaths.update(hero, player.deaths)
-        options = knownHero?.let { candidates.of(it, owned, hero, map.clock ?: 0, isTurbo) }.orEmpty()
+        val rivals = enemies.show(gameTime).map(Enemy::hero)
+        against = rivals.flatMap { rival -> catalog.against.mapNotNull { (item, heroes) -> heroes[rival.valve]?.let { Triple(item, rival, it) } } }
+            .sortedBy { (_, _, times) -> times }.associate { (item, rival) -> item to rival }
+        val wanted = knownHero?.let { candidates.of(it, owned, hero, map.clock ?: 0, isTurbo, rivals.map(Hero::valve).toSet()) }.orEmpty()
+        val fitting = if (isFull()) wanted.filter(::isGrownFromOwned) else wanted
+        options = fitting.take(USUAL)
         val facts = GoalChooser.Facts(
             hero = knownHero,
-            candidates = if (isFull()) options.filter(::isGrownFromOwned) else options,
+            candidates = fitting,
             owned = owned,
             isStarted = phase == Phase.PLAY,
             isAtRest = death != null || isAtFountain(),
@@ -357,12 +364,7 @@ internal class TrackedMatch(private val id: String, private val catalog: Catalog
     private fun items(slots: IntRange) = slots.mapNotNull { packet.items?.get("slot$it")?.name?.removePrefix(ITEM) }.filter { it != EMPTY && !it.startsWith(RECIPE) }
 
     /** There are six finished items, a new one has nowhere to go. One of them may be in the backpack while Aegis has its place. */
-    private fun isFull(): Boolean = items(ALL_SLOTS).count(::isFinished) >= HERO_SLOTS.count()
-
-    private fun isFinished(valve: String): Boolean {
-        val item = catalog.item(valve) ?: return false
-        return item.cost >= BIG_PRICE && (item.parts.isNotEmpty() || valve in knownHero?.recommended.orEmpty())
-    }
+    private fun isFull(): Boolean = items(ALL_SLOTS).count { catalog.isFinished(it, knownHero) } >= HERO_SLOTS.count()
 
     private fun isGrownFromOwned(item: Item) = catalog.pieces(item).any { it in owned && (catalog.item(it)?.cost ?: 0) >= BIG_PRICE }
 

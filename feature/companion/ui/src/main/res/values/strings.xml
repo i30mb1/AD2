@@ -106,6 +106,7 @@
     <string name="companion_pick_enough">enough gold</string>
     <string name="companion_pick_others">Other options</string>
     <string name="companion_pick_build">Build %1$s</string>
+    <string name="companion_item_against">Often bought against %1$s</string>
     <string name="companion_pick_search">Another item</string>
     <string name="companion_search_hint">Search for an item</string>
     <string name="companion_search_clear">Clear</string>

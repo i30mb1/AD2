@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import n7.ad2.companion.engine.Catalog
+import n7.ad2.companion.engine.Hero
 import n7.ad2.companion.engine.Item
 import n7.ad2.companion.engine.Part
 import n7.ad2.companion.engine.Plate
@@ -49,12 +50,14 @@ import n7.ad2.feature.companion.ui.R
  *
  * @param respawn seconds until the dead hero is back: the player looks here while waiting
  * @param options what is worth building, the goal may be among them
+ * @param against Valve name of an item -> the enemy it is bought against
  * @param owned Valve names of what the player has and how many of them
  */
 @Composable
 internal fun PickPage(
     goal: Plate.Goal?,
     options: List<Item>,
+    against: Map<String, Hero>,
     respawn: Int?,
     owned: Map<String, Int>,
     catalog: Catalog,
@@ -74,11 +77,11 @@ internal fun PickPage(
         },
     ) { bottom ->
         LazyColumn(contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 14.dp, bottom = bottom)) {
-            if (goal != null) item { CurrentGoal(goal) }
+            if (goal != null) item { CurrentGoal(goal, against[goal.item.valve]) }
             if (others.isNotEmpty()) item { Heading(stringResource(R.string.companion_pick_others), 24, Modifier.padding(top = 18.dp, bottom = 10.dp)) }
             items(others, key = Item::valve) { item ->
                 HairLine()
-                OtherGoal(item, ownedParts(item, owned).zip(item.parts) { isOwned, part -> catalog.item(part) to isOwned }, onPick)
+                OtherGoal(item, against[item.valve], ownedParts(item, owned).zip(item.parts) { isOwned, part -> catalog.item(part) to isOwned }, onPick)
             }
             item {
                 HairLine()
@@ -92,13 +95,14 @@ internal fun PickPage(
 }
 
 @Composable
-private fun CurrentGoal(goal: Plate.Goal) {
+private fun CurrentGoal(goal: Plate.Goal, enemy: Hero?) {
     Column(Modifier.wider().plate().padding(horizontal = 20.dp, vertical = 18.dp), Arrangement.spacedBy(12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             ItemPicture(goal.item, 72.dp)
             Column(Modifier.weight(1f)) {
                 Body(stringResource(R.string.companion_pick_current), 14, color = Palette.gold, weight = FontWeight.SemiBold)
                 NameAndPrice(goal.item, 20)
+                Against(enemy)
             }
         }
         if (goal.parts.size > 1) Parts(goal)
@@ -155,11 +159,12 @@ internal fun ownedParts(item: Item, owned: Map<String, Int>): List<Boolean> {
 /** @param parts with true for those that are bought already */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun OtherGoal(item: Item, parts: List<Pair<Item?, Boolean>>, onPick: (Item) -> Unit) {
+private fun OtherGoal(item: Item, enemy: Hero?, parts: List<Pair<Item?, Boolean>>, onPick: (Item) -> Unit) {
     Row(Modifier.padding(vertical = 12.dp), Arrangement.spacedBy(12.dp)) {
         ItemPicture(item, 64.dp)
         Column(Modifier.weight(1f)) {
             NameAndPrice(item, 18)
+            Against(enemy)
             if (parts.isNotEmpty()) {
                 FlowRow(Modifier.padding(top = 8.dp, bottom = 6.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
                     parts.forEach { (part, isOwned) -> if (part != null) ItemPicture(part, 40.dp, isOwned = isOwned, description = part.name) }
@@ -169,6 +174,11 @@ private fun OtherGoal(item: Item, parts: List<Pair<Item?, Boolean>>, onPick: (It
         }
         RoundButton(R.drawable.companion_ic_add, stringResource(R.string.companion_pick_build, item.name), { onPick(item) }, Modifier.align(Alignment.CenterVertically).offset(8.dp))
     }
+}
+
+@Composable
+private fun Against(enemy: Hero?) {
+    if (enemy != null) Body(stringResource(R.string.companion_item_against, enemy.name), 15, color = Palette.dim, maxLines = 2)
 }
 
 @Composable

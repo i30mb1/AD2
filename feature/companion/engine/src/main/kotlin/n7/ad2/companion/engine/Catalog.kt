@@ -16,6 +16,9 @@ interface Catalog {
 
     /** What can be crafted for free of the stones of the jungle, the best is the last. */
     val neutrals: List<NeutralTier>
+
+    /** Item -> heroes it is bought against -> how many times more often than usual, only where the difference is sure. */
+    val against: Map<String, Map<String, Float>>
 }
 
 /** @property start seconds of the match */
@@ -40,7 +43,6 @@ data class Item(
 
 /**
  * @property key folder of the hero in the assets of the app
- * @property recommended Valve names of the items people build on the hero, in the order of the app
  * @property art where the face is on the Valve render of the hero
  * @property skills null when nobody plays the hero
  * @property start Valve names of what to buy before the horn, as many times as needed
@@ -49,11 +51,14 @@ data class Hero(
     val valve: String,
     val key: String,
     val name: String,
-    val recommended: List<String>,
+    val builds: Builds,
     val art: HeroArt,
     val skills: SkillBuild? = null,
     val start: List<String> = emptyList(),
-)
+) {
+    /** Valve names of everything that is built on the hero. */
+    val items: Set<String> get() = builds.items
+}
 
 /** Middle of the face as a share of the square render, 0..1 from its left top corner, and the height of the head as a share of it. */
 data class HeroArt(val faceX: Float, val faceY: Float, val headHeight: Float)

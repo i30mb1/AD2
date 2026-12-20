@@ -54,6 +54,8 @@ internal object FakeCatalog : Catalog {
 
     override val neutrals = listOf(NeutralTier(0, setOf("first_tier")), NeutralTier(900, setOf("second_tier")))
 
+    override val against = mapOf("heavens_halberd" to mapOf("npc_dota_hero_1" to 3f, "npc_dota_hero_2" to 1.5f))
+
     override fun item(valve: String): Item? = items[valve]
 
     override fun hero(valve: String): Hero? = heroes[valve]
@@ -66,8 +68,8 @@ internal object FakeCatalog : Catalog {
 
     private fun built(valve: String, cost: Int, recipeCost: Int, vararg parts: String) = Item(valve, valve, valve, cost, parts.toList(), recipeCost, false)
 
-    private fun hero(valve: String, vararg recommended: String) =
-        Hero(valve, valve, valve, recommended.toList(), HeroArt(.5f, .5f, .2f), skills.takeIf { valve == LEGION }, start.takeIf { valve == LEGION }.orEmpty())
+    private fun hero(valve: String, vararg build: String) =
+        Hero(valve, valve, valve, Builds(listOf(build.toList())), HeroArt(.5f, .5f, .2f), skills.takeIf { valve == LEGION }, start.takeIf { valve == LEGION }.orEmpty())
 }
 
 internal const val LEGION = "npc_dota_hero_legion_commander"

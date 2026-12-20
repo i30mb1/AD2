@@ -176,6 +176,15 @@ class MatchTrackerTest {
         assertThat(tick(1000).match?.enemies).containsExactly(Enemy(FakeCatalog.hero(SNIPER)!!, 8))
     }
 
+    @Test
+    fun `it is said which enemy an item is bought against, the one it is for most of all`() {
+        fun seen(number: Int) = GsiMark("minimap_enemyicon", 3, "npc_dota_hero_$number", 100f, 200f)
+
+        assertThat(play(packet(clock = 10, minimap = listOf(seen(2)))).match?.against).containsExactly("heavens_halberd", FakeCatalog.hero("npc_dota_hero_2"))
+        assertThat(play(packet(clock = 20, minimap = listOf(seen(2), seen(1), seen(3)))).match?.against)
+            .containsExactly("heavens_halberd", FakeCatalog.hero("npc_dota_hero_1"))
+    }
+
     private fun shareOf(x: Float, y: Float) = Point(x, y).let { MapShare(it.shareX, it.shareY) }
 
     @Test
@@ -188,7 +197,7 @@ class MatchTrackerTest {
                 hero = FakeCatalog.hero(LEGION),
                 clock = -60,
                 plate = Plate.Question(FakeCatalog.all("phase_boots", "blink", "blade_mail"), null),
-                options = FakeCatalog.hero(LEGION)!!.recommended.map(FakeCatalog::get),
+                options = FakeCatalog.hero(LEGION)!!.builds.now.first().map(FakeCatalog::get),
             ),
         )
         send(packet(clock = 0))
