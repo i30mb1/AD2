@@ -32,6 +32,18 @@ class GsiParserTest {
     }
 
     @Test
+    fun `levels of abilities and the talents that are taken`() {
+        val packet = GsiParser.parse(
+            """{"hero":{"level":16,"attributes_level":1,"talent_1":false,"talent_2":true,"talent_3":true,"talent_4":false},
+            "abilities":{"ability0":{"name":"legion_commander_duel","level":2,"ultimate":true},"ability1":{"level":1}}}""",
+        )!!
+
+        assertThat(packet.abilities).containsExactly("legion_commander_duel", 2)
+        assertThat(packet.talents).containsExactly(10, 15)
+        assertThat(packet.hero).isEqualTo(GsiHero(level = 16, attributes = 1))
+    }
+
+    @Test
     fun `trying a hero has no number, so nothing of it is kept`() {
         assertThat(GsiParser.parse("""{"map":{"name":"hero_demo_main","matchid":"77"}}""")?.map?.matchId).isEqualTo("0")
     }

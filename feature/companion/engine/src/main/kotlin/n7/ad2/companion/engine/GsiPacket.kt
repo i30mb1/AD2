@@ -34,6 +34,10 @@ data class GsiPacket(
     val minimap: List<GsiMark> = emptyList(),
     val buildings: Map<String, Map<String, Int>> = emptyMap(),
     val isWatching: Boolean = false,
+    /** Names and levels. */
+    val abilities: Map<String, Int> = emptyMap(),
+    /** Levels of the talents that are taken: 10, 15, 20, 25. */
+    val talents: Set<Int> = emptySet(),
 )
 
 @Serializable
@@ -80,6 +84,8 @@ data class GsiHero(
     @SerialName("disarmed") val isDisarmed: Boolean = false,
     @SerialName("aghanims_scepter") val hasScepter: Boolean = false,
     @SerialName("aghanims_shard") val hasShard: Boolean = false,
+    val level: Int = 0,
+    @SerialName("attributes_level") val attributes: Int = 0,
 ) {
     internal val place: Point? get() = if (x != null && y != null) Point(x, y) else null
 }
@@ -120,12 +126,23 @@ object GsiParser {
             minimap = root.section("minimap")?.sections()?.values?.map { it.read(GsiMark.serializer()) }.orEmpty(),
             buildings = root.section("buildings")?.sections()?.mapValues { (_, side) -> side.maxHealth() }.orEmpty(),
             isWatching = listOf("player", "hero").any { root.section(it)?.run { "team2" in this || "team3" in this } == true },
+            abilities = root.section("abilities")?.sections()?.values?.mapNotNull { it.level() }.orEmpty().toMap(),
+            talents = root.section("hero")?.talents().orEmpty(),
         )
     }
 
     private fun JsonObject.section(name: String): JsonObject? = get(name) as? JsonObject
 
     private fun JsonObject.sections(): Map<String, JsonObject> = mapNotNull { (name, value) -> (value as? JsonObject)?.let { name to it } }.toMap()
+
+    private fun JsonObject.level(): Pair<String, Int>? {
+        val name = (get("name") as? JsonPrimitive)?.contentOrNull ?: return null
+        return (get("level") as? JsonPrimitive)?.intOrNull?.let { name to it }
+    }
+
+    /** "talent_1" and "talent_2" are the sides of the level 10, "talent_7" and "talent_8" of the level 25. */
+    private fun JsonObject.talents(): Set<Int> =
+        (1..8).filter { (get("talent_$it") as? JsonPrimitive)?.booleanOrNull == true }.mapTo(mutableSetOf()) { 10 + (it - 1) / 2 * 5 }
 
     private fun JsonObject.maxHealth(): Map<String, Int> =
         sections().mapNotNull { (name, building) -> (building["max_health"] as? JsonPrimitive)?.intOrNull?.let { name to it } }.toMap()

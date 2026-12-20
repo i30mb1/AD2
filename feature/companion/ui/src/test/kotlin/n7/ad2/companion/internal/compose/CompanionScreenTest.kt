@@ -37,6 +37,7 @@ import n7.ad2.companion.engine.Phase
 import n7.ad2.companion.engine.Plate
 import n7.ad2.companion.engine.RuneSpot
 import n7.ad2.companion.engine.RuneTimer
+import n7.ad2.companion.engine.Skill
 import n7.ad2.companion.engine.Signal
 import n7.ad2.companion.internal.CompanionState
 import n7.ad2.companion.internal.Reminders
@@ -149,7 +150,7 @@ class CompanionScreenTest {
     @Test
     @Config(sdk = [34], qualifiers = "w360dp-h640dp-xhdpi", fontScale = 1.3f)
     fun `an ordinary minute fits a small phone with large texts`() {
-        show(live())
+        show(live(playing.copy(skill = Skill.Talent(15, Skill.Side.RIGHT))))
 
         val screen = compose.onRoot().getUnclippedBoundsInRoot()
         listOf("18:40", "1:20", "360").forEach { number ->
@@ -158,6 +159,22 @@ class CompanionScreenTest {
             assertThat(place.bottom).isLessThan(screen.bottom)
             assertThat(place.right).isLessThan(screen.right)
         }
+    }
+
+    @Test
+    fun `a free point says where to put it`() {
+        show(live())
+        gone(R.string.companion_skill)
+
+        state = live(playing.copy(skill = Skill.Ability("legion_commander_duel", "Duel")))
+        seen(R.string.companion_skill)
+        seen("Duel")
+        state = live(playing.copy(skill = Skill.Talent(10, Skill.Side.LEFT)))
+        seen(R.string.companion_talent_left)
+        state = live(playing.copy(skill = Skill.Talent(15, Skill.Side.RIGHT)))
+        seen(R.string.companion_talent_right)
+        state = live(playing.copy(skill = Skill.Talent(20, null)))
+        seen(R.string.companion_talent)
     }
 
     @Test

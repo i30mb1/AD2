@@ -57,6 +57,10 @@
     <string name="companion_rune_power">Power rune</string>
     <string name="companion_rune_water">Water rune</string>
     <string name="companion_rune_far">Rune is far</string>
+    <string name="companion_skill">Level up</string>
+    <string name="companion_talent_left">Left talent</string>
+    <string name="companion_talent_right">Right talent</string>
+    <string name="companion_talent">Talent</string>
     <string name="companion_no_teleport">No teleport</string>
     <string name="companion_respawn">Respawn in</string>
     <string name="companion_buyback_stays">Buyback stays</string>

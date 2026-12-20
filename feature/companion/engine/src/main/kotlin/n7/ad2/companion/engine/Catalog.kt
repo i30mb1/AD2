@@ -33,6 +33,7 @@ data class Item(
  * @property key folder of the hero in the assets of the app
  * @property recommended Valve names of the items people build on the hero, in the order of the app
  * @property art where the face is on the Valve render of the hero
+ * @property skills null when nobody plays the hero
  */
 data class Hero(
     val valve: String,
@@ -40,6 +41,7 @@ data class Hero(
     val name: String,
     val recommended: List<String>,
     val art: HeroArt,
+    val skills: SkillBuild? = null,
 )
 
 /** Middle of the face as a share of the square render, 0..1 from its left top corner, and the height of the head as a share of it. */

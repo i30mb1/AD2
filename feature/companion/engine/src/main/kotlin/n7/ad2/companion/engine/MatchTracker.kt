@@ -190,6 +190,7 @@ internal class TrackedMatch(private val id: String, private val catalog: Catalog
             plate = question ?: plate,
             options = options,
             owned = owned,
+            skill = if (phase == Phase.PICK) null else knownHero?.skills?.let { nextSkill(it, hero, packet.abilities, packet.talents) },
         )
     }
 

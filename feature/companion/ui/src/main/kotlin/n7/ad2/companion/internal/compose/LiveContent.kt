@@ -41,6 +41,7 @@ import n7.ad2.companion.engine.Death
 import n7.ad2.companion.engine.LiveMatch
 import n7.ad2.companion.engine.Phase
 import n7.ad2.companion.engine.RuneTimer
+import n7.ad2.companion.engine.Skill
 import n7.ad2.feature.companion.ui.R
 
 /**
@@ -74,6 +75,7 @@ internal fun LiveContent(
             Box(Modifier.offset(shift.x, shift.y)) {
                 val facts = @Composable {
                     if (isWithoutTeleport) NoTeleport()
+                    match.skill?.let { SkillLine(it) }
                     if (death != null) {
                         Respawn(death, screen)
                     } else if (rune != null) {
@@ -132,6 +134,29 @@ internal fun LiveHeader(match: LiveMatch, onSettings: (() -> Unit)?) {
 private fun NoTeleport() {
     Body(stringResource(R.string.companion_no_teleport), 20, Modifier.padding(bottom = 14.dp), Palette.pink, FontWeight.SemiBold)
 }
+
+@Composable
+private fun SkillLine(skill: Skill) {
+    Row(Modifier.padding(bottom = 22.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        SkillPicture(skill)
+        Column {
+            Body(stringResource(R.string.companion_skill), 18, color = Palette.gold, weight = FontWeight.Medium)
+            Body(skill.title, 22, weight = FontWeight.SemiBold)
+        }
+    }
+}
+
+private val Skill.title: String
+    @Composable get() = when (this) {
+        is Skill.Ability -> name
+        is Skill.Talent -> stringResource(
+            when (side) {
+                Skill.Side.LEFT -> R.string.companion_talent_left
+                Skill.Side.RIGHT -> R.string.companion_talent_right
+                null -> R.string.companion_talent
+            },
+        )
+    }
 
 @Composable
 private fun Rune(rune: RuneTimer, size: Int) {

@@ -3,14 +3,15 @@ package n7.ad2.companion.engine
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** Reads the files made by feature/companion/tools/build_catalog.py, each one when it is needed for the first time. */
+/** Reads the files made by build_catalog.py and build_skills.py of feature/companion/tools, each one when it is needed for the first time. */
 class ResourceCatalog : Catalog {
 
     private val items: Map<String, Item> by lazy {
         Json.decodeFromString<List<ItemRow>>(read("items")).associate { it.valve to it.toItem() }
     }
     private val heroes: Map<String, Hero> by lazy {
-        Json.decodeFromString<List<HeroRow>>(read("heroes")).associate { it.valve to it.toHero() }
+        val skills = Json.decodeFromString<Map<String, SkillsRow>>(read("skills"))
+        Json.decodeFromString<List<HeroRow>>(read("heroes")).associate { it.valve to it.toHero(skills[it.valve]) }
     }
 
     /** All the levels of Dagon have one name, the first one stands for them. */
@@ -48,8 +49,12 @@ private class ItemRow(
 
 @Serializable
 private class HeroRow(val valve: String, val key: String, val name: String, val recommended: List<String>, val art: ArtRow) {
-    fun toHero() = Hero(valve, key, name, recommended, HeroArt(art.faceX, art.faceY, art.headHeight))
+    fun toHero(skills: SkillsRow?) =
+        Hero(valve, key, name, recommended, HeroArt(art.faceX, art.faceY, art.headHeight), skills?.run { SkillBuild(steps, names, ultimate) })
 }
+
+@Serializable
+private class SkillsRow(val names: Map<String, String>, val ultimate: String?, val steps: List<String>)
 
 @Serializable
 private class ArtRow(val faceX: Float, val faceY: Float, val headHeight: Float)

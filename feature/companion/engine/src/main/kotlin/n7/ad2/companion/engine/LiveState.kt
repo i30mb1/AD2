@@ -41,6 +41,8 @@ data class LiveMatch(
     val options: List<Item> = emptyList(),
     /** Valve names of everything the player has, in the stash and on the way too, and how many. */
     val owned: Map<String, Int> = emptyMap(),
+    /** There is a free point and this is the place for it. */
+    val skill: Skill? = null,
 )
 
 enum class Phase { PICK, START, PLAY }

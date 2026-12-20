@@ -56,6 +56,10 @@
     <string name="companion_rune_power">Руна силы</string>
     <string name="companion_rune_water">Руна воды</string>
     <string name="companion_rune_far">Руна далеко</string>
+    <string name="companion_skill">Качай</string>
+    <string name="companion_talent_left">Талант слева</string>
+    <string name="companion_talent_right">Талант справа</string>
+    <string name="companion_talent">Талант</string>
     <string name="companion_no_teleport">Нет телепорта</string>
     <string name="companion_respawn">До возрождения</string>
     <string name="companion_buyback_stays">Выкуп останется</string>

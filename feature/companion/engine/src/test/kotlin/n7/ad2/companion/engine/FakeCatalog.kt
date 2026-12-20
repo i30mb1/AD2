@@ -33,6 +33,12 @@ internal object FakeCatalog : Catalog {
         built("odd_thing", 3000, 0, "ogre_axe", "nobody_knows"),
     ).associateBy(Item::valve)
 
+    private val skills = SkillBuild(
+        steps = listOf("press", "odds", "press", "courage", "press", "duel"),
+        names = mapOf("odds" to "Overwhelming Odds", "press" to "Press the Attack", "courage" to "Moment of Courage", "duel" to "Duel"),
+        ultimate = "duel",
+    )
+
     private val heroes = listOf(
         hero(LEGION, "phase_boots", "blink", "blade_mail", "black_king_bar", "heavens_halberd", "assault", "desolator", "travel_boots"),
         hero(SNIPER, "bracer", "aghanims_shard", "ultimate_scepter", "phase_boots", "swift_blink"),
@@ -53,7 +59,8 @@ internal object FakeCatalog : Catalog {
 
     private fun built(valve: String, cost: Int, recipeCost: Int, vararg parts: String) = Item(valve, valve, valve, cost, parts.toList(), recipeCost, false)
 
-    private fun hero(valve: String, vararg recommended: String) = Hero(valve, valve, valve, recommended.toList(), HeroArt(.5f, .5f, .2f))
+    private fun hero(valve: String, vararg recommended: String) =
+        Hero(valve, valve, valve, recommended.toList(), HeroArt(.5f, .5f, .2f), skills.takeIf { valve == LEGION })
 }
 
 internal const val LEGION = "npc_dota_hero_legion_commander"

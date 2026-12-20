@@ -14,6 +14,17 @@ import java.io.File
 
 class ResourceCatalogTest {
 
+    @Test
+    fun `every hero has an order of skills with names`() {
+        heroes.forEach { hero ->
+            val skills = hero.skills!!
+            val abilities = skills.steps.filterNot { it.first().isDigit() }
+            assertWithMessage(hero.valve).that(skills.names.keys).containsExactlyElementsIn(abilities.toSet())
+            assertWithMessage(hero.valve).that(skills.steps.size).isAtLeast(18)
+            assertWithMessage(hero.valve).that(skills.steps.filter { it.first().isDigit() }.map { it.take(2) }).containsExactly("10", "15", "20", "25").inOrder()
+        }
+    }
+
     @get:Rule
     val expect: Expect = Expect.create()
 

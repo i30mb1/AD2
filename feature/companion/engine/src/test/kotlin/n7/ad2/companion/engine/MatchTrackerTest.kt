@@ -83,6 +83,14 @@ class MatchTrackerTest {
     }
 
     @Test
+    fun `a free point is told about before the horn and in the match`() {
+        val abilities = mapOf("odds" to 0, "press" to 0, "courage" to 0, "duel" to 0)
+        val start = packet(clock = -30, map = { it.copy(state = "DOTA_GAMERULES_STATE_PRE_GAME") }, hero = { it.copy(level = 1) })
+        assertThat(send(start.copy(abilities = abilities)).match?.skill).isEqualTo(Skill.Ability("press", "Press the Attack"))
+        assertThat(send(start.copy(abilities = abilities + ("press" to 1))).match?.skill).isNull()
+    }
+
+    @Test
     fun `broken sections do not stop it`() {
         play()
         assertThat(send(packet(clock = 20).copy(hero = null, items = null, buildings = emptyMap())).match?.clock).isEqualTo(20)
