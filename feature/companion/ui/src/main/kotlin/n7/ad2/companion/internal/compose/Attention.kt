@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import n7.ad2.companion.engine.RuneSpot
@@ -43,6 +44,9 @@ import n7.ad2.feature.companion.ui.R
 internal class Touches {
     var count by mutableIntStateOf(0)
         private set
+
+    /** Something goes on by itself on the screen and somebody looks at it without a touch. */
+    var isWatching by mutableStateOf(false)
 
     fun add() {
         count++
@@ -61,13 +65,14 @@ internal fun Modifier.countTouches(touches: Touches): Modifier = pointerInput(to
     false
 }
 
-/** True when nobody touched the screen for [limit] milliseconds. */
+/** True when nobody touched the screen and nothing was watched for [limit] milliseconds. */
 @Composable
 internal fun rememberIsIdle(touches: Touches, limit: Long): Boolean {
     var isIdle by remember { mutableStateOf(false) }
     LaunchedEffect(touches, limit) {
-        snapshotFlow { touches.count }.collectLatest {
+        snapshotFlow { touches.count to touches.isWatching }.collectLatest { (_, isWatching) ->
             isIdle = false
+            if (isWatching) awaitCancellation()
             delay(limit)
             isIdle = true
         }

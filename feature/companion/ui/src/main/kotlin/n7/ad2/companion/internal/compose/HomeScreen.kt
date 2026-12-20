@@ -90,7 +90,7 @@ internal fun HomeScreen(state: CompanionState.Home, actions: CompanionActions, c
     val touches = remember { Touches() }
     val isForgotten = rememberIsIdle(touches, WAIT_FOR_GAME)
     // with an old address nothing will come, so there is nothing to wait for
-    KeepScreenOn(!state.isAddressOld && (state.isDotaAround || !isForgotten))
+    KeepScreenOn(touches.isWatching || !state.isAddressOld && (state.isDotaAround || !isForgotten))
     BackHandler(enabled = isInSettings || match != null) { if (match != null) opened = null else isInSettings = false }
 
     Box(Modifier.fillMaxSize().countTouches(touches)) {
@@ -100,6 +100,7 @@ internal fun HomeScreen(state: CompanionState.Home, actions: CompanionActions, c
                 replay = state.replay?.takeIf { it.matchId == match.summary.matchId }?.replay,
                 isBeingRead = match.summary.matchId in state.untold,
                 catalog = catalog,
+                onWatching = { touches.isWatching = it },
                 onBack = { opened = null },
             )
             isInSettings -> SettingsPage(state.reminders, actions) { isInSettings = false }

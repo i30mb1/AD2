@@ -271,6 +271,40 @@ internal class CompanionViewModelTest {
     }
 
     @Test
+    fun `the screen with the result does not begin the map of the match anew`() = test {
+        store.isConnectedBefore = true
+        val viewModel = viewModel()
+        repeat(MatchRecorder.FLUSH_EVERY) { packet(clock = 400 + it) }
+        packet(clock = 500, state = "POST_GAME", winner = "dire")
+        viewModel.onMatchOpened("77")
+        runCurrent()
+        val replay = (viewModel.state.value as CompanionState.Home).replay!!.replay!!
+        packet(clock = 510, state = "POST_GAME", winner = "dire")
+        viewModel.saveMatch()
+        runCurrent()
+        assertThat(matchStore.read().single().summary.durationSeconds).isEqualTo(510)
+        assertThat((viewModel.state.value as CompanionState.Home).replay!!.replay).isSameInstanceAs(replay)
+    }
+
+    @Test
+    fun `a story that is known is not told again from what is left of the recording`() = test {
+        store.isConnectedBefore = true
+        val first = viewModel()
+        repeat(MatchRecorder.FLUSH_EVERY) { packet(clock = 400 + it) }
+        first.saveMatch()
+        jobs.forEach(Job::cancel)
+        first.viewModelScope.cancel()
+        val story = MatchStory(emptyList(), emptyList(), isRadiant = true, isTurbo = false, isWhole = true, until = 424)
+        matchStore.addStory("77", story)
+
+        val viewModel = viewModel()
+        assertThat((viewModel.state.value as CompanionState.Home).matches.single().story).isEqualTo(story)
+        viewModel.onMatchOpened("77")
+        runCurrent()
+        assertThat((viewModel.state.value as CompanionState.Home).replay!!.replay).isNotNull()
+    }
+
+    @Test
     fun `two results in a row are both kept`() = test {
         store.isConnectedBefore = true
         viewModel()

@@ -48,5 +48,10 @@ class StoryRecordingTest {
         assertThat(fallen.filter { !it.isOwn }.groupingBy { it.kind }.eachCount()).containsExactly(BuildingKind.TOWER, 6, BuildingKind.BARRACKS, 2)
         // the result says 14 as well
         assertThat(replay.kills).hasSize(14)
+        // dead friends and an enemy whose body was found nine seconds later
+        fun isThere(valve: String, clock: Int) = replay.place(replay.heroes.first { it.valve == "npc_dota_hero_$valve" }, clock.toFloat()) != null
+        assertThat(listOf(770, 790, 806, 820).map { isThere("warlock", it) }).containsExactly(true, false, false, true).inOrder()
+        assertThat(listOf(490, 510, 530).map { isThere("witch_doctor", it) }).containsExactly(true, false, true).inOrder()
+        assertThat(listOf(908, 924, 960).map { isThere("juggernaut", it) }).containsExactly(true, false, false).inOrder()
     }
 }

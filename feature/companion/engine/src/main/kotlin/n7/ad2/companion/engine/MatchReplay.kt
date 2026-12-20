@@ -64,9 +64,12 @@ class ReplayHero(val valve: String, val side: ReplaySide, val places: IntArray) 
 @Serializable
 enum class ReplaySide { PLAYER, ALLY, ENEMY }
 
-/** @property fellAt seconds on the clock, null - it stood as long as the phone looked */
+/**
+ * @property fellAt seconds on the clock, null - it stood as long as the phone looked
+ * @property isFallSeen false - it was gone when the phone came back after a while, nobody knows the moment
+ */
 @Serializable
-data class ReplayBuilding(val kind: BuildingKind, val place: MapShare, val isOwn: Boolean, val fellAt: Int?)
+data class ReplayBuilding(val kind: BuildingKind, val place: MapShare, val isOwn: Boolean, val fellAt: Int?, val isFallSeen: Boolean = true)
 
 @Serializable
 enum class BuildingKind { TOWER, BARRACKS, ANCIENT }

@@ -1,5 +1,7 @@
 package n7.ad2.companion.internal.compose
 
+import android.view.View
+import android.view.ViewGroup
 import n7.ad2.companion.engine.Catalog
 import n7.ad2.companion.engine.Item
 import n7.ad2.companion.engine.Link
@@ -146,3 +148,5 @@ internal class RecordedActions : CompanionActions {
         calls += call
     }
 }
+
+internal fun View.keepsScreenOn(): Boolean = keepScreenOn || (this as? ViewGroup)?.let { group -> (0..<group.childCount).any { group.getChildAt(it).keepsScreenOn() } } == true

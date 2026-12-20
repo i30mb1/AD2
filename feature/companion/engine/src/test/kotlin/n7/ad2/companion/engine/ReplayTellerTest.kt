@@ -101,6 +101,45 @@ class ReplayTellerTest {
     }
 
     @Test
+    fun `a dead friend is not on the map until he comes back`() {
+        val place = Point(1000f, 1000f)
+        val body = GsiMark("minimap_death", 0, null, 1001f, 999f)
+        send(clock = 0, marks = listOf(ally(place)))
+        send(clock = 2, marks = listOf(ally(place), body))
+        // the mark of the death is gone long before the hero is back
+        send(clock = 4, marks = listOf(ally(place)))
+        send(clock = 6, marks = listOf(ally(HOME)))
+        // now he only stands there
+        send(clock = 8, marks = listOf(ally(HOME)))
+        val friend = replay.heroes[1]
+        assertThat(listOf(0f, 2f, 4f, 6f, 8f).map { where(friend, it) != null }).containsExactly(true, false, false, true, true).inOrder()
+    }
+
+    @Test
+    fun `nobody knows when a building fell while the phone was away`() {
+        val one = tower(Point(-1000f, -1000f))
+        val two = tower(Point(1000f, 1000f))
+        val three = tower(Point(3000f, 3000f))
+        send(clock = 0, marks = listOf(one, two, three))
+        // the first packet after a silence may have no map
+        send(clock = 600)
+        send(clock = 602, marks = listOf(two, three))
+        send(clock = 604, marks = listOf(three))
+        assertThat(replay.buildings.map { it.fellAt to it.isFallSeen }).containsExactly(602 to false, 604 to true, null to true).inOrder()
+    }
+
+    @Test
+    fun `the ancient of the one who lost falls at the very end`() {
+        val own = tower(Point(-5000f, -5000f), image = "minimap_ancient")
+        val enemy = tower(Point(5000f, 5000f), team = 3, image = "minimap_ancient")
+        repeat(3) { send(clock = it * 2, marks = listOf(own, enemy)) }
+        fun fallen(isWin: Boolean?) = teller.tell(isWin)!!.buildings.map { it.fellAt }
+        assertThat(fallen(isWin = true)).containsExactly(null, 4).inOrder()
+        assertThat(fallen(isWin = false)).containsExactly(4, null).inOrder()
+        assertThat(fallen(isWin = null)).containsExactly(null, null)
+    }
+
+    @Test
     fun `kills of the player, those before the phone came are not known`() {
         send(clock = 600, kills = 3)
         send(clock = 602, kills = 3)

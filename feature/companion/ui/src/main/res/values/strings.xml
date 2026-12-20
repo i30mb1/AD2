@@ -79,6 +79,8 @@
     <string name="companion_replay_tower_own">Your tower fell</string>
     <string name="companion_replay_barracks_enemy">Enemy barracks fell</string>
     <string name="companion_replay_barracks_own">Your barracks fell</string>
+    <string name="companion_replay_ancient_enemy">The enemy Ancient fell</string>
+    <string name="companion_replay_ancient_own">Your Ancient fell</string>
     <string name="companion_replay_kill">Kill</string>
     <string name="companion_replay_death">Death</string>
     <string name="companion_replay_bought">Bought: %1$s</string>

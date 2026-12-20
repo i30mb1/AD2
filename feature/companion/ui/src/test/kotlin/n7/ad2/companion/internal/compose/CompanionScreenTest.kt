@@ -665,8 +665,5 @@ class CompanionScreenTest {
         assertThat(compose.activity.window.decorView.keepsScreenOn()).isFalse()
     }
 
-    private fun android.view.View.keepsScreenOn(): Boolean =
-        keepScreenOn || (this as? android.view.ViewGroup)?.let { group -> (0 until group.childCount).any { group.getChildAt(it).keepsScreenOn() } } == true
-
     private fun org.robolectric.shadows.ShadowVibrator.cancelNow() = compose.activity.getSystemService(VibratorManager::class.java).defaultVibrator.cancel()
 }

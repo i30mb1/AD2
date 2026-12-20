@@ -224,7 +224,7 @@ internal class CompanionViewModel @AssistedInject constructor(
             }
         }
         val summary = state.summary ?: return
-        val isNews = summary.isFinished && !(saved?.matchId == summary.matchId && saved?.isFinished == true)
+        val isNews = summary.isFinished && !isEndSaved(summary.matchId)
         if (isNews || now - savedAt >= SAVE_EVERY) save(summary, now)
         if (isNews) connection.update { it.copy(justPlayed = summary.matchId) }
     }
@@ -252,24 +252,30 @@ internal class CompanionViewModel @AssistedInject constructor(
 
     private fun save(summary: MatchSummary, at: Long) {
         if (summary == saved || !summary.isFinished && summary.durationSeconds < WORTH_KEEPING) return
+        // while the result is on the screen of Dota the summary still changes, the recording does not
+        val isOver = summary.isFinished && !isEndSaved(summary.matchId)
         saved = summary
         savedAt = at
         matches.value = matchStore.save(PlayedMatch(summary, at))
-        if (summary.isFinished) tellStories(listOf(summary.matchId))
+        if (isOver) tellStories(listOf(summary.matchId))
     }
 
+    private fun isEndSaved(matchId: String) = saved?.matchId == matchId && saved?.isFinished == true
+
     private fun tellStories(matchIds: List<String>) {
-        connection.update { it.copy(untold = it.untold + matchIds) }
+        // a story that is known stays: the first files of its recording may be deleted already, only the map is made
+        val told = matches.value.filter { it.story != null }.map { it.summary.matchId }
+        connection.update { it.copy(untold = it.untold + matchIds - told) }
         viewModelScope.launch {
             matchIds.forEach { matchId ->
-                tellStory(matchId)
+                tellStory(matchId, isTold = matchId in told)
                 connection.update { it.copy(untold = it.untold - matchId) }
             }
         }
     }
 
     /** Goes through the recording of the match, it takes a few seconds. */
-    private suspend fun tellStory(matchId: String) {
+    private suspend fun tellStory(matchId: String, isTold: Boolean) {
         withContext(dispatchers.IO) {
             val storyTeller = StoryTeller(catalog)
             val replayTeller = ReplayTeller(catalog)
@@ -280,8 +286,9 @@ internal class CompanionViewModel @AssistedInject constructor(
                     replayTeller.add(it)
                 }
             }
-            replayTeller.tell()?.let { replayStore.save(matchId, it) }
-            storyTeller.tell()?.let { matches.value = matchStore.addStory(matchId, it) }
+            val isWin = matches.value.firstOrNull { it.summary.matchId == matchId }?.summary?.isWin
+            replayTeller.tell(isWin)?.let { replayStore.save(matchId, it) }
+            if (!isTold) storyTeller.tell()?.let { matches.value = matchStore.addStory(matchId, it) }
         }
         // its page may be open already
         if (connection.value.replay?.matchId == matchId) readReplay(matchId)

@@ -102,6 +102,22 @@ class EnemyWatchTest {
     }
 
     @Test
+    fun `a body that was found later is not a living hero`() {
+        look(100, everybody, score = 1, kills = listOf(GsiKill(3, 100f)))
+        look(101, everybody, score = 1)
+        look(102, visible(5) + visible(6, 7, 8, 9, step = 5), score = 1)
+        assertThat(dead(102)).containsExactly(5)
+        // the next time he falls where nobody looks
+        look(150, visible(6, 7, 8, 9), score = 1)
+        look(151, visible(6, 7, 8, 9), score = 2, kills = listOf(GsiKill(3, 151f)))
+        look(155, visible(5, step = 90), score = 2)
+        look(156, visible(5, step = 90), score = 2)
+        assertThat(dead(156)).containsExactly(5)
+        look(157, visible(5, step = 95), score = 2)
+        assertThat(dead(157)).isEmpty()
+    }
+
+    @Test
     fun `nobody is called dead by a guess, nor when an ally dies`() {
         look(100, everybody, score = 1, kills = listOf(GsiKill(3, 100f)))
         look(101, everybody, score = 1)

@@ -15,15 +15,22 @@ class ReplayTeller(private val catalog: Catalog) {
 
     private class Building(val kind: BuildingKind, val isOwn: Boolean) {
         var missingSince: Int? = null
+        var isFallSeen = true
     }
 
     private val enemies = EnemyWatch(catalog)
     private val rows = LinkedHashMap<String, Row>()
     private val buildings = LinkedHashMap<Point, Building>()
+
+    /** Friends who are dead and where they fell: the mark of a friend lies there until he is back. */
+    private val fallen = mutableMapOf<String, Point>()
     private val kills = mutableListOf<Int>()
     private var from: Int? = null
     private var step = 0
     private var score: Int? = null
+
+    /** The step with the last map: not every packet has it. */
+    private var mapStep: Int? = null
 
     fun add(packet: GsiPacket) {
         val map = packet.map ?: return
@@ -42,8 +49,14 @@ class ReplayTeller(private val catalog: Catalog) {
         val isAway = now - step > LATE
         step = now
         rows.getOrPut(name) { Row(ReplaySide.PLAYER) }.set(now, place.share)
-        packet.minimap.filter { it.isHero && it.team == packet.ownTeam && it.unit != name && it.place != Point(0f, 0f) }
-            .forEach { mark -> mark.unit?.let { row(it, ReplaySide.ALLY)?.set(now, mark.place.share) } }
+        val bodies = packet.minimap.filter { it.image == "minimap_death" }.map(GsiMark::place)
+        packet.minimap.filter { it.isHero && it.team == packet.ownTeam && it.unit != name && it.place != Point(0f, 0f) }.forEach { mark ->
+            val friend = mark.unit ?: return@forEach
+            if (bodies.any { it.distanceTo(mark.place) < BODY }) fallen[friend] = mark.place
+            if (fallen[friend] == mark.place) return@forEach
+            fallen -= friend
+            row(friend, ReplaySide.ALLY)?.set(now, mark.place.share)
+        }
         enemies.show(time).forEach { enemy -> enemy.place?.let { row(enemy.hero.valve, ReplaySide.ENEMY)?.set(now, it) } }
         build(packet, clock)
         val known = score
@@ -51,8 +64,12 @@ class ReplayTeller(private val catalog: Catalog) {
         if (known != null && !isAway) repeat((score ?: 0) - known) { kills += clock }
     }
 
-    /** null when there was nothing to see. */
-    fun tell(): MatchReplay? {
+    /**
+     * null when there was nothing to see.
+     *
+     * @param isWin null - nobody knows how the match ended, or it is not over
+     */
+    fun tell(isWin: Boolean? = null): MatchReplay? {
         val start = from ?: return null
         val heroes = rows.entries.sortedBy { it.value.side }.map { (valve, row) ->
             while (row.places.size <= step) row.places += ReplayHero.OUT_OF_SIGHT
@@ -60,7 +77,9 @@ class ReplayTeller(private val catalog: Catalog) {
         }
         val silent = (0..step).filter { index -> heroes.all { it.places[index] == ReplayHero.OUT_OF_SIGHT } }
         heroes.forEach { it.places.bridge(silent) }
-        return MatchReplay(start, heroes, buildings.map { (place, it) -> ReplayBuilding(it.kind, place.share, it.isOwn, it.missingSince) }, kills)
+        // the packet in which the ancient is gone is already about the result and is not in the recording
+        val end = start + step * MatchReplay.STEP
+        return MatchReplay(start, heroes, buildings.map { (place, it) -> ReplayBuilding(it.kind, place.share, it.isOwn, it.missingSince ?: end.takeIf { _ -> it.kind == BuildingKind.ANCIENT && isWin == !it.isOwn }, it.isFallSeen) }, kills)
     }
 
     /** Illusions and other units with a mark of a hero are not in the catalog. */
@@ -70,8 +89,14 @@ class ReplayTeller(private val catalog: Catalog) {
     private fun build(packet: GsiPacket, clock: Int) {
         val marks = packet.minimap.mapNotNull { mark -> mark.building?.let { mark.place to Building(it, mark.team == packet.ownTeam) } }.toMap()
         if (marks.isEmpty()) return
+        val isSeen = step - (mapStep ?: step) <= LATE
+        mapStep = step
         marks.forEach { (place, building) -> buildings.getOrPut(place) { building }.missingSince = null }
-        buildings.forEach { (place, building) -> if (place !in marks && building.missingSince == null) building.missingSince = clock }
+        buildings.forEach { (place, building) ->
+            if (place in marks || building.missingSince != null) return@forEach
+            building.missingSince = clock
+            building.isFallSeen = isSeen
+        }
     }
 
     private val GsiMark.building
@@ -110,6 +135,9 @@ class ReplayTeller(private val catalog: Catalog) {
     private companion object {
         const val RADIANT = 2
         const val DIRE = 3
+
+        /** The mark of a death lies this near to the mark of the hero, in units of the game. */
+        const val BODY = 10f
 
         /** Steps without a packet that are not a hole yet. */
         const val LATE = 6

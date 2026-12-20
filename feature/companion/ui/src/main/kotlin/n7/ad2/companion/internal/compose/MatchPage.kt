@@ -17,6 +17,7 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -48,9 +49,10 @@ import n7.ad2.feature.companion.ui.R
  *
  * @param replay null - there is none or it is still being read
  * @param isBeingRead the recording will tell more in a moment
+ * @param onWatching the match is being played back, or not any more
  */
 @Composable
-internal fun MatchPage(match: PlayedMatch, replay: MatchReplay?, isBeingRead: Boolean, catalog: Catalog, onBack: () -> Unit) {
+internal fun MatchPage(match: PlayedMatch, replay: MatchReplay?, isBeingRead: Boolean, catalog: Catalog, onWatching: (Boolean) -> Unit, onBack: () -> Unit) {
     val summary = match.summary
     val hero = catalog.hero(summary.heroValve)
     val story = match.story
@@ -61,7 +63,7 @@ internal fun MatchPage(match: PlayedMatch, replay: MatchReplay?, isBeingRead: Bo
                 Row(horizontalArrangement = Arrangement.spacedBy(48.dp)) {
                     Column(Modifier.weight(1f)) {
                         Result(match, hero)
-                        Course(summary, story, replay, catalog)
+                        Course(summary, story, replay, catalog, onWatching)
                     }
                     Column(Modifier.weight(1f)) {
                         NextMatch(summary, story, isBeingRead, hero, catalog)
@@ -71,7 +73,7 @@ internal fun MatchPage(match: PlayedMatch, replay: MatchReplay?, isBeingRead: Bo
             } else {
                 Result(match, hero)
                 NextMatch(summary, story, isBeingRead, hero, catalog)
-                Course(summary, story, replay, catalog)
+                Course(summary, story, replay, catalog, onWatching)
                 Purchases(summary, story, hero, catalog)
             }
             Spacer(Modifier.height(bottom + 12.dp))
@@ -131,15 +133,20 @@ private fun NextMatch(summary: MatchSummary, story: MatchStory?, isBeingRead: Bo
 
 /** The map and the deaths under it: a tap on one shows how it came. */
 @Composable
-private fun Course(summary: MatchSummary, story: MatchStory?, replay: MatchReplay?, catalog: Catalog) {
+private fun Course(summary: MatchSummary, story: MatchStory?, replay: MatchReplay?, catalog: Catalog, onWatching: (Boolean) -> Unit) {
     if (story == null) return
     val playback = replay?.let { rememberPlayback(it) }
+    val isWatching = playback?.isPlaying == true
+    DisposableEffect(isWatching) {
+        onWatching(isWatching)
+        onDispose { onWatching(false) }
+    }
     val map = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
     val hasMap = replay != null || story.deaths.any { it.place != null }
     if (hasMap) Title(R.string.companion_replay_title)
     // both the map and the line of time have to be on the screen
-    val side = (windowSize.height - ROOM).coerceIn(MAP_LEAST, MAP_WIDTH)
+    val side = (windowSize.height - ROOM - controlsHeight).coerceIn(MAP_LEAST, MAP_WIDTH)
     Column(Modifier.bringIntoViewRequester(map)) {
         if (hasMap) MatchMap(story, replay, playback, catalog, Modifier.widthIn(max = side).fillMaxWidth())
         if (replay != null && playback != null) ReplayControls(playback, replay, story, catalog, Modifier.widthIn(max = side).padding(top = 8.dp))
@@ -248,7 +255,7 @@ private fun Title(text: Int) = Box(Modifier.padding(top = 22.dp, bottom = 10.dp)
 /** Two columns fit from here. */
 private val WIDE: Dp = 760.dp
 private val MAP_WIDTH = 480.dp
-private val MAP_LEAST = 220.dp
+private val MAP_LEAST = 160.dp
 
-/** The header of the page, the line of time and some air. */
-private val ROOM = 230.dp
+/** The bar of the system, the header of the page and some air. */
+private val ROOM = 100.dp

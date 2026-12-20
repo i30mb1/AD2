@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -17,10 +18,13 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import n7.ad2.companion.engine.MapShare
 import n7.ad2.companion.engine.MatchReplay
 import n7.ad2.companion.engine.MatchStory
+import n7.ad2.companion.engine.ReplayHero
+import n7.ad2.companion.engine.ReplaySide
 import n7.ad2.companion.engine.StoryPurchase
 import n7.ad2.companion.internal.CompanionState
 import n7.ad2.companion.internal.OpenReplay
@@ -43,10 +47,10 @@ internal class MatchPageTest {
 
     private val actions = RecordedActions()
 
-    private fun show(story: MatchStory?, score: String = "11/4/17", isWin: Boolean? = true, justPlayed: Boolean = true, isBeingRead: Boolean = false, hero: String = LEGION, replay: MatchReplay? = null) {
+    private fun show(story: MatchStory?, score: String = "11/4/17", isWin: Boolean? = true, justPlayed: Boolean = true, isBeingRead: Boolean = false, hero: String = LEGION, replay: MatchReplay? = null, isAddressOld: Boolean = false) {
         val match = played(hero, score, isWin, now, listOf("blink", "phase_boots"), story)
         val id = match.summary.matchId
-        state = home(listOf(match), justPlayed = id.takeIf { justPlayed }, untold = if (isBeingRead) setOf(id) else emptySet(), replay = OpenReplay(id, replay))
+        state = home(listOf(match), isAddressOld, justPlayed = id.takeIf { justPlayed }, untold = if (isBeingRead) setOf(id) else emptySet(), replay = OpenReplay(id, replay))
         compose.setContent { CompanionScreen(state, actions, catalog) }
         compose.waitForIdle()
     }
@@ -213,6 +217,69 @@ internal class MatchPageTest {
         // it stops right after the death
         compose.onNodeWithText("24:52", useUnmergedTree = true).assertExists()
         compose.onNodeWithContentDescription(text(R.string.companion_replay_play)).assertExists()
+    }
+
+    @Test
+    fun `the screen does not go dark while a long match is played`() {
+        val long = MatchReplay(0, listOf(ReplayHero(LEGION, ReplaySide.PLAYER, IntArray(2500) { 500_000 })), emptyList(), emptyList())
+        show(story, replay = long)
+        val play = compose.onNodeWithContentDescription(text(R.string.companion_replay_play)).performScrollTo()
+        compose.mainClock.autoAdvance = false
+        play.performClick()
+        compose.mainClock.advanceTimeBy(200_000)
+        compose.onNodeWithContentDescription(text(R.string.companion_replay_pause)).assertExists()
+        gone(R.string.companion_home_dark)
+        // it has ended, and the time without a touch begins from here
+        compose.mainClock.advanceTimeBy(100_000)
+        compose.onNodeWithContentDescription(text(R.string.companion_replay_play)).assertExists()
+        gone(R.string.companion_home_dark)
+        compose.mainClock.advanceTimeBy(140_000)
+        compose.onNodeWithText(text(R.string.companion_home_dark), useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `the phone does not fall asleep while a match is played, with an old address too`() {
+        show(story, replay = replay, isAddressOld = true)
+        val play = compose.onNodeWithContentDescription(text(R.string.companion_replay_play)).performScrollTo()
+        assertThat(compose.activity.window.decorView.keepsScreenOn()).isFalse()
+        compose.mainClock.autoAdvance = false
+        play.performClick()
+        compose.mainClock.advanceTimeBy(500)
+        assertThat(compose.activity.window.decorView.keepsScreenOn()).isTrue()
+    }
+
+    private fun bounds(description: Int) = compose.onNodeWithContentDescription(text(description)).getUnclippedBoundsInRoot()
+
+    @Test
+    @Config(qualifiers = "w780dp-h340dp-xhdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the map and the time fit a low screen together`() {
+        show(story, replay = replay)
+        compose.onNodeWithText("24:50").performScrollTo()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("24:50").performClick()
+        compose.mainClock.advanceTimeBy(9_000)
+        val clock = compose.onNodeWithText("24:52", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertThat(bounds(R.string.companion_death_map).top).isAtLeast(bounds(R.string.companion_back).bottom)
+        assertThat(clock.bottom).isAtMost(340.dp)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h740dp-xhdpi", fontScale = 2f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the words about the moment do not move the deaths`() {
+        show(story, replay = replay)
+        fun room() = compose.onNodeWithText(text(R.string.companion_deaths), useUnmergedTree = true).getUnclippedBoundsInRoot().top - timeLine().getUnclippedBoundsInRoot().top
+        val rooms = listOf(1160, 1000, 605).map { goTo(it); room().value }
+        rooms.forEach { assertThat(it).isWithin(.5f).of(rooms.first()) }
+    }
+
+    @Test
+    fun `a building that fell while the phone was away is not told about`() {
+        val tower = replay.buildings.first()
+        show(story, replay = MatchReplay(replay.from, replay.heroes, listOf(tower.copy(isFallSeen = false)), emptyList()))
+        goTo(605)
+        gone(R.string.companion_replay_tower_own)
     }
 
     @Test

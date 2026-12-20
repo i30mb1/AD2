@@ -34,6 +34,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -42,7 +43,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlin.math.floor
 import n7.ad2.companion.engine.BuildingKind
 import n7.ad2.companion.engine.Catalog
@@ -64,7 +67,7 @@ internal sealed interface ReplayEvent {
 /** In the order of time; of two at the same second the more important one is the later. */
 internal fun events(replay: MatchReplay, story: MatchStory): List<ReplayEvent> = buildList {
     story.purchases.forEach { purchase -> purchase.at?.let { add(ReplayEvent.Purchase(it, purchase.valve)) } }
-    replay.buildings.forEach { building -> building.fellAt?.let { add(ReplayEvent.Fall(it, building)) } }
+    replay.buildings.forEach { building -> if (building.isFallSeen) building.fellAt?.let { add(ReplayEvent.Fall(it, building)) } }
     replay.kills.forEach { add(ReplayEvent.Kill(it)) }
     story.deaths.forEach { add(ReplayEvent.Death(it.at)) }
 }.sortedBy(ReplayEvent::at)
@@ -86,10 +89,10 @@ internal fun ReplayControls(playback: Playback, replay: MatchReplay, story: Matc
             TimeLine(playback, events, Modifier.weight(1f))
         }
         val clock by remember(playback) { derivedStateOf { playback.at?.let { floor(it).toInt() } } }
-        Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = wordsHeight), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             val now = clock
             if (now == null) {
-                Body(stringResource(R.string.companion_replay_hint), 16, color = Palette.dim)
+                Body(stringResource(R.string.companion_replay_hint), 16, color = Palette.dim, maxLines = 2)
             } else {
                 Number(clockText(now), 24, Modifier.widthIn(min = 62.dp))
                 val isSeen = replay.place(replay.heroes.first(), now.toFloat()) != null
@@ -106,12 +109,12 @@ private fun ReplayEvent.words(catalog: Catalog): Pair<String, Color> = when (thi
     is ReplayEvent.Kill -> stringResource(R.string.companion_replay_kill) to Palette.green
     is ReplayEvent.Purchase -> stringResource(R.string.companion_replay_bought, catalog.item(valve)?.name.orEmpty()) to Palette.gold
     is ReplayEvent.Fall -> {
-        val isTower = building.kind == BuildingKind.TOWER
-        if (building.isOwn) {
-            stringResource(if (isTower) R.string.companion_replay_tower_own else R.string.companion_replay_barracks_own) to Palette.pink
-        } else {
-            stringResource(if (isTower) R.string.companion_replay_tower_enemy else R.string.companion_replay_barracks_enemy) to Palette.green
+        val (own, enemy) = when (building.kind) {
+            BuildingKind.TOWER -> R.string.companion_replay_tower_own to R.string.companion_replay_tower_enemy
+            BuildingKind.BARRACKS -> R.string.companion_replay_barracks_own to R.string.companion_replay_barracks_enemy
+            BuildingKind.ANCIENT -> R.string.companion_replay_ancient_own to R.string.companion_replay_ancient_enemy
         }
+        if (building.isOwn) stringResource(own) to Palette.pink else stringResource(enemy) to Palette.green
     }
 }
 
@@ -153,7 +156,8 @@ private fun TimeLine(playback: Playback, events: List<ReplayEvent>, modifier: Mo
             .draggable(
                 state = rememberDraggableState { dragged.floatValue += it; seekTo(dragged.floatValue) },
                 orientation = Orientation.Horizontal,
-                onDragStarted = { dragged.floatValue = it.x; seekTo(it.x) },
+                onDragStarted = { current.hold(); dragged.floatValue = it.x; seekTo(it.x) },
+                onDragStopped = { current.release() },
             ),
     ) {
         fun x(clock: Float) = (clock - from) / length * size.width
@@ -177,6 +181,12 @@ private fun TimeLine(playback: Playback, events: List<ReplayEvent>, modifier: Mo
         drawCircle(Palette.ink, 9.dp.toPx(), thumb)
     }
 }
+
+/** Room for two lines all the time: what is under them must not jump while the match is played. */
+private val wordsHeight: Dp @Composable get() = with(LocalDensity.current) { 17.sp.toDp() } * 1.34f * 2 + 2.dp
+
+/** The line of time with the words under it. */
+internal val controlsHeight: Dp @Composable get() = 48.dp + wordsHeight
 
 /** Seconds of the match a line about something stays. */
 private const val FRESH = 40

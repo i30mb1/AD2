@@ -7,7 +7,6 @@ internal class EnemyWatch(private val catalog: Catalog) {
         /** Seconds of the game. */
         var at: Int? = null
         var place: MapShare? = null
-        var lastPlace: MapShare? = null
         var diedAt = 0
         var deadUntil = 0
         var ultimate: Cast? = null
@@ -50,11 +49,12 @@ internal class EnemyWatch(private val catalog: Catalog) {
         marks.keys.forEach { name -> if (name != null) add(name) }
         enemies.forEach { (name, seen) ->
             val place = marks[name]?.place?.let { MapShare(it.shareX, it.shareY) }
+            // a body may be found later than the hero fell and at another place: only a step before the eyes is life
+            val isWalking = place != null && seen.place != null && place != seen.place
             seen.place = place
             if (place == null) return@forEach
-            if (time > seen.diedAt + LAST_STEP && place != seen.lastPlace) seen.deadUntil = 0
+            if (time > seen.diedAt + LAST_STEP && isWalking) seen.deadUntil = 0
             seen.at = time
-            seen.lastPlace = place
         }
         bury(packet, time)
     }
