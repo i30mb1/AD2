@@ -13,6 +13,7 @@ internal class Purchases(private val catalog: Catalog) {
     private var seen = emptyList<String>()
     private var carried = emptyList<Carried>()
     private var gold = 0
+    private val arrivedAt = mutableMapOf<String, Long>()
 
     /** Given back for the whole price since the last packet: the shop allows it for 10 seconds. */
     var undone = emptySet<String>()
@@ -31,6 +32,7 @@ internal class Purchases(private val catalog: Catalog) {
         val lost = seen.toMutableList().apply { present.forEach { remove(it) } }
         val known = carried.toMutableList()
         present.toMutableList().apply { seen.forEach { remove(it) } }.forEach { arrived ->
+            arrivedAt[arrived] = now
             if (!known.removeFirst(arrived)) {
                 catalog.item(arrived)?.let { built -> takeParts(built) { lost.remove(it) || known.removeFirst(it) } }
             }
@@ -40,7 +42,8 @@ internal class Purchases(private val catalog: Catalog) {
         lost.sortedByDescending(::price).forEach { name ->
             val price = price(name)
             when {
-                price == 0 || gold < GOLD_LIMIT && income < price * REFUND -> known += Carried(name, now)
+                gold >= GOLD_LIMIT -> if (now - (arrivedAt[name] ?: 0) <= UNDO) undone += name
+                price == 0 || income < price * REFUND -> known += Carried(name, now)
                 income >= price * WHOLE -> {
                     undone += name
                     income -= price
@@ -80,6 +83,9 @@ internal class Purchases(private val catalog: Catalog) {
         /** The shop gives back a half, some gold may be lost in the same moment. */
         const val REFUND = .45f
         const val WHOLE = .95f
+
+        /** The shop takes a thing back for the whole price only that long. */
+        const val UNDO = 10_000L
 
         /** There is never more, so nothing is seen of a sale. "Demo Hero" gives that much. */
         const val GOLD_LIMIT = 99_999

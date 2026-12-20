@@ -88,9 +88,9 @@ internal class TrackedMatch(private val id: String, private val catalog: Catalog
     var summary: MatchSummary? = null
         private set
 
-    private val purchases = Purchases(catalog)
-    private val candidates = Candidates(catalog)
-    private val goals = GoalChooser(catalog)
+    private var purchases = Purchases(catalog)
+    private var candidates = Candidates(catalog)
+    private var goals = GoalChooser(catalog)
     private val plates = PlateBuilder(catalog)
     private val deaths = DeathWatch()
     private val gate = SignalGate()
@@ -140,19 +140,31 @@ internal class TrackedMatch(private val id: String, private val catalog: Catalog
         val silence = packetAt?.let { now - it }
         // here it is still the packet before: in a pause Dota is silent, it is not a gap
         val isGap = silence == null || silence > FADES && !map.isPaused
+        val hero = packet.hero
+        if (packet.map?.isHeroDemo == true && hero != null && this.packet.hero?.let { it.isReset(hero) } == true) startOver()
         this.packet = packet
         packetAt = now
         gameTime = map.gameTime ?: gameTime
         isOver = map.isOver
         val clock = map.clock ?: 0
-        if (silence == null && clock > FIRST_MINUTE || silence != null && silence > LONG_SILENCE) {
+        if (!map.isHeroDemo && (silence == null && clock > FIRST_MINUTE || silence != null && silence > LONG_SILENCE)) {
             isComplete = false
             unsureUntil = now + UNSURE
         }
-        gate.update(hero, isGap, map.isPaused, now)
+        gate.update(this.hero, isGap, map.isPaused, now)
         if (phase != Phase.PICK) play(now)
         if (phase == Phase.PLAY) call(clock, isRuneOn, isTeleportOn, now)
         if (phase == Phase.PLAY || isOver) sum(isListed, clock)
+    }
+
+    /** "Demo Hero" goes on with another hero, or with the same one from the first level. */
+    private fun GsiHero.isReset(next: GsiHero) = name != null && next.name != null && name != next.name || next.level in 1..<level
+
+    private fun startOver() {
+        purchases = Purchases(catalog)
+        candidates = Candidates(catalog)
+        goals = GoalChooser(catalog)
+        plate = null
     }
 
     val picked: PickedGoal? get() = goals.byHand?.takeIf { id != NO_ID }?.let { PickedGoal(id, it.item.valve, it.had) }
@@ -217,6 +229,7 @@ internal class TrackedMatch(private val id: String, private val catalog: Catalog
             isAtRest = death != null || isAtFountain(),
             hasScepter = hero.hasScepter,
             hasShard = hero.hasShard,
+            undone = purchases.undone,
         )
         question = goals.update(facts, now)
         plan(now)
@@ -252,7 +265,7 @@ internal class TrackedMatch(private val id: String, private val catalog: Catalog
 
     private fun build(goal: Item, gold: Int, shown: Plate.Goal?): Plate.Goal {
         val shop = when {
-            isTurbo -> PlateBuilder.SecretShop.HERE
+            isTurbo || map.isHeroDemo -> PlateBuilder.SecretShop.HERE
             death != null || isAtFountain() -> PlateBuilder.SecretShop.LAST
             packet.minimap.any { it.image == "minimap_secretshop" && hero.isCloserThan(AT_SHOP, it.place) } -> PlateBuilder.SecretShop.HERE
             else -> PlateBuilder.SecretShop.FAR

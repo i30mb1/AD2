@@ -50,11 +50,11 @@ private class ItemRow(
 @Serializable
 private class HeroRow(val valve: String, val key: String, val name: String, val recommended: List<String>, val art: ArtRow) {
     fun toHero(skills: SkillsRow?) =
-        Hero(valve, key, name, recommended, HeroArt(art.faceX, art.faceY, art.headHeight), skills?.run { SkillBuild(steps, names, ultimate) })
+        Hero(valve, key, name, recommended, HeroArt(art.faceX, art.faceY, art.headHeight), skills?.run { SkillBuild(steps, names, ultimate, keys, ultimateLevels) })
 }
 
 @Serializable
-private class SkillsRow(val names: Map<String, String>, val ultimate: String?, val steps: List<String>)
+private class SkillsRow(val names: Map<String, String>, val keys: Map<String, Char>, val ultimate: String?, val ultimateLevels: List<Int>, val steps: List<String>)
 
 @Serializable
 private class ArtRow(val faceX: Float, val faceY: Float, val headHeight: Float)

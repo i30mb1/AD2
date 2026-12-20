@@ -62,7 +62,6 @@ import androidx.compose.ui.unit.toSize
 import coil.compose.AsyncImage
 import n7.ad2.companion.engine.Hero
 import n7.ad2.companion.engine.Item
-import n7.ad2.companion.engine.Skill
 import n7.ad2.feature.companion.ui.R
 
 internal val plateShape = RoundedCornerShape(22.dp)
@@ -225,19 +224,6 @@ internal fun ItemPicture(
     }
 }
 
-/** The picture of an ability, a small tree for a talent. */
-@Composable
-internal fun SkillPicture(skill: Skill) {
-    val shape = RoundedCornerShape(9.dp)
-    Box(Modifier.size(52.dp).clip(shape).background(Brush.verticalGradient(listOf(Color(0xFF3A2F25), Color(0xFF241D18)))), Alignment.Center) {
-        when (skill) {
-            is Skill.Ability -> AsyncImage("file:///android_asset/images/abilities/${skill.valve}.webp", null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            is Skill.Talent -> Glyph(R.drawable.companion_ic_talent, 34.dp, color = Palette.gold)
-        }
-        Box(Modifier.fillMaxSize().pictureEdge(shape))
-    }
-}
-
 /** The green mark of a part that is bought, with a dark ring to stand off the picture. */
 @Composable
 private fun Tick(modifier: Modifier) {
@@ -257,7 +243,7 @@ internal fun HeroPicture(hero: Hero?, modifier: Modifier = Modifier) {
 
 internal fun heroPicture(hero: Hero): String = "file:///android_asset/heroes/${hero.key}/full.webp"
 
-private fun Modifier.pictureEdge(shape: Shape): Modifier = border(
+internal fun Modifier.pictureEdge(shape: Shape): Modifier = border(
     width = 1.dp,
     brush = Brush.verticalGradient(0f to Color(0xFFFFEBD0).copy(alpha = .45f), .2f to Color(0xFFFFE2B4).copy(alpha = .22f)),
     shape = shape,

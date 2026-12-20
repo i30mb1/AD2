@@ -11,6 +11,7 @@ internal class GoalChooser(private val catalog: Catalog) {
      * @property isStarted the horn was there
      * @property isAtRest dead or at the fountain, the player has time for a question
      * @property hasScepter in a slot or already inside the hero, as [hasShard]
+     * @property undone things that were given back to the shop a moment after they were bought
      */
     class Facts(
         val hero: Hero?,
@@ -20,12 +21,15 @@ internal class GoalChooser(private val catalog: Catalog) {
         val isAtRest: Boolean,
         val hasScepter: Boolean,
         val hasShard: Boolean,
+        val undone: Set<String>,
     )
 
     /** @property had how many of them there were at the moment of the pick */
     class Pick(val item: Item, val had: Int)
 
     private class Asked(val part: String, val since: Long)
+
+    private class Bought(val item: Item, val isByHand: Boolean)
 
     val goal: Item? get() = byRecipe.lastOrNull() ?: byHand?.item ?: byPart ?: first
 
@@ -37,11 +41,14 @@ internal class GoalChooser(private val catalog: Catalog) {
 
     private var hero: Hero? = null
     private var owned = emptyMap<String, Int>()
-    private var since = emptyMap<String, Long>()
 
-    /** Parts that said their word already. */
-    private var settled = emptySet<String>()
-    private var answered = emptySet<String>()
+    /** When every one of the things came, the oldest is the first. */
+    private var since = emptyMap<String, List<Long>>()
+
+    /** Parts that said their word already and how many of them: one more is news. */
+    private var settled = emptyMap<String, Int>()
+    private var answered = emptyMap<String, Int>()
+    private var bought: Bought? = null
     private var question: Asked? = null
     private var hasBoots = false
 
@@ -49,9 +56,9 @@ internal class GoalChooser(private val catalog: Catalog) {
         byHand = Pick(item, count(item, owned))
         byRecipe = emptyList()
         byPart = null
-        question?.let { answered += it.part }
+        question?.let { answered += it.part to owned.getOrDefault(it.part, 0) }
         question = null
-        settled = owned.keys
+        settled = owned
     }
 
     /** Goes on with a pick made before the phone was away. */
@@ -62,9 +69,11 @@ internal class GoalChooser(private val catalog: Catalog) {
     /** @return the question to show now */
     fun update(facts: Facts, now: Long): Plate.Question? {
         val recipes = (facts.owned.keys - owned.keys).filter { it.startsWith(RECIPE) }.mapNotNull { catalog.item(it.removePrefix(RECIPE)) }.filter { it.cost >= BIG_PRICE }
+        val last = goal?.let { Bought(it, isByHand = byRecipe.isEmpty() && byHand != null) }
+        val had = last?.let { count(it.item, owned) } ?: 0
         owned = facts.owned
-        since = owned.keys.associateWith { since[it] ?: now }
-        settled = settled intersect owned.keys
+        since = owned.mapValues { (name, count) -> since[name].orEmpty().take(count).let { known -> known + List(count - known.size) { now } } }
+        settled = settled.filterKeys(owned::containsKey).mapValues { (name, count) -> minOf(count, owned.getValue(name)) }
         if (hero?.valve != facts.hero?.valve) first = null
         hero = facts.hero
 
@@ -72,9 +81,11 @@ internal class GoalChooser(private val catalog: Catalog) {
         byHand = byHand?.takeIf { count(it.item, owned) <= it.had && !facts.isEaten(it.item) }
         if (byPart != null && !isGoing(byPart, facts.candidates)) {
             byPart = null
-            settled = emptySet()
+            settled = emptyMap()
         }
         first = first?.takeIf { it in facts.candidates } ?: facts.candidates.firstOrNull()
+        if (last != null && count(last.item, owned) > had) bought = last
+        if (byHand == null) takeBack(facts.undone)
         if (byHand != null) return null
         turnToBoots(facts.candidates)
         if (!facts.isStarted) return Plate.Question(facts.candidates.take(OPTIONS), null).takeIf { byRecipe.isEmpty() && it.options.size > 1 }
@@ -88,35 +99,59 @@ internal class GoalChooser(private val catalog: Catalog) {
         if (isBought && goal?.let { catalog.pieces(it).any(owned::containsKey) } != true) byPart = candidates.firstOrNull(catalog::isBoots)
     }
 
-    private fun weighParts(facts: Facts, now: Long): Plate.Question? {
-        val inGoal = (byPart ?: first)?.let(catalog::pieces).orEmpty()
-        val parts = owned.keys.filter { it !in settled && it !in inGoal && now - since.getValue(it) >= LIES }
-            .mapNotNull(catalog::item)
-            .filter { it.cost >= BIG_PRICE && it.valve !in hero?.recommended.orEmpty() }
-            .sortedByDescending(Item::cost)
-            .associateWith { part -> facts.candidates.filter { part.valve in catalog.pieces(it) } }
-
-        question = question?.takeIf { asked -> parts.any { (part, options) -> part.valve == asked.part && options.size > 1 } }
-        parts.forEach { (part, options) ->
-            when {
-                options.size == 1 -> return turnTo(options.first())
-                options.isEmpty() || part.valve in answered -> settled += part.valve
-                question == null && facts.isAtRest -> question = Asked(part.valve, now)
-            }
+    /** The goal that was bought by mistake and given back is the goal again. */
+    private fun takeBack(undone: Set<String>) {
+        val mistake = bought?.takeIf { it.item.valve in undone } ?: return
+        bought = null
+        if (mistake.isByHand) {
+            byHand = Pick(mistake.item, count(mistake.item, owned))
+        } else {
+            byPart = null
+            first = mistake.item
         }
-        val asked = question ?: return null
-        val (part, options) = parts.entries.first { it.key.valve == asked.part }
-        if (now - asked.since >= ANSWER) {
-            answered += asked.part
+    }
+
+    /** The candidate with the most gold in its parts is what the player builds. */
+    private fun weighParts(facts: Facts, now: Long): Plate.Question? {
+        val parts = since.mapValues { (_, times) -> times.count { now - it >= LIES } }
+            .filter { (name, count) -> count > 0 && price(name) > LANE_PRICE && name !in hero?.recommended.orEmpty() }
+        val worth = facts.candidates.associateWith { worth(it, parts) }
+        val best = worth.values.maxOrNull() ?: 0
+        val leaders = worth.filterValues { it == best }.keys
+        // an item and the one it grows into have the same parts
+        val options = leaders.filter { item -> catalog.pieces(item).let { pieces -> leaders.none { it.valve in pieces } } }
+        val news = parts.filter { (name, count) -> count > maxOf(settled[name] ?: 0, answered[name] ?: 0) && options.any { name in catalog.pieces(it) } }.keys
+        if (best < BIG_PRICE || worth[byPart ?: first] == best || news.isEmpty()) {
+            question = null
+            return null
+        }
+        if (options.size == 1) return turnTo(options.first())
+
+        val part = news.maxBy(::price)
+        val asked = question?.takeIf { it.part == part } ?: Asked(part, now).takeIf { facts.isAtRest }
+        question = asked
+        if (asked != null && now - asked.since >= ANSWER) {
+            answered += part to parts.getValue(part)
             return turnTo(options.first())
         }
-        return Plate.Question(options.take(OPTIONS), part).takeIf { facts.isAtRest }
+        return Plate.Question(options.take(OPTIONS), catalog.item(part)).takeIf { facts.isAtRest }
     }
+
+    /** The price of everything from [parts] that goes into [item]. */
+    private fun worth(item: Item, parts: Map<String, Int>): Int {
+        val left = parts.toMutableMap()
+        fun Item.worth(): Int = this.parts.sumOf { part ->
+            if (left.merge(part, -1, Int::plus)!! >= 0) price(part) else catalog.item(part)?.worth() ?: 0
+        }
+        return item.worth()
+    }
+
+    private fun price(valve: String) = catalog.item(valve)?.cost ?: 0
 
     private fun turnTo(item: Item): Plate.Question? {
         byPart = item
         question = null
-        settled = owned.keys
+        settled = owned
         return null
     }
 
@@ -137,5 +172,8 @@ internal class GoalChooser(private val catalog: Catalog) {
         const val OPTIONS = 3
         const val LIES = 10_000L
         const val ANSWER = 20_000L
+
+        /** Branches, circlets and rings of the first minutes go into many things and say nothing. */
+        const val LANE_PRICE = 200
     }
 }

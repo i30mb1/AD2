@@ -52,5 +52,9 @@ internal sealed interface CompanionState {
 @Serializable
 internal data class PlayedMatch(val summary: MatchSummary, val playedAt: Long)
 
-/** What the phone may shake for. */
-internal data class Reminders(val isRuneOn: Boolean = true, val isTeleportOn: Boolean = true)
+/**
+ * What the player wants to be told.
+ *
+ * @property areKeysOn which buttons put a point into an ability: right only for the usual ones
+ */
+internal data class Reminders(val isRuneOn: Boolean = true, val isTeleportOn: Boolean = true, val areKeysOn: Boolean = true)

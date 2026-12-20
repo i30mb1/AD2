@@ -123,4 +123,17 @@ class PurchasesTest {
 
         assertThat(see(emptyMap(), after = 2000, isKept = true)).containsExactly("mithril_hammer", 1)
     }
+
+    @Test
+    fun `at the limit of gold a thing that stayed for a moment is undone, an old one is sold`() {
+        see(emptyMap(), gold = 99_999)
+        see(slots("blink"), gold = 99_999)
+        see(emptyMap(), gold = 99_999, after = 5)
+        assertThat(purchases.undone).containsExactly("blink")
+
+        see(slots("blink"), gold = 99_999)
+        see(slots("blink"), gold = 99_999, after = 8)
+        see(emptyMap(), gold = 99_999, after = 8)
+        assertThat(purchases.undone).isEmpty()
+    }
 }

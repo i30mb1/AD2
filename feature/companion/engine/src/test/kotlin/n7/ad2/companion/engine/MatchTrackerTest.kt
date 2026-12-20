@@ -499,4 +499,27 @@ class MatchTrackerTest {
         assertThat(goal.item.valve).isEqualTo("desolator")
         assertThat(tracker.state.summary?.isComplete).isTrue()
     }
+
+    private fun demo(clock: Int, items: Map<String, GsiItem>, level: Int, hero: String = LEGION) = packet(
+        clock = clock, items = items, player = { it.copy(gold = 99_999) }, hero = { it.copy(level = level, name = hero) },
+        map = { it.copy(name = "hero_demo_main", matchId = "0", customGame = "hero_demo") },
+    )
+
+    @Test
+    fun `a hero that was reset in Demo Hero starts from nothing`() {
+        send(demo(600, slots("phase_boots", "blink"), level = 6))
+        assertThat(goal.item.valve).isEqualTo("blade_mail")
+        send(demo(610, emptyMap(), level = 1))
+        assertThat(goal.item.valve).isEqualTo("phase_boots")
+        send(demo(620, emptyMap(), level = 1, hero = SNIPER))
+        assertThat(goal.item.valve).isEqualTo("ultimate_scepter")
+    }
+
+    @Test
+    fun `Demo Hero has one shop and is not a match somebody joined late`() {
+        val plate = send(demo(600, slots("phase_boots", "blink", "blade_mail", "black_king_bar", "heavens_halberd"), level = 6)).match?.plate as Plate.Goal
+        assertThat(plate.item.valve).isEqualTo("assault")
+        assertThat(plate.isReady).isTrue()
+        assertThat(plate.isSecretShop).isFalse()
+    }
 }

@@ -22,6 +22,7 @@ internal class CompanionStore @Inject constructor(application: Application) {
         const val KEY_PICKED_HAD = "picked_had"
         const val KEY_IS_RUNE_ON = "is_rune_on"
         const val KEY_IS_TELEPORT_ON = "is_teleport_on"
+        const val KEY_ARE_KEYS_ON = "are_keys_on"
     }
 
     private val preferences = application.getSharedPreferences("companion", Context.MODE_PRIVATE)
@@ -57,10 +58,15 @@ internal class CompanionStore @Inject constructor(application: Application) {
         }
 
     var reminders: Reminders
-        get() = Reminders(isRuneOn = preferences.getBoolean(KEY_IS_RUNE_ON, true), isTeleportOn = preferences.getBoolean(KEY_IS_TELEPORT_ON, true))
+        get() = Reminders(
+            isRuneOn = preferences.getBoolean(KEY_IS_RUNE_ON, true),
+            isTeleportOn = preferences.getBoolean(KEY_IS_TELEPORT_ON, true),
+            areKeysOn = preferences.getBoolean(KEY_ARE_KEYS_ON, true),
+        )
         set(value) = preferences.edit {
             putBoolean(KEY_IS_RUNE_ON, value.isRuneOn)
             putBoolean(KEY_IS_TELEPORT_ON, value.isTeleportOn)
+            putBoolean(KEY_ARE_KEYS_ON, value.areKeysOn)
         }
 
     private fun newToken(): String = ByteArray(TOKEN_BYTES).also(SecureRandom()::nextBytes).joinToString("") { byte -> "%02x".format(byte) }

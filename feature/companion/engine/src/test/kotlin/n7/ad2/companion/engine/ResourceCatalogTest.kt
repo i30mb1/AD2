@@ -156,6 +156,27 @@ class ResourceCatalogTest {
         }
     }
 
+    @Test
+    fun `every hero has something to build`() {
+        val poor = heroes.filter { hero -> hero.recommended.count { requireNotNull(catalog.item(it)).cost >= 900 } < 6 }
+
+        assertThat(poor.map(Hero::key)).containsExactly("bex_&_bogg")
+    }
+
+    @Test
+    fun `every ability of a build has its key`() {
+        heroes.mapNotNull { hero -> hero.skills?.let { hero.key to it } }.forEach { (key, build) ->
+            // Multicast is always on, it has no place among the buttons
+            assertWithMessage(key).that(build.names.keys - build.keys.keys - "ogre_magi_multicast").isEmpty()
+            assertWithMessage(key).that("QWEDFR".toList()).containsAtLeastElementsIn(build.keys.values)
+            assertWithMessage(key).that(build.keys.values).containsNoDuplicates()
+        }
+        val hoodwink = requireNotNull(catalog.hero("npc_dota_hero_hoodwink")?.skills)
+        assertThat(hoodwink.keys).containsExactly("hoodwink_acorn_shot", 'Q', "hoodwink_bushwhack", 'W', "hoodwink_scurry", 'E', "hoodwink_sharpshooter", 'R')
+        assertThat(hoodwink.ultimateLevels).containsExactly(6, 12, 18).inOrder()
+        assertThat(catalog.hero("npc_dota_hero_meepo")?.skills?.ultimateLevels).containsExactly(4, 11, 18, 25).inOrder()
+    }
+
     private fun assertItem(valve: String, cost: Int, recipe: Int, vararg parts: Pair<String, Int>) {
         val item = requireNotNull(catalog.item(valve))
 

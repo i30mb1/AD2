@@ -282,8 +282,8 @@ internal class CompanionViewModelTest {
 
     @Test
     fun `switches are remembered`() = test {
-        viewModel().onRemindersChanged(Reminders(isRuneOn = false))
-        assertThat(CompanionStore(application).reminders).isEqualTo(Reminders(isRuneOn = false, isTeleportOn = true))
+        viewModel().onRemindersChanged(Reminders(isRuneOn = false, areKeysOn = false))
+        assertThat(CompanionStore(application).reminders).isEqualTo(Reminders(isRuneOn = false, isTeleportOn = true, areKeysOn = false))
     }
 
     @Test

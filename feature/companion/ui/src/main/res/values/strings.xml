@@ -44,8 +44,8 @@
     <string name="companion_home_moved">The phone has a new address</string>
     <string name="companion_home_update">Update the file</string>
     <string name="companion_home_matches">Recent matches</string>
-    <string name="companion_home_empty">Play a match and\u00a0you\u00a0will see it here</string>
-    <string name="companion_home_empty_text">Before a game open “My match” and\u00a0put the phone next to you.</string>
+    <string name="companion_home_empty">Just start Dota</string>
+    <string name="companion_home_empty_text">Everything is connected, there is nothing to set up again. When a game begins, the tips will appear here. Results of matches are kept, all but trying a hero.</string>
     <string name="companion_home_dark">Waiting for the game</string>
     <string name="companion_win">Win</string>
     <string name="companion_loss">Loss</string>
@@ -60,7 +60,9 @@
     <string name="companion_skill">Level up</string>
     <string name="companion_talent_left">Left talent</string>
     <string name="companion_talent_right">Right talent</string>
-    <string name="companion_talent">Talent</string>
+    <string name="companion_talent_level">Level %1$d talent</string>
+    <string name="companion_skill_talent_left">Take the left talent</string>
+    <string name="companion_skill_talent_right">Take the right talent</string>
     <string name="companion_no_teleport">No teleport</string>
     <string name="companion_respawn">Respawn in</string>
     <string name="companion_buyback_stays">Buyback stays</string>
@@ -99,5 +101,7 @@
     <string name="companion_reminders">Remind me about</string>
     <string name="companion_reminder_rune">only when you are near</string>
     <string name="companion_reminder_teleport">when you leave the base</string>
+    <string name="companion_keys">Keys for leveling up</string>
+    <string name="companion_reminder_keys">if abilities are on Q\u00a0W\u00a0E\u00a0D\u00a0F\u00a0R in Dota</string>
     <string name="companion_phone">Phone</string>
 </resources>

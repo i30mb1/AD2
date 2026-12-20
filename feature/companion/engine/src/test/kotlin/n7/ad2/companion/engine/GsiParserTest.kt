@@ -39,7 +39,7 @@ class GsiParserTest {
         )!!
 
         assertThat(packet.abilities).containsExactly("legion_commander_duel", 2)
-        assertThat(packet.talents).containsExactly(10, 15)
+        assertThat(packet.talents).containsExactly(2, 3)
         assertThat(packet.hero).isEqualTo(GsiHero(level = 16, attributes = 1))
     }
 

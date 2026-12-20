@@ -174,7 +174,33 @@ class CompanionScreenTest {
         state = live(playing.copy(skill = Skill.Talent(15, Skill.Side.RIGHT)))
         seen(R.string.companion_talent_right)
         state = live(playing.copy(skill = Skill.Talent(20, null)))
-        seen(R.string.companion_talent)
+        seen(R.string.companion_talent_level, 20)
+    }
+
+    @Test
+    fun `the keys of a point stand beside it until they are switched off`() {
+        show(live(playing.copy(skill = Skill.Ability("legion_commander_duel", "Duel", 'R'))))
+        seen("Ctrl")
+        seen("R")
+        // the tree is opened and the side is chosen
+        state = live(playing.copy(skill = Skill.Talent(10, Skill.Side.RIGHT)))
+        gone("Ctrl")
+        seen("U")
+        seen("2")
+        state = live(playing.copy(skill = Skill.Talent(10, Skill.Side.LEFT)))
+        seen("1")
+        state = CompanionState.Live(live(playing.copy(skill = Skill.Talent(10, Skill.Side.LEFT))).live, Reminders(areKeysOn = false))
+        gone("U")
+        seen(R.string.companion_talent_left)
+        state = live(playing.copy(skill = Skill.Ability("ogre_magi_multicast", "Multicast")))
+        gone("Ctrl")
+    }
+
+    @Test
+    fun `a talent says what it gives`() {
+        compose.setContent { SkillLine(Skill.Talent(10, Skill.Side.LEFT), "+200 Health", areKeysOn = true) }
+        seen("+200 Health")
+        seen(R.string.companion_skill_talent_left)
     }
 
     @Test
@@ -474,6 +500,7 @@ class CompanionScreenTest {
         show(home())
 
         seen(R.string.companion_home_empty)
+        seen(R.string.companion_home_empty_text)
         tapIcon(R.string.companion_back)
         assertThat(actions.calls).containsExactly("back")
     }
@@ -484,6 +511,8 @@ class CompanionScreenTest {
 
         seen(R.string.companion_home_moved)
         gone(R.string.companion_home_waiting)
+        // nothing will come to the old address
+        gone(R.string.companion_home_empty)
         tap(R.string.companion_home_update)
         assertThat(actions.calls).containsExactly("connect")
 

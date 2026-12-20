@@ -36,7 +36,7 @@ data class GsiPacket(
     val isWatching: Boolean = false,
     /** Names and levels. */
     val abilities: Map<String, Int> = emptyMap(),
-    /** Levels of the talents that are taken: 10, 15, 20, 25. */
+    /** The talents that are taken: 1 and 2 are the sides of the level 10, 7 and 8 of the level 25. */
     val talents: Set<Int> = emptySet(),
 )
 
@@ -140,9 +140,8 @@ object GsiParser {
         return (get("level") as? JsonPrimitive)?.intOrNull?.let { name to it }
     }
 
-    /** "talent_1" and "talent_2" are the sides of the level 10, "talent_7" and "talent_8" of the level 25. */
     private fun JsonObject.talents(): Set<Int> =
-        (1..8).filter { (get("talent_$it") as? JsonPrimitive)?.booleanOrNull == true }.mapTo(mutableSetOf()) { 10 + (it - 1) / 2 * 5 }
+        (1..8).filter { (get("talent_$it") as? JsonPrimitive)?.booleanOrNull == true }.toSet()
 
     private fun JsonObject.maxHealth(): Map<String, Int> =
         sections().mapNotNull { (name, building) -> (building["max_health"] as? JsonPrimitive)?.intOrNull?.let { name to it } }.toMap()

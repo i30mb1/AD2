@@ -24,6 +24,7 @@ internal object FakeCatalog : Catalog {
         built("heavens_halberd", 2400, 425, "ogre_axe", "helm_of_iron_will"),
         built("blade_mail", 2350, 400, "broadsword", "splintmail"),
         built("assault", 5125, 1300, "buckler", "platemail", "hyperstone"),
+        built("lotus", 4000, 2600, "platemail"),
         built("phase_boots", 1450, 0, "boots", "chainmail", "blades_of_attack"),
         built("travel_boots", 2500, 2000, "boots"),
         built("desolator", 3500, 300, "mithril_hammer", "mithril_hammer"),

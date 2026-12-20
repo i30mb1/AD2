@@ -43,8 +43,8 @@
     <string name="companion_home_moved">Адрес телефона сменился</string>
     <string name="companion_home_update">Обновить файл</string>
     <string name="companion_home_matches">Последние матчи</string>
-    <string name="companion_home_empty">Сыграй матч, и\u00a0здесь появится итог</string>
-    <string name="companion_home_empty_text">Перед игрой открой «Мой матч» и\u00a0положи телефон рядом.</string>
+    <string name="companion_home_empty">Просто запусти\u00a0Dota</string>
+    <string name="companion_home_empty_text">Всё подключено, заново настраивать не\u00a0нужно. Начнётся игра, и\u00a0здесь появятся подсказки. Итоги матчей сохранятся, кроме пробы героя.</string>
     <string name="companion_home_dark">Жду игру</string>
     <string name="companion_win">Победа</string>
     <string name="companion_loss">Поражение</string>
@@ -59,7 +59,9 @@
     <string name="companion_skill">Качай</string>
     <string name="companion_talent_left">Талант слева</string>
     <string name="companion_talent_right">Талант справа</string>
-    <string name="companion_talent">Талант</string>
+    <string name="companion_talent_level">Талант %1$d уровня</string>
+    <string name="companion_skill_talent_left">Качай талант слева</string>
+    <string name="companion_skill_talent_right">Качай талант справа</string>
     <string name="companion_no_teleport">Нет телепорта</string>
     <string name="companion_respawn">До возрождения</string>
     <string name="companion_buyback_stays">Выкуп останется</string>
@@ -98,5 +100,7 @@
     <string name="companion_reminders">О чём напоминать</string>
     <string name="companion_reminder_rune">только если ты рядом</string>
     <string name="companion_reminder_teleport">когда уходишь с базы</string>
+    <string name="companion_keys">Клавиши прокачки</string>
+    <string name="companion_reminder_keys">если способности в\u00a0Dota на\u00a0Q\u00a0W\u00a0E\u00a0D\u00a0F\u00a0R</string>
     <string name="companion_phone">Телефон</string>
 </resources>

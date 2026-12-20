@@ -9,9 +9,9 @@ class GoalChooserTest {
     private val legion = FakeCatalog.all("phase_boots", "blink", "blade_mail", "black_king_bar", "heavens_halberd", "assault", "desolator")
     private var now = 0L
 
-    private fun see(vararg owned: String, candidates: List<Item> = legion, after: Int = 1, isStarted: Boolean = true, isAtRest: Boolean = false, hasScepter: Boolean = false, hasShard: Boolean = false): Plate.Question? {
+    private fun see(vararg owned: String, candidates: List<Item> = legion, after: Int = 1, isStarted: Boolean = true, isAtRest: Boolean = false, hasScepter: Boolean = false, hasShard: Boolean = false, undone: Set<String> = emptySet()): Plate.Question? {
         now += after * 1000L
-        return chooser.update(GoalChooser.Facts(FakeCatalog.hero(LEGION), candidates.filter { it.valve !in owned }, bag(*owned), isStarted, isAtRest, hasScepter, hasShard), now)
+        return chooser.update(GoalChooser.Facts(FakeCatalog.hero(LEGION), candidates.filter { it.valve !in owned }, bag(*owned), isStarted, isAtRest, hasScepter, hasShard, undone), now)
     }
 
     private val goal get() = chooser.goal?.valve
@@ -168,7 +168,7 @@ class GoalChooserTest {
     @Test
     fun `a bought recommended item is not a part`() {
         val hero = FakeCatalog.hero(LEGION)!!.copy(recommended = listOf("blink", "phase_boots", "swift_blink"))
-        val facts = GoalChooser.Facts(hero, FakeCatalog.all("phase_boots", "swift_blink"), bag("blink"), isStarted = true, isAtRest = false, hasScepter = false, hasShard = false)
+        val facts = GoalChooser.Facts(hero, FakeCatalog.all("phase_boots", "swift_blink"), bag("blink"), isStarted = true, isAtRest = false, hasScepter = false, hasShard = false, undone = emptySet())
         chooser.update(facts, 0)
         chooser.update(facts, 20_000)
 
@@ -288,8 +288,87 @@ class GoalChooserTest {
     fun `another hero has another first goal`() {
         see(isStarted = false)
         val candidates = FakeCatalog.all("ultimate_scepter", "phase_boots")
-        chooser.update(GoalChooser.Facts(FakeCatalog.hero(SNIPER), candidates, emptyMap(), isStarted = true, isAtRest = false, hasScepter = false, hasShard = false), 5000)
+        chooser.update(GoalChooser.Facts(FakeCatalog.hero(SNIPER), candidates, emptyMap(), isStarted = true, isAtRest = false, hasScepter = false, hasShard = false, undone = emptySet()), 5000)
 
         assertThat(goal).isEqualTo("ultimate_scepter")
+    }
+
+    @Test
+    fun `two parts of one item turn the goal in the field`() {
+        see("ogre_axe")
+        see("ogre_axe", "mithril_hammer")
+        assertThat(goal).isEqualTo("phase_boots")
+        assertThat(see("ogre_axe", "mithril_hammer", after = 10)).isNull()
+        assertThat(goal).isEqualTo("black_king_bar")
+    }
+
+    @Test
+    fun `two hammers are not for one who needs a single hammer`() {
+        see("mithril_hammer")
+        see("mithril_hammer", "mithril_hammer")
+        see("mithril_hammer", "mithril_hammer", after = 10)
+        assertThat(goal).isEqualTo("desolator")
+    }
+
+    @Test
+    fun `cheap parts count together`() {
+        val candidates = FakeCatalog.all("travel_boots", "phase_boots", "blink")
+        see("boots", candidates = candidates)
+        assertThat(goal).isEqualTo("travel_boots")
+        see("boots", "chainmail", "blades_of_attack", candidates = candidates)
+        see("boots", "chainmail", "blades_of_attack", candidates = candidates, after = 10)
+        assertThat(goal).isEqualTo("phase_boots")
+    }
+
+    @Test
+    fun `things of the lane decide nothing`() {
+        val candidates = FakeCatalog.all("phase_boots", "assault", "lotus")
+        see("platemail", "circlet", candidates = candidates)
+        see("platemail", "circlet", candidates = candidates, after = 10)
+        assertThat(goal).isEqualTo("phase_boots")
+        assertThat(see("platemail", "circlet", candidates = candidates, isAtRest = true)?.options).isEqualTo(FakeCatalog.all("assault", "lotus"))
+    }
+
+    @Test
+    fun `the parts of the goal hold it`() {
+        val candidates = FakeCatalog.all("black_king_bar", "heavens_halberd")
+        see("mithril_hammer", "ogre_axe", candidates = candidates)
+        see("mithril_hammer", "ogre_axe", "helm_of_iron_will", candidates = candidates)
+        see("mithril_hammer", "ogre_axe", "helm_of_iron_will", candidates = candidates, after = 10)
+        assertThat(goal).isEqualTo("black_king_bar")
+    }
+
+    @Test
+    fun `an item goes before the one that is built of it`() {
+        val candidates = FakeCatalog.all("phase_boots", "ultimate_scepter_2", "ultimate_scepter")
+        see("ogre_axe", candidates = candidates)
+        see("ogre_axe", candidates = candidates, after = 10)
+        assertThat(goal).isEqualTo("ultimate_scepter")
+    }
+
+    @Test
+    fun `an undone purchase returns the goal`() {
+        val candidates = FakeCatalog.all("blink", "blade_mail", "phase_boots")
+        see(candidates = candidates)
+        see("blink", candidates = candidates)
+        assertThat(goal).isEqualTo("blade_mail")
+        see(candidates = FakeCatalog.all("blade_mail", "blink", "phase_boots"), undone = setOf("blink"))
+        assertThat(goal).isEqualTo("blink")
+
+        chooser.pick(FakeCatalog.get("phase_boots"))
+        see("phase_boots", candidates = candidates)
+        assertThat(goal).isEqualTo("blink")
+        see(candidates = candidates, undone = setOf("phase_boots"))
+        assertThat(goal).isEqualTo("phase_boots")
+        assertThat(chooser.byHand).isNotNull()
+    }
+
+    @Test
+    fun `a thing bought by mistake does not become the goal`() {
+        val candidates = FakeCatalog.all("blink", "blade_mail", "aghanims_shard")
+        see(candidates = candidates)
+        see("aghanims_shard", candidates = candidates)
+        see(candidates = candidates, undone = setOf("aghanims_shard"))
+        assertThat(goal).isEqualTo("blink")
     }
 }

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -118,8 +119,12 @@ private fun ColumnScope.NoMatches(isAddressOld: Boolean, actions: CompanionActio
         Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(horizontal = 24.dp)) {
             Waiting(isAddressOld, actions)
             Spacer(Modifier.weight(1f))
-            Heading(stringResource(R.string.companion_home_empty), 36, Modifier.padding(bottom = 12.dp))
-            Body(stringResource(R.string.companion_home_empty_text), 18, Modifier.padding(bottom = bottom + if (isLow) 0.dp else 36.dp), Palette.dim)
+            // with an old address starting Dota is not enough
+            if (!isAddressOld) {
+                Heading(stringResource(R.string.companion_home_empty), 36, Modifier.padding(bottom = 12.dp))
+                Body(stringResource(R.string.companion_home_empty_text), 18, color = Palette.dim)
+            }
+            Spacer(Modifier.height(bottom + if (isLow) 0.dp else 36.dp))
         }
     }
 }

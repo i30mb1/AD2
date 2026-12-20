@@ -40,6 +40,10 @@ internal fun SettingsPage(reminders: Reminders, actions: CompanionActions, onBac
             Switch(R.drawable.companion_ic_scroll, stringResource(R.string.companion_no_teleport), stringResource(R.string.companion_reminder_teleport), reminders.isTeleportOn) {
                 actions.onRemindersChanged(reminders.copy(isTeleportOn = it))
             }
+            HairLine()
+            Switch(R.drawable.companion_ic_talent, stringResource(R.string.companion_keys), stringResource(R.string.companion_reminder_keys), reminders.areKeysOn) {
+                actions.onRemindersChanged(reminders.copy(areKeysOn = it))
+            }
             Heading(stringResource(R.string.companion_phone), 24, Modifier.padding(top = 24.dp, bottom = 6.dp))
             Option(R.drawable.companion_ic_again, stringResource(R.string.companion_connect_again), null, Modifier.tap(rowShape, onClick = actions::onConnect)) {
                 Glyph(R.drawable.companion_ic_next, 24.dp, color = Palette.dim)

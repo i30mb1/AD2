@@ -26,6 +26,8 @@ SQL = (
 )
 TALENT = "special_bonus_"
 ATTRIBUTES = "special_bonus_attributes"
+# the button belongs to the place of an ability: dotakeys.lst of the game
+KEYS = "QWEDFR"
 # fewer points are a game that ended early
 ENOUGH = 14
 OLDEST = 120
@@ -45,6 +47,17 @@ def read_hero(text, valve):
     slots = [hero[key] for key in sorted((key for key in hero if re.fullmatch(r"Ability\d+", key)), key=lambda key: int(key[7:]))]
     talents = [name for name in slots if name.startswith(TALENT)]
     return slots, {name: f"{10 + place // 2 * 5}{'left' if place % 2 else 'right'}" for place, name in enumerate(talents)}
+
+
+def read_levels(text, skill):
+    """When the hero can put points into the ultimate: 6, 12 and 18, Meepo has his own."""
+    def find(block):
+        for name, value in block:
+            if isinstance(value, list):
+                yield from [dict(value)] if name == skill else find(value)
+    ultimate = next(find(parse(text)), {})
+    first, between = int(ultimate.get("RequiredLevel", 6)), int(ultimate.get("LevelsBetweenUpgrades", 6))
+    return list(range(first, 26, between)) if between != 6 else [6, 12, 18]
 
 
 def read_links(block):
@@ -146,14 +159,19 @@ def main():
         if not builds:
             continue
         steps = choose(builds)
+        own = [skill for skill in dict.fromkeys(steps) if skill in known]
+        ultimate = next((ability["key"] for ability in hero["abilities"] if ability["kind"] == "ultimate" and ability["key"] in own), None)
         rows[valve] = {
-            "names": {skill: known[skill] for skill in dict.fromkeys(steps) if skill in known},
-            "ultimate": next((ability["key"] for ability in hero["abilities"] if ability["kind"] == "ultimate" and ability["key"] in steps), None),
+            "names": {skill: known[skill] for skill in own},
+            "keys": {skill: KEYS[slots.index(skill)] for skill in own if skill in slots[:len(KEYS)]},
+            "ultimate": ultimate,
+            "ultimateLevels": read_levels(game[files[valve]], ultimate),
             "steps": steps,
         }
     report("heroes with few matches", few)
     report("points that are not in the app", [f"{line} x{count}" for line, count in Counter(strange).most_common()])
     report("strange sums", [f"{valve}: {Counter(row['steps'])}" for valve, row in rows.items() if len(row["steps"]) != 19])
+    report("without a key", [skill for row in rows.values() for skill in row["names"] if skill not in row["keys"]])
     report("without a picture", [skill for row in rows.values() for skill in row["names"] if not (ASSETS / f"images/abilities/{skill}.webp").exists()])
     lines = ",\n".join(f"{json.dumps(valve)}:{json.dumps(row, ensure_ascii=False, separators=(',', ':'))}" for valve, row in rows.items())
     (OUT / "skills.json").write_text("{\n" + lines + "\n}\n", encoding="utf-8", newline="\n")
