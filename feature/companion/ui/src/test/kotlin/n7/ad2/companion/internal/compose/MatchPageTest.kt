@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -13,11 +14,16 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import com.google.common.truth.Truth.assertThat
 import n7.ad2.companion.engine.MapShare
+import n7.ad2.companion.engine.MatchReplay
 import n7.ad2.companion.engine.MatchStory
 import n7.ad2.companion.engine.StoryPurchase
 import n7.ad2.companion.internal.CompanionState
+import n7.ad2.companion.internal.OpenReplay
 import n7.ad2.feature.companion.ui.R
 import org.junit.Rule
 import org.junit.Test
@@ -37,10 +43,10 @@ internal class MatchPageTest {
 
     private val actions = RecordedActions()
 
-    private fun show(story: MatchStory?, score: String = "11/4/17", isWin: Boolean? = true, justPlayed: Boolean = true, isBeingRead: Boolean = false, hero: String = LEGION) {
+    private fun show(story: MatchStory?, score: String = "11/4/17", isWin: Boolean? = true, justPlayed: Boolean = true, isBeingRead: Boolean = false, hero: String = LEGION, replay: MatchReplay? = null) {
         val match = played(hero, score, isWin, now, listOf("blink", "phase_boots"), story)
         val id = match.summary.matchId
-        state = home(listOf(match), justPlayed = id.takeIf { justPlayed }, untold = if (isBeingRead) setOf(id) else emptySet())
+        state = home(listOf(match), justPlayed = id.takeIf { justPlayed }, untold = if (isBeingRead) setOf(id) else emptySet(), replay = OpenReplay(id, replay))
         compose.setContent { CompanionScreen(state, actions, catalog) }
         compose.waitForIdle()
     }
@@ -66,7 +72,7 @@ internal class MatchPageTest {
         show(story)
         compose.onNodeWithText(text(R.string.companion_match_title)).assertIsDisplayed()
         compose.onNodeWithContentDescription(text(R.string.companion_back)).performClick()
-        assertThat(actions.calls).containsExactly("shown")
+        assertThat(actions.calls).containsExactly("shown", "open ${(state as CompanionState.Home).matches.single().summary.matchId}")
         // the view model has forgotten it, the screen was away for a moment
         val home = (state as CompanionState.Home).copy(justPlayed = null)
         state = CompanionState.NoNetwork
@@ -137,6 +143,84 @@ internal class MatchPageTest {
         seen(R.string.companion_advice_sooner, "Blink Dagger")
         seen(R.string.companion_advice_sooner_text, usual + 6, usual)
         seen(R.string.companion_deaths_none)
+    }
+
+    private fun timeLine() = compose.onNodeWithContentDescription(text(R.string.companion_replay_position))
+
+    private fun goTo(clock: Int) {
+        timeLine().performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(clock.toFloat()) }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun `the line of time goes back and forth`() {
+        show(story, replay = replay)
+        seen(R.string.companion_replay_title)
+        seen(R.string.companion_replay_hint)
+        goTo(605)
+        seen("10:05")
+        seen(R.string.companion_replay_tower_own)
+        goTo(1310)
+        seen(R.string.companion_replay_tower_enemy)
+        goTo(705)
+        seen("11:45")
+        seen(R.string.companion_replay_kill)
+        goTo(1160)
+        seen(text(R.string.companion_replay_bought, "Blink Dagger"))
+        goTo(845)
+        seen(R.string.companion_replay_death)
+        // nothing new for a minute
+        goTo(1000)
+        seen("16:40")
+        gone(R.string.companion_replay_death)
+        gone(R.string.companion_replay_hint)
+    }
+
+    @Test
+    fun `a finger on the line moves the match`() {
+        show(story, replay = replay)
+        timeLine().performScrollTo().performTouchInput { swipe(Offset(width * .1f, centerY), Offset(width * .5f, centerY)) }
+        compose.waitForIdle()
+        seen("20:00")
+    }
+
+    @Test
+    fun `it plays to the end and shows the whole match again`() {
+        show(story, replay = replay)
+        compose.onNodeWithContentDescription(text(R.string.companion_replay_play)).performScrollTo()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithContentDescription(text(R.string.companion_replay_play)).performClick()
+        compose.mainClock.advanceTimeBy(10_100)
+        compose.onNodeWithText("3:2", substring = true, useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription(text(R.string.companion_replay_pause)).performClick()
+        compose.mainClock.advanceTimeBy(5_000)
+        compose.onNodeWithText("3:2", substring = true, useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription(text(R.string.companion_replay_play)).performClick()
+        compose.mainClock.advanceTimeBy(112_000)
+        compose.mainClock.autoAdvance = true
+        seen(R.string.companion_replay_hint)
+    }
+
+    @Test
+    fun `a tap on a death shows how it came`() {
+        show(story, replay = replay)
+        compose.onNodeWithText("24:50").performScrollTo()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("24:50").performClick()
+        compose.mainClock.advanceTimeBy(1_100)
+        compose.onNodeWithText("24:3", substring = true, useUnmergedTree = true).assertExists()
+        compose.mainClock.advanceTimeBy(8_000)
+        // it stops right after the death
+        compose.onNodeWithText("24:52", useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription(text(R.string.companion_replay_play)).assertExists()
+    }
+
+    @Test
+    fun `without a replay there is the map of the deaths only`() {
+        show(story)
+        compose.onNodeWithContentDescription(text(R.string.companion_death_map)).assertExists()
+        timeLine().assertDoesNotExist()
+        gone(R.string.companion_replay_hint)
     }
 
     @Test

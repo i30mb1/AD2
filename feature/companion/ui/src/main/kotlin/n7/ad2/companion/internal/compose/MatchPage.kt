@@ -12,10 +12,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -25,10 +28,12 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import n7.ad2.companion.engine.Advice
 import n7.ad2.companion.engine.Catalog
 import n7.ad2.companion.engine.DeathCause
 import n7.ad2.companion.engine.Hero
+import n7.ad2.companion.engine.MatchReplay
 import n7.ad2.companion.engine.MatchStory
 import n7.ad2.companion.engine.MatchSummary
 import n7.ad2.companion.engine.StoryDeath
@@ -39,12 +44,13 @@ import n7.ad2.companion.internal.PlayedMatch
 import n7.ad2.feature.companion.ui.R
 
 /**
- * One played match: the result, the one thing to do better, where the hero died and what was bought.
+ * One played match: the result, the one thing to do better, the map of it, the deaths and what was bought.
  *
+ * @param replay null - there is none or it is still being read
  * @param isBeingRead the recording will tell more in a moment
  */
 @Composable
-internal fun MatchPage(match: PlayedMatch, isBeingRead: Boolean, catalog: Catalog, onBack: () -> Unit) {
+internal fun MatchPage(match: PlayedMatch, replay: MatchReplay?, isBeingRead: Boolean, catalog: Catalog, onBack: () -> Unit) {
     val summary = match.summary
     val hero = catalog.hero(summary.heroValve)
     val story = match.story
@@ -55,7 +61,7 @@ internal fun MatchPage(match: PlayedMatch, isBeingRead: Boolean, catalog: Catalo
                 Row(horizontalArrangement = Arrangement.spacedBy(48.dp)) {
                     Column(Modifier.weight(1f)) {
                         Result(match, hero)
-                        Deaths(summary, story)
+                        Course(summary, story, replay, catalog)
                     }
                     Column(Modifier.weight(1f)) {
                         NextMatch(summary, story, isBeingRead, hero, catalog)
@@ -65,7 +71,7 @@ internal fun MatchPage(match: PlayedMatch, isBeingRead: Boolean, catalog: Catalo
             } else {
                 Result(match, hero)
                 NextMatch(summary, story, isBeingRead, hero, catalog)
-                Deaths(summary, story)
+                Course(summary, story, replay, catalog)
                 Purchases(summary, story, hero, catalog)
             }
             Spacer(Modifier.height(bottom + 12.dp))
@@ -123,10 +129,28 @@ private fun NextMatch(summary: MatchSummary, story: MatchStory?, isBeingRead: Bo
 
 // ---- deaths
 
+/** The map and the deaths under it: a tap on one shows how it came. */
 @Composable
-private fun Deaths(summary: MatchSummary, story: MatchStory?) {
+private fun Course(summary: MatchSummary, story: MatchStory?, replay: MatchReplay?, catalog: Catalog) {
+    if (story == null) return
+    val playback = replay?.let { rememberPlayback(it) }
+    val map = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
+    val hasMap = replay != null || story.deaths.any { it.place != null }
+    if (hasMap) Title(R.string.companion_replay_title)
+    // both the map and the line of time have to be on the screen
+    val side = (windowSize.height - ROOM).coerceIn(MAP_LEAST, MAP_WIDTH)
+    Column(Modifier.bringIntoViewRequester(map)) {
+        if (hasMap) MatchMap(story, replay, playback, catalog, Modifier.widthIn(max = side).fillMaxWidth())
+        if (replay != null && playback != null) ReplayControls(playback, replay, story, catalog, Modifier.widthIn(max = side).padding(top = 8.dp))
+    }
+    Deaths(summary, story, onShow = playback?.let { { death -> it.show(death.at); scope.launch { map.bringIntoView() } } })
+}
+
+@Composable
+private fun Deaths(summary: MatchSummary, story: MatchStory, onShow: ((StoryDeath) -> Unit)?) {
     // the match may have gone on without the phone
-    if (story == null || summary.deaths == 0 && !summary.isFinished) return
+    if (summary.deaths == 0 && !summary.isFinished) return
     Title(R.string.companion_deaths)
     if (summary.deaths == 0) {
         Body(stringResource(R.string.companion_deaths_none), 18, color = Palette.green, weight = FontWeight.Medium)
@@ -135,16 +159,16 @@ private fun Deaths(summary: MatchSummary, story: MatchStory?) {
     if (story.deaths.size < summary.deaths) {
         Body(stringResource(R.string.companion_deaths_seen, story.deaths.size, summary.deaths), 16, Modifier.padding(bottom = 10.dp), Palette.dim)
     }
-    if (story.deaths.any { it.place != null }) DeathMap(story.deaths, story.isRadiant, Modifier.fillMaxWidth().widthIn(max = MAP_WIDTH).padding(bottom = 10.dp))
     story.deaths.forEachIndexed { index, death ->
         if (index > 0) HairLine()
-        DeathRow(index + 1, death)
+        DeathRow(index + 1, death, onShow?.let { { it(death) } })
     }
 }
 
 @Composable
-private fun DeathRow(number: Int, death: StoryDeath) {
-    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(vertical = 10.dp), Arrangement.spacedBy(12.dp)) {
+private fun DeathRow(number: Int, death: StoryDeath, onShow: (() -> Unit)?) {
+    val tap = if (onShow != null) Modifier.tap(rowShape, stringResource(R.string.companion_replay_show), onShow) else Modifier.semantics(mergeDescendants = true) {}
+    Row(tap.fillMaxWidth().padding(vertical = 10.dp), Arrangement.spacedBy(12.dp)) {
         DeathNumber(number, Modifier.padding(top = 1.dp))
         Number(clockText(death.at), 24, Modifier.widthIn(min = 62.dp))
         Column(Modifier.weight(1f)) {
@@ -152,6 +176,7 @@ private fun DeathRow(number: Int, death: StoryDeath) {
             if (cause != null) Body(cause.text(death), 17, weight = FontWeight.Medium)
             Body(stringResource(R.string.companion_death_away, death.seconds), 16, color = Palette.dim)
         }
+        if (onShow != null) Glyph(R.drawable.companion_ic_play, 22.dp, Modifier.align(Alignment.CenterVertically), Palette.dim)
     }
 }
 
@@ -222,4 +247,8 @@ private fun Title(text: Int) = Box(Modifier.padding(top = 22.dp, bottom = 10.dp)
 
 /** Two columns fit from here. */
 private val WIDE: Dp = 760.dp
-private val MAP_WIDTH = 420.dp
+private val MAP_WIDTH = 480.dp
+private val MAP_LEAST = 220.dp
+
+/** The header of the page, the line of time and some air. */
+private val ROOM = 230.dp

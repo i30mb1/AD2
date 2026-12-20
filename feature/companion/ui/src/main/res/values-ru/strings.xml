@@ -71,6 +71,20 @@
         <item quantity="many">Так было в\u00a0%1$d смертях из\u00a0%2$d.</item>
         <item quantity="other">Так было в\u00a0%1$d смертях из\u00a0%2$d.</item>
     </plurals>
+    <string name="companion_replay_title">Как шёл матч</string>
+    <string name="companion_replay_hint">Нажми и смотри, как шёл матч</string>
+    <string name="companion_replay_play">Показать матч</string>
+    <string name="companion_replay_pause">Пауза</string>
+    <string name="companion_replay_position">Где ты в матче</string>
+    <string name="companion_replay_tower_enemy">Упала вышка врага</string>
+    <string name="companion_replay_tower_own">Упала твоя вышка</string>
+    <string name="companion_replay_barracks_enemy">Упал барак врага</string>
+    <string name="companion_replay_barracks_own">Упал твой барак</string>
+    <string name="companion_replay_kill">Убийство</string>
+    <string name="companion_replay_death">Смерть</string>
+    <string name="companion_replay_bought">Покупка: %1$s</string>
+    <string name="companion_replay_unseen">Телефон этого не видел</string>
+    <string name="companion_replay_show">Показать на карте</string>
     <string name="companion_deaths">Смерти</string>
     <string name="companion_deaths_none">Ни\u00a0одной смерти. Так держать!</string>
     <string name="companion_deaths_seen">Телефон видел не\u00a0все: %1$d из\u00a0%2$d.</string>

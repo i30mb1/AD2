@@ -1,0 +1,208 @@
+package n7.ad2.companion.internal.compose
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import kotlin.math.cos
+import kotlin.math.sin
+import n7.ad2.companion.engine.BuildingKind
+import n7.ad2.companion.engine.Catalog
+import n7.ad2.companion.engine.MapShare
+import n7.ad2.companion.engine.MatchReplay
+import n7.ad2.companion.engine.MatchStory
+import n7.ad2.companion.engine.Point
+import n7.ad2.companion.engine.ReplaySide
+import n7.ad2.companion.engine.StoryDeath
+import n7.ad2.feature.companion.ui.R
+
+/**
+ * The minimap of the game with the numbers of the deaths on it.
+ *
+ * @param replay null - nobody knows more than the places of the deaths
+ * @param playback the moment to show, with a [replay] only
+ */
+@Composable
+internal fun MatchMap(story: MatchStory, replay: MatchReplay?, playback: Playback?, catalog: Catalog, modifier: Modifier = Modifier) {
+    val words = stringResource(R.string.companion_death_map)
+    BoxWithConstraints(modifier.aspectRatio(1f).clearAndSetSemantics { contentDescription = words }) {
+        val side = maxWidth
+        val shape = RoundedCornerShape(18.dp)
+        // quieter than in the game, the marks have to be seen first
+        Image(painterResource(R.drawable.companion_map), null, Modifier.fillMaxSize().clip(shape).border(1.dp, Palette.hair, shape), contentScale = ContentScale.Crop, colorFilter = quiet)
+        if (replay != null && playback != null) {
+            Ways(replay, playback)
+            Buildings(replay, playback)
+        }
+        Deaths(story.deaths, playback, side)
+        if (replay != null && playback != null) Faces(replay, story.deaths, playback, side, catalog)
+        val corner = if (story.isRadiant) Alignment.BottomStart else Alignment.TopEnd
+        Body(stringResource(R.string.companion_own_base), 13, Modifier.align(corner).padding(10.dp).background(Palette.base.copy(alpha = .75f), CircleShape).padding(horizontal = 10.dp, vertical = 3.dp), weight = FontWeight.Medium)
+    }
+}
+
+@Composable
+private fun Deaths(deaths: List<StoryDeath>, playback: Playback?, side: Dp) {
+    val apart = NUMBER / side
+    val places = remember(deaths, apart) { spread(deaths.map { death -> death.place?.let(::onPicture) }, apart * TOUCHING, apart / 2) }
+    places.forEachIndexed { index, place ->
+        if (place == null) return@forEachIndexed
+        val isNow = Modifier.graphicsLayer {
+            val at = playback?.at
+            // in a replay they are smaller, the faces matter more
+            val scale = if (at == null) 1f else SMALL
+            scaleX = scale
+            scaleY = scale
+            alpha = if (at == null || deaths[index].at <= at) 1f else 0f
+        }
+        DeathNumber(index + 1, Modifier.offset(side * place.x - NUMBER / 2, side * place.y - NUMBER / 2).then(isNow))
+    }
+}
+
+/** The whole way of the player, and the last minute of it while the match is shown. */
+@Composable
+private fun Ways(replay: MatchReplay, playback: Playback) {
+    val player = replay.heroes.first()
+    Spacer(
+        Modifier.fillMaxSize().drawWithCache {
+            val whole = path(replay.way(player, replay.from.toFloat(), replay.until.toFloat()), size.width)
+            val thin = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            val thick = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            onDrawBehind {
+                val at = playback.at
+                if (at == null) drawPath(whole, Palette.gold.copy(alpha = .5f), style = thin) else drawPath(path(replay.way(player, at - TRAIL, at), size.width), Palette.gold.copy(alpha = .8f), style = thick)
+            }
+        },
+    )
+}
+
+private fun path(pieces: List<List<MapShare>>, side: Float) = Path().apply {
+    pieces.forEach { piece ->
+        piece.forEachIndexed { index, place ->
+            val (x, y) = onPicture(place) * side
+            if (index == 0) moveTo(x, y) else lineTo(x, y)
+        }
+    }
+}
+
+/** Towers are big squares, barracks small ones; the fallen leave a dark spot. */
+@Composable
+private fun Buildings(replay: MatchReplay, playback: Playback) = Canvas(Modifier.fillMaxSize()) {
+    val at = playback.at ?: replay.until.toFloat()
+    replay.buildings.forEach { building ->
+        val side = when (building.kind) {
+            BuildingKind.TOWER -> 8.dp
+            BuildingKind.BARRACKS -> 5.dp
+            BuildingKind.ANCIENT -> 13.dp
+        }.toPx()
+        val corner = onPicture(building.place) * size.width - Offset(side / 2, side / 2)
+        val isStanding = building.fellAt?.let { it > at } != false
+        val edge = 1.5.dp.toPx()
+        drawRect(Palette.base.copy(alpha = if (isStanding) 1f else .45f), corner - Offset(edge, edge), Size(side + 2 * edge, side + 2 * edge))
+        if (isStanding) drawRect(if (building.isOwn) Palette.green else Palette.red, corner, Size(side, side))
+    }
+}
+
+/** Nobody is on the map while the whole match is on it. The player is above the others. */
+@Composable
+private fun Faces(replay: MatchReplay, deaths: List<StoryDeath>, playback: Playback, side: Dp, catalog: Catalog) {
+    replay.heroes.asReversed().forEach { row ->
+        val hero = catalog.hero(row.valve) ?: return@forEach
+        val (size, ring) = when (row.side) {
+            ReplaySide.PLAYER -> 30.dp to Palette.gold
+            ReplaySide.ALLY -> 22.dp to Palette.green
+            ReplaySide.ENEMY -> 22.dp to Palette.red
+        }
+        val move = Modifier.graphicsLayer {
+            val at = playback.at
+            val place = at?.let { replay.place(row, it) }?.let(::onPicture)
+            val isDead = row.side == ReplaySide.PLAYER && at != null && deaths.any { at >= it.at && at < it.at + it.seconds }
+            alpha = if (place == null) 0f else if (isDead) DEAD else 1f
+            if (place == null) return@graphicsLayer
+            translationX = (side * place.x - size / 2).toPx()
+            translationY = (side * place.y - size / 2).toPx()
+        }
+        AsyncImage(heroPicture(hero), null, move.size(size).background(ring, CircleShape).border(2.dp, ring, CircleShape).clip(CircleShape), contentScale = ContentScale.Crop)
+    }
+}
+
+/** Moves the marks that lie on each other apart, so that every number is seen; [edge] is how close to the side of the map they may be. */
+internal fun spread(places: List<Offset?>, distance: Float, edge: Float): List<Offset?> {
+    val moved = places.map { place -> place?.let { Offset(it.x.coerceIn(edge, 1 - edge), it.y.coerceIn(edge, 1 - edge)) } }.toMutableList()
+    repeat(PASSES) {
+        for (one in moved.indices) for (other in one + 1..moved.lastIndex) {
+            val from = moved[one] ?: continue
+            val to = moved[other] ?: continue
+            val between = to - from
+            val gap = distance - between.getDistance()
+            if (gap <= 0f) continue
+            // two on the same spot go to different sides, every pair to its own
+            val way = if (between.getDistance() > 0f) between / between.getDistance() else Offset(cos(other.toFloat()), sin(other.toFloat()))
+            moved[one] = (from - way * (gap / 2)).let { Offset(it.x.coerceIn(edge, 1 - edge), it.y.coerceIn(edge, 1 - edge)) }
+            moved[other] = (to + way * (gap / 2)).let { Offset(it.x.coerceIn(edge, 1 - edge), it.y.coerceIn(edge, 1 - edge)) }
+        }
+    }
+    return moved
+}
+
+@Composable
+internal fun DeathNumber(number: Int, modifier: Modifier = Modifier) {
+    Box(modifier.size(NUMBER).background(Palette.red, CircleShape).border(2.dp, Palette.ink, CircleShape), Alignment.Center) { Number("$number", 17) }
+}
+
+/** The picture is a little smaller than the map of the engine: build_map.py says by how much. */
+internal fun onPicture(place: MapShare): Offset = Offset((place.x - .5f) * MAP_OVER_PICTURE + .5f, (place.y - .5f) * MAP_OVER_PICTURE + .5f)
+
+private const val HALF_PICTURE = 8362f
+private const val MAP_OVER_PICTURE = Point.HALF_MAP / HALF_PICTURE
+private val quiet = ColorFilter.colorMatrix(
+    ColorMatrix().apply {
+        setToSaturation(.7f)
+        timesAssign(ColorMatrix().apply { setToScale(.72f, .68f, .66f, 1f) })
+    },
+)
+private val NUMBER = 28.dp
+
+private const val SMALL = .7f
+private const val DEAD = .4f
+
+/** Seconds of the way behind the player. */
+private const val TRAIL = 60f
+
+/** A little of one mark may lie under another. */
+private const val TOUCHING = .8f
+private const val PASSES = 60

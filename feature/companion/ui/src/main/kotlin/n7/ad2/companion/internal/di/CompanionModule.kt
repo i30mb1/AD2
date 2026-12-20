@@ -12,6 +12,7 @@ import n7.ad2.companion.internal.ServerLink
 import n7.ad2.companion.internal.data.CompanionStore
 import n7.ad2.companion.internal.data.MatchRecorder
 import n7.ad2.companion.internal.data.MatchStore
+import n7.ad2.companion.internal.data.ReplayStore
 import n7.ad2.coroutines.DispatchersProvider
 
 @dagger.Module
@@ -32,6 +33,9 @@ internal object CompanionModule {
 
     @dagger.Provides
     fun provideMatchStore(application: Application): MatchStore = MatchStore(File(application.filesDir, "companion/matches.json"))
+
+    @dagger.Provides
+    fun provideReplayStore(application: Application): ReplayStore = ReplayStore(File(application.filesDir, "companion/replays"))
 
     @dagger.Provides
     fun provideMatchRecorder(application: Application): MatchRecorder = MatchRecorder(File(application.filesDir, "companion/records"))

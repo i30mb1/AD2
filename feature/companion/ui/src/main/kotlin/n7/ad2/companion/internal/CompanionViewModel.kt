@@ -24,11 +24,13 @@ import n7.ad2.companion.engine.Link
 import n7.ad2.companion.engine.MatchSummary
 import n7.ad2.companion.engine.MatchTracker
 import n7.ad2.companion.engine.PacketTrimmer
+import n7.ad2.companion.engine.ReplayTeller
 import n7.ad2.companion.engine.StoryTeller
 import n7.ad2.companion.internal.CompanionState.Setup.Step
 import n7.ad2.companion.internal.data.CompanionStore
 import n7.ad2.companion.internal.data.MatchRecorder
 import n7.ad2.companion.internal.data.MatchStore
+import n7.ad2.companion.internal.data.ReplayStore
 import n7.ad2.companion.server.GsiServer
 import n7.ad2.coroutines.DispatchersProvider
 
@@ -39,6 +41,7 @@ internal class CompanionViewModel @AssistedInject constructor(
     private val link: DotaLink,
     private val tracker: MatchTracker,
     private val matchStore: MatchStore,
+    private val replayStore: ReplayStore,
     private val recorder: MatchRecorder,
     private val clock: Clock,
     private val dispatchers: DispatchersProvider,
@@ -94,8 +97,8 @@ internal class CompanionViewModel @AssistedInject constructor(
         // read beforehand: the first packet and the first picture do not wait for the file then
         viewModelScope.launch(dispatchers.IO) { catalog.goals }
         viewModelScope.launch { link.events.collect(::onEvent) }
-        // the app was closed before the end of a match, or the match is older than the stories
-        tellStories(matches.value.filter { it.story == null }.map { it.summary.matchId })
+        // the app was closed before the end of a match, or the match is older than the stories and the replays
+        tellStories(matches.value.filter { it.story == null || !replayStore.has(it.summary.matchId) }.map { it.summary.matchId })
     }
 
     /** What goes on by itself while the screen is visible: the timers between packets and the address of the phone. */
@@ -137,6 +140,18 @@ internal class CompanionViewModel @AssistedInject constructor(
 
     fun onJustPlayedShown() {
         connection.update { it.copy(justPlayed = null) }
+    }
+
+    /** The page comes back after a rotation: what it has stays the same, so the map stays where it was. */
+    fun onMatchOpened(matchId: String) {
+        if (connection.value.replay?.run { this.matchId == matchId && replay != null } != true) readReplay(matchId)
+    }
+
+    private fun readReplay(matchId: String) {
+        viewModelScope.launch {
+            val replay = withContext(dispatchers.IO) { replayStore.read(matchId) }
+            connection.update { it.copy(replay = OpenReplay(matchId, replay)) }
+        }
     }
 
     fun onUltimateSeen(valve: String) {
@@ -255,15 +270,21 @@ internal class CompanionViewModel @AssistedInject constructor(
 
     /** Goes through the recording of the match, it takes a few seconds. */
     private suspend fun tellStory(matchId: String) {
-        val story = withContext(dispatchers.IO) {
-            val teller = StoryTeller(catalog)
+        withContext(dispatchers.IO) {
+            val storyTeller = StoryTeller(catalog)
+            val replayTeller = ReplayTeller(catalog)
             recorder.read(matchId) { at, packet ->
                 ensureActive()
-                GsiParser.parse(packet)?.let { teller.add(it, at) }
+                GsiParser.parse(packet)?.let {
+                    storyTeller.add(it, at)
+                    replayTeller.add(it)
+                }
             }
-            teller.tell()
-        } ?: return
-        matches.value = withContext(dispatchers.IO) { matchStore.addStory(matchId, story) }
+            replayTeller.tell()?.let { replayStore.save(matchId, it) }
+            storyTeller.tell()?.let { matches.value = matchStore.addStory(matchId, it) }
+        }
+        // its page may be open already
+        if (connection.value.replay?.matchId == matchId) readReplay(matchId)
     }
 
     private fun applyReminders(reminders: Reminders) = tracker.setSignals(isRuneOn = reminders.isRuneOn, isTeleportOn = reminders.isTeleportOn)

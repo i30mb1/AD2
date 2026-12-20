@@ -2,6 +2,7 @@ package n7.ad2.companion.internal
 
 import kotlinx.serialization.Serializable
 import n7.ad2.companion.engine.LiveState
+import n7.ad2.companion.engine.MatchReplay
 import n7.ad2.companion.engine.MatchStory
 import n7.ad2.companion.engine.MatchSummary
 
@@ -42,6 +43,7 @@ internal sealed interface CompanionState {
      * @property isDotaAround the same as in [Ready]
      * @property justPlayed number of the match that has ended while the phone was watching: its page opens by itself, once
      * @property untold numbers of the matches whose recordings are still being read
+     * @property replay of the match whose page is open
      */
     data class Home(
         val matches: List<PlayedMatch>,
@@ -50,6 +52,7 @@ internal sealed interface CompanionState {
         val reminders: Reminders,
         val justPlayed: String? = null,
         val untold: Set<String> = emptySet(),
+        val replay: OpenReplay? = null,
     ) : CompanionState
 
     data class Live(val live: LiveState, val reminders: Reminders) : CompanionState
@@ -64,6 +67,9 @@ internal sealed interface CompanionState {
  */
 @Serializable
 internal data class PlayedMatch(val summary: MatchSummary, val playedAt: Long, val story: MatchStory? = null)
+
+/** null [replay] - there is none, its recording is gone. */
+internal data class OpenReplay(val matchId: String, val replay: MatchReplay?)
 
 /**
  * What the player wants to be told.

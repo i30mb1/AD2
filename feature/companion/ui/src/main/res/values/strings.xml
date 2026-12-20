@@ -70,6 +70,20 @@
         <item quantity="one">It happened in %1$d death out of %2$d.</item>
         <item quantity="other">It happened in %1$d deaths out of %2$d.</item>
     </plurals>
+    <string name="companion_replay_title">How the match went</string>
+    <string name="companion_replay_hint">Press play to watch the match</string>
+    <string name="companion_replay_play">Play the match</string>
+    <string name="companion_replay_pause">Pause</string>
+    <string name="companion_replay_position">Position in the match</string>
+    <string name="companion_replay_tower_enemy">An enemy tower fell</string>
+    <string name="companion_replay_tower_own">Your tower fell</string>
+    <string name="companion_replay_barracks_enemy">Enemy barracks fell</string>
+    <string name="companion_replay_barracks_own">Your barracks fell</string>
+    <string name="companion_replay_kill">Kill</string>
+    <string name="companion_replay_death">Death</string>
+    <string name="companion_replay_bought">Bought: %1$s</string>
+    <string name="companion_replay_unseen">The phone did not see this</string>
+    <string name="companion_replay_show">Show on the map</string>
     <string name="companion_deaths">Deaths</string>
     <string name="companion_deaths_none">Not a single death. Keep it up!</string>
     <string name="companion_deaths_seen">The phone did not see them all: %1$d of %2$d.</string>

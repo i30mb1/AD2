@@ -5,10 +5,15 @@ import n7.ad2.companion.engine.Item
 import n7.ad2.companion.engine.Link
 import n7.ad2.companion.engine.LiveMatch
 import n7.ad2.companion.engine.LiveState
+import n7.ad2.companion.engine.BuildingKind
 import n7.ad2.companion.engine.DeathCause
 import n7.ad2.companion.engine.MapShare
+import n7.ad2.companion.engine.MatchReplay
 import n7.ad2.companion.engine.MatchStory
 import n7.ad2.companion.engine.MatchSummary
+import n7.ad2.companion.engine.ReplayBuilding
+import n7.ad2.companion.engine.ReplayHero
+import n7.ad2.companion.engine.ReplaySide
 import n7.ad2.companion.engine.StoryDeath
 import n7.ad2.companion.engine.StoryPurchase
 import n7.ad2.companion.engine.Part
@@ -18,6 +23,7 @@ import n7.ad2.companion.engine.ResourceCatalog
 import n7.ad2.companion.engine.RuneTimer
 import n7.ad2.companion.internal.CompanionActions
 import n7.ad2.companion.internal.CompanionState
+import n7.ad2.companion.internal.OpenReplay
 import n7.ad2.companion.internal.PlayedMatch
 import n7.ad2.companion.internal.Reminders
 
@@ -84,8 +90,28 @@ internal fun played(hero: String, kda: String, isWin: Boolean?, playedAt: Long, 
     )
 }
 
-internal fun home(matches: List<PlayedMatch> = emptyList(), isAddressOld: Boolean = false, reminders: Reminders = Reminders(), justPlayed: String? = null, untold: Set<String> = emptySet()) =
-    CompanionState.Home(matches, isAddressOld, isDotaAround = false, reminders, justPlayed, untold)
+internal fun home(matches: List<PlayedMatch> = emptyList(), isAddressOld: Boolean = false, reminders: Reminders = Reminders(), justPlayed: String? = null, untold: Set<String> = emptySet(), replay: OpenReplay? = null) =
+    CompanionState.Home(matches, isAddressOld, isDotaAround = false, reminders, justPlayed, untold, replay)
+
+/** Forty minutes of a walk from one corner to the other, a friend beside, an enemy seen in the second half only, one tower of each side falls. */
+internal val replay: MatchReplay = run {
+    val places = List(1201) { it / 1200f }
+    fun packed(x: Float, y: Float) = (x * 1023).toInt() * 1024 + (y * 1023).toInt()
+    MatchReplay(
+        from = 0,
+        heroes = listOf(
+            ReplayHero(LEGION, ReplaySide.PLAYER, places.map { packed(it, 1 - it) }.toIntArray()),
+            ReplayHero("npc_dota_hero_lion", ReplaySide.ALLY, places.map { packed(it * .9f, 1 - it) }.toIntArray()),
+            ReplayHero("npc_dota_hero_axe", ReplaySide.ENEMY, places.map { if (it < .5f) -1 else packed(.8f, .2f) }.toIntArray()),
+        ),
+        buildings = listOf(
+            ReplayBuilding(BuildingKind.TOWER, MapShare(.43f, .57f), isOwn = true, fellAt = 600),
+            ReplayBuilding(BuildingKind.TOWER, MapShare(.55f, .45f), isOwn = false, fellAt = 1300),
+            ReplayBuilding(BuildingKind.ANCIENT, MapShare(.8f, .22f), isOwn = false, fellAt = null),
+        ),
+        kills = listOf(700, 1800),
+    )
+}
 
 /** Four deaths, two of them alone over the river. */
 internal val story = MatchStory(
@@ -113,6 +139,7 @@ internal class RecordedActions : CompanionActions {
     override fun onGoalPicked(valve: String) = record("goal $valve")
     override fun onUltimateSeen(valve: String) = record("ultimate $valve")
     override fun onJustPlayedShown() = record("shown")
+    override fun onMatchOpened(matchId: String) = record("open $matchId")
     override fun onRemindersChanged(reminders: Reminders) = record("rune ${reminders.isRuneOn} teleport ${reminders.isTeleportOn}")
 
     private fun record(call: String) {

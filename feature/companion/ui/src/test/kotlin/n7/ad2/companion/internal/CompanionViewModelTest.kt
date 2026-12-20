@@ -29,6 +29,7 @@ import n7.ad2.companion.internal.CompanionState.Setup.Step
 import n7.ad2.companion.internal.data.CompanionStore
 import n7.ad2.companion.internal.data.MatchRecorder
 import n7.ad2.companion.internal.data.MatchStore
+import n7.ad2.companion.internal.data.ReplayStore
 import n7.ad2.companion.server.GsiServer.Event
 import n7.ad2.coroutines.CoroutineTestRule
 import org.junit.Rule
@@ -60,6 +61,7 @@ internal class CompanionViewModelTest {
             link = link,
             tracker = MatchTracker(CATALOG, dotaMap, store.owner, store.picked),
             matchStore = matchStore,
+            replayStore = ReplayStore(folder.root.resolve("replays")),
             recorder = MatchRecorder(folder.root.resolve("records")),
             clock = { START + currentTime },
             dispatchers = coroutines.dispatchers,
@@ -246,6 +248,26 @@ internal class CompanionViewModelTest {
         val home = viewModel().state.value as CompanionState.Home
         assertThat(home.matches.single().story).isNotNull()
         assertThat(home.justPlayed).isNull()
+    }
+
+    @Test
+    fun `the map of a match comes to its page, when the recording is read a little later as well`() = test {
+        store.isConnectedBefore = true
+        val viewModel = viewModel()
+        repeat(MatchRecorder.FLUSH_EVERY) { packet(clock = 400 + it) }
+        send(MENU)
+        viewModel.saveMatch()
+        viewModel.onMatchOpened("77")
+        runCurrent()
+        assertThat((viewModel.state.value as CompanionState.Home).replay).isEqualTo(OpenReplay("77", null))
+        packet(clock = 500, state = "POST_GAME", winner = "dire")
+        val replay = (viewModel.state.value as CompanionState.Home).replay!!.replay!!
+        assertThat(replay.from to replay.until).isEqualTo(400 to 424)
+
+        // the phone is turned and the page asks again
+        viewModel.onMatchOpened("77")
+        runCurrent()
+        assertThat((viewModel.state.value as CompanionState.Home).replay!!.replay).isSameInstanceAs(replay)
     }
 
     @Test

@@ -12,5 +12,8 @@ internal interface CompanionActions {
 
     /** The page of the match that has just ended is open. */
     fun onJustPlayedShown()
+
+    /** The page of this match is open. */
+    fun onMatchOpened(matchId: String)
     fun onRemindersChanged(reminders: Reminders)
 }

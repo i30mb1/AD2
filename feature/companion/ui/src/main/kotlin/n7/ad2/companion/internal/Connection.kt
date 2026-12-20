@@ -21,6 +21,7 @@ private const val LOST_SHOWN = 300_000L
  * @property silence milliseconds since the last packet, null when there was none
  * @property justPlayed number of the match that has just ended, null when its page was open already
  * @property untold numbers of the matches whose recordings are still being read
+ * @property replay of the match whose page is open
  */
 internal data class Connection(
     val hasPermission: Boolean = true,
@@ -35,6 +36,7 @@ internal data class Connection(
     val silence: Long? = null,
     val justPlayed: String? = null,
     val untold: Set<String> = emptySet(),
+    val replay: OpenReplay? = null,
 )
 
 internal fun companionState(connection: Connection, live: LiveState, matches: List<PlayedMatch>, reminders: Reminders): CompanionState {
@@ -49,6 +51,6 @@ internal fun companionState(connection: Connection, live: LiveState, matches: Li
         connection.address == null -> if (connection.isAddressKnown) CompanionState.NoNetwork else CompanionState.Loading
         connection.setupStep != null -> CompanionState.Setup(connection.setupStep, connection.address, connection.isFileOld)
         live.link == Link.LOST && connection.silence != null && connection.silence < LOST_SHOWN -> CompanionState.Lost
-        else -> CompanionState.Home(matches, isAddressOld = !isDotaAround && connection.sentAddress != connection.address, isDotaAround, reminders, connection.justPlayed, connection.untold)
+        else -> CompanionState.Home(matches, isAddressOld = !isDotaAround && connection.sentAddress != connection.address, isDotaAround, reminders, connection.justPlayed, connection.untold, connection.replay)
     }
 }

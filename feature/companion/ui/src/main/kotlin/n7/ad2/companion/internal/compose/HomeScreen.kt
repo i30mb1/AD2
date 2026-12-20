@@ -86,6 +86,7 @@ internal fun HomeScreen(state: CompanionState.Home, actions: CompanionActions, c
         }
     }
     val match = state.matches.firstOrNull { it.summary.matchId == opened }
+    LaunchedEffect(match?.summary?.matchId) { match?.let { actions.onMatchOpened(it.summary.matchId) } }
     val touches = remember { Touches() }
     val isForgotten = rememberIsIdle(touches, WAIT_FOR_GAME)
     // with an old address nothing will come, so there is nothing to wait for
@@ -94,7 +95,13 @@ internal fun HomeScreen(state: CompanionState.Home, actions: CompanionActions, c
 
     Box(Modifier.fillMaxSize().countTouches(touches)) {
         when {
-            match != null -> MatchPage(match, isBeingRead = match.summary.matchId in state.untold, catalog) { opened = null }
+            match != null -> MatchPage(
+                match = match,
+                replay = state.replay?.takeIf { it.matchId == match.summary.matchId }?.replay,
+                isBeingRead = match.summary.matchId in state.untold,
+                catalog = catalog,
+                onBack = { opened = null },
+            )
             isInSettings -> SettingsPage(state.reminders, actions) { isInSettings = false }
             else -> Matches(state, actions, catalog, onSettings = { isInSettings = true }, onOpen = { opened = it })
         }

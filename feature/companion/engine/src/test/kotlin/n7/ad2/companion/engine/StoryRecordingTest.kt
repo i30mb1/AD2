@@ -17,10 +17,15 @@ class StoryRecordingTest {
         assumeTrue(records.size == 2)
         val catalog = ResourceCatalog()
         val teller = StoryTeller(catalog)
+        val replayTeller = ReplayTeller(catalog)
         records.forEach { file ->
             GZIPInputStream(file.inputStream()).bufferedReader().use { reader ->
                 try {
-                    reader.forEachLine { line -> GsiParser.parse(line.substringAfter('\t'))?.let { teller.add(it, line.substringBefore('\t').toLong()) } }
+                    reader.forEachLine { line ->
+                        val packet = GsiParser.parse(line.substringAfter('\t')) ?: return@forEachLine
+                        teller.add(packet, line.substringBefore('\t').toLong())
+                        replayTeller.add(packet)
+                    }
                 } catch (_: EOFException) {
                     // the app was killed
                 }
@@ -34,5 +39,14 @@ class StoryRecordingTest {
         // three enemies were out of sight for 12 seconds, then all three came
         assertThat(story.deaths.map { listOf(it.at, it.seconds, it.gold, it.causes) }).containsExactly(listOf(529, 35, 486, listOf(DeathCause.ENEMIES_MISSING)))
         assertThat(story.run { listOf(isWhole, isRadiant, isTurbo, until) }).containsExactly(true, false, false, 1046).inOrder()
+
+        val replay = replayTeller.tell()!!
+        assertThat(replay.from to replay.until).isEqualTo(-88 to 1046)
+        assertThat(replay.heroes.groupingBy { it.side }.eachCount()).containsExactly(ReplaySide.PLAYER, 1, ReplaySide.ALLY, 4, ReplaySide.ENEMY, 5)
+        val fallen = replay.buildings.filter { it.fellAt != null }
+        assertThat(fallen.filter { it.isOwn }.map { it.kind to it.fellAt }).containsExactly(BuildingKind.TOWER to 589, BuildingKind.TOWER to 665, BuildingKind.TOWER to 764)
+        assertThat(fallen.filter { !it.isOwn }.groupingBy { it.kind }.eachCount()).containsExactly(BuildingKind.TOWER, 6, BuildingKind.BARRACKS, 2)
+        // the result says 14 as well
+        assertThat(replay.kills).hasSize(14)
     }
 }
