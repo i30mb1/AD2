@@ -126,7 +126,7 @@
 {"valve":"platemail","key":"platemail","name":"Platemail","cost":1400,"parts":[],"recipeCost":0,"isSecretShop":true},
 {"valve":"point_booster","key":"point_booster","name":"Point Booster","cost":1200,"parts":[],"recipeCost":0,"isSecretShop":true},
 {"valve":"power_treads","key":"power_treads","name":"Power Treads","cost":1400,"parts":["boots","gloves","belt_of_strength"],"recipeCost":0,"isSecretShop":false},
-{"valve":"quarterstaff","key":null,"name":"Quarterstaff","cost":900,"parts":[],"recipeCost":0,"isSecretShop":false},
+{"valve":"quarterstaff","key":"quarterstaff","name":"Quarterstaff","cost":900,"parts":[],"recipeCost":0,"isSecretShop":false},
 {"valve":"quelling_blade","key":"quelling_blade","name":"Quelling Blade","cost":100,"parts":[],"recipeCost":0,"isSecretShop":false},
 {"valve":"radiance","key":"radiance","name":"Radiance","cost":4700,"parts":["relic","talisman_of_evasion"],"recipeCost":0,"isSecretShop":false},
 {"valve":"rapier","key":"divine_rapier","name":"Divine Rapier","cost":5600,"parts":["relic","demon_edge"],"recipeCost":0,"isSecretShop":false},

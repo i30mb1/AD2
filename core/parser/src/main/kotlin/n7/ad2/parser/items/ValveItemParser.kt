@@ -118,15 +118,21 @@ private fun ValveItems.ListItem.isInGame(meta: ItemMeta?, neutralTiers: Map<Stri
 }
 
 /** `scripts/npc/neutral_items.txt`: valve name → tier (1-based) of the current neutral pool. */
-private fun loadNeutralTiers(): Map<String, Int> {
-    val root = parseKeyValues(ValveItems.download("$GAME_SCRIPTS/npc/neutral_items.txt"))
-    val tiers = ((root["neutral_items"] as? Map<*, *>)?.get("neutral_tiers") as? Map<*, *>) ?: error("unexpected neutral_items.txt format")
-    return tiers.flatMap { (tier, block) ->
-        val items = (block as? Map<*, *>)?.get("items") as? Map<*, *> ?: return@flatMap emptyList()
-        val number = (tier as String).toIntOrNull() ?: return@flatMap emptyList()
-        items.keys.map { (it as String) to number }
+private fun loadNeutralTiers(): Map<String, Int> = neutralTiers(ValveItems.download("$GAME_SCRIPTS/npc/neutral_items.txt"))
+
+/** Since 7.42 the items of a tier lie in `item_pools/<pool>/items`. A tier without items means the format has changed again. */
+internal fun neutralTiers(text: String): Map<String, Int> {
+    val tiers = parseKeyValues(text).block("neutral_items")?.block("neutral_tiers") ?: error("unexpected neutral_items.txt format")
+    return tiers.keys.flatMap { tier ->
+        val pools = tiers.block(tier)?.block("item_pools")
+        val items = pools?.keys.orEmpty().flatMap { pool -> pools?.block(pool)?.block("items")?.keys.orEmpty() }
+        check(items.isNotEmpty()) { "no items in the neutral tier $tier, unexpected neutral_items.txt format" }
+        items.map { it to tier.toInt() }
     }.toMap()
 }
+
+@Suppress("UNCHECKED_CAST")
+private fun Map<String, Any>.block(key: String) = this[key] as? Map<String, Any>
 
 /**
  * Hero pages show item icons by path (`items/<key>/full.webp`), so the icon of a removed item stays while any hero
@@ -484,7 +490,7 @@ private fun JSONObject.toBonus(language: Language): String? {
     return "$sign$value $label"
 }
 
-private fun tokenLabel(token: String, language: Language): String {
+internal fun tokenLabel(token: String, language: Language): String {
     val labels = mapOf(
         "str" to ("Strength" to "к силе"),
         "agi" to ("Agility" to "к ловкости"),
@@ -510,6 +516,9 @@ private fun tokenLabel(token: String, language: Language): String {
         "status_resist" to ("Status Resistance" to "к сопротивлению эффектам"),
         "cast_range" to ("Cast Range" to "к дальности применения"),
         "attack_range" to ("Attack Range" to "к дальности атаки"),
+        "attack_range_melee" to ("Attack Range (Melee Only)" to "к дальности атаки (в ближнем бою)"),
+        "restoration_amp" to ("Health Restoration" to "к пополнению здоровья"),
+        "aoe_bonus" to ("Area of Effect" to "к радиусу заклинаний"),
         "base_attack_time" to ("Base Attack Time" to "к базовому времени атаки"),
         "manacost_reduction" to ("Mana Cost Reduction" to "к снижению затрат маны"),
         "cooldown_reduction" to ("Cooldown Reduction" to "к снижению перезарядки"),

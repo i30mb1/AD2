@@ -1,15 +1,21 @@
 package n7.ad2.companion.engine
 
+import com.google.common.truth.Expect
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Rule
 import org.junit.Test
 import java.io.File
 
 class ResourceCatalogTest {
+
+    @get:Rule
+    val expect: Expect = Expect.create()
 
     private val assets = File("../../../core/database/src/main/assets")
     private val catalog = ResourceCatalog()
@@ -61,6 +67,20 @@ class ResourceCatalogTest {
         assertThat(catalog.item("ultimate_scepter")?.key).isEqualTo("aghanim's_scepter")
     }
 
+    // the page skips the recipe among the parts, so does the test; the next levels of Dagon have the name of the first one, its page is about all of them
+    @Test
+    fun `the items section of the app has the same prices and recipes`() {
+        items.filter { it.key != null && !it.valve.startsWith("dagon_") }.forEach { item ->
+            listOf("en", "ru").forEach { language ->
+                val page = Json.parseToJsonElement(File(assets, "items/${item.key}/$language/description.json").readText()).jsonObject
+                val parts = (page["consistFrom"] as? JsonArray).orEmpty().map { it.jsonPrimitive.content }.filterNot { "recipe" in it }
+
+                expect.withMessage("${item.key} $language").that(page.getValue("cost").jsonPrimitive.content).isEqualTo("${item.cost}")
+                expect.withMessage("${item.key} $language").that(parts).containsExactlyElementsIn(item.parts.map { catalog.item(it)?.key })
+            }
+        }
+    }
+
     @Test
     fun `every item with a key has a picture`() {
         val withoutPicture = items.mapNotNull(Item::key).filterNot { File(assets, "items/$it/full.webp").exists() }
@@ -71,7 +91,7 @@ class ResourceCatalogTest {
     @Test
     fun `the app has a picture of every item of the shop but the new ones`() {
         assertThat(items.filter { it.key == null }.map(Item::valve)).containsExactly(
-            "berserkers_sabatons", "bloodslinger", "caduceus", "quarterstaff", "ristuls_devotion", "skypiercer", "starforge",
+            "berserkers_sabatons", "bloodslinger", "caduceus", "ristuls_devotion", "skypiercer", "starforge",
         )
     }
 
@@ -90,7 +110,7 @@ class ResourceCatalogTest {
         assertThat(goals.map(Item::name)).containsNoDuplicates()
         assertThat(goals.filter { it.key == null || it.parts.isEmpty() && it.cost < 900 }).isEmpty()
         assertThat(goals.map(Item::valve)).containsAtLeast("black_king_bar", "dagon", "travel_boots", "travel_boots_2", "magic_wand", "ogre_axe")
-        assertThat(goals.map(Item::valve)).containsNoneOf("dagon_2", "dagon_5", "quarterstaff", "chainmail")
+        assertThat(goals.map(Item::valve)).containsNoneOf("dagon_2", "dagon_5", "starforge", "chainmail")
     }
 
     @Test
