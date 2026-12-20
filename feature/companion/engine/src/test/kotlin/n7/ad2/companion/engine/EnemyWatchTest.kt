@@ -15,7 +15,7 @@ class EnemyWatchTest {
         GsiMark("minimap_plaincircle", 2, name, stand[index % 5].first, stand[index % 5].second)
     }
 
-    private fun visible(vararg numbers: Int) = numbers.map { GsiMark("minimap_enemyicon", 3, "npc_dota_hero_$it", 10f * it, 20f) }
+    private fun visible(vararg numbers: Int, step: Int = 0) = numbers.map { GsiMark("minimap_enemyicon", 3, "npc_dota_hero_$it", 10f * it + step, 20f) }
 
     private fun look(time: Int, marks: List<GsiMark> = emptyList(), score: Int = 0, kills: List<GsiKill> = emptyList(), isPicking: Boolean = false) =
         watch.update(
@@ -63,42 +63,76 @@ class EnemyWatchTest {
         assertThat(of(6, at = 103).place).isNotNull()
     }
 
+    private val everybody = visible(5, 6, 7, 8, 9)
+    private fun dead(at: Int) = watch.show(at).filter { it.isDead }.map { it.hero.valve.last().digitToInt() }
+
+    /** The mark of the dead one lies on the map for some seconds where the hero fell, the others walk. */
     @Test
-    fun `the only one who has gone with the kill is dead and is known the next time`() {
+    fun `the dead one is the one who does not move after the kill, and is known the next time`() {
         val first = GsiKill(victim = 3, time = 100.5f)
-        look(99, visible(5, 6))
-        look(100, visible(5, 6), score = 1, kills = listOf(first))
-        look(101, visible(6), score = 1, kills = listOf(first))
-        look(103, visible(6), score = 1, kills = listOf(first))
-        assertThat(of(5, at = 103).isDead).isTrue()
+        look(100, everybody, score = 1, kills = listOf(first))
+        look(101, everybody, score = 1, kills = listOf(first))
+        assertThat(dead(101)).isEmpty()
+        look(103, visible(5) + visible(6, 7, 8, 9, step = 5), score = 1, kills = listOf(first))
+        assertThat(dead(103)).containsExactly(5)
+        assertThat(of(5, at = 103).place).isNull()
+        // nobody has seen the hero since, but it is not missing
+        look(112, score = 1)
+        assertThat(dead(111)).containsExactly(5)
 
-        look(150, visible(5, 6), score = 1)
-        assertThat(of(5, at = 150).isDead).isFalse()
+        look(150, visible(5, 6, 7, 8, 9, step = 9), score = 1)
+        assertThat(dead(150)).isEmpty()
 
-        // both go into the dark, the number says who died
-        look(200, visible(5, 6), score = 2, kills = listOf(GsiKill(3, 200f)))
-        look(204, score = 2)
-        assertThat(of(5, at = 204).isDead).isTrue()
-        assertThat(of(6, at = 204).isDead).isFalse()
+        look(200, everybody, score = 2, kills = listOf(GsiKill(3, 200f)))
+        assertThat(dead(200)).containsExactly(5)
+        // the mark makes its last step to the place of the death
+        look(202, visible(5, step = 3), score = 2)
+        assertThat(dead(202)).containsExactly(5)
     }
 
     @Test
-    fun `two who have gone together are not called dead, nor is anyone when an ally dies`() {
-        look(100, visible(5, 6), score = 1, kills = listOf(GsiKill(3, 100f)))
-        look(104, score = 1)
-        assertThat(watch.show(104).none { it.isDead }).isTrue()
+    fun `who walks again has come back for gold`() {
+        look(100, everybody, score = 1, kills = listOf(GsiKill(3, 100f)))
+        look(101, everybody, score = 1)
+        look(102, visible(5) + visible(6, 7, 8, 9, step = 5), score = 1)
+        assertThat(dead(102)).containsExactly(5)
+        look(105, visible(5, step = 40), score = 1)
+        assertThat(dead(105)).isEmpty()
+        assertThat(of(5, at = 105).unseen).isEqualTo(0)
+    }
 
-        look(200, visible(5, 6), score = 1, kills = listOf(GsiKill(0, 200f)))
-        look(204, visible(6), score = 1)
-        assertThat(watch.show(204).none { it.isDead }).isTrue()
+    @Test
+    fun `nobody is called dead by a guess, nor when an ally dies`() {
+        look(100, everybody, score = 1, kills = listOf(GsiKill(3, 100f)))
+        look(101, everybody, score = 1)
+        look(104, visible(5, 6) + visible(7, 8, 9, step = 5), score = 1)
+        look(120, score = 1)
+        assertThat(dead(109)).isEmpty()
+
+        look(200, everybody, score = 1, kills = listOf(GsiKill(0, 200f)))
+        look(201, everybody, score = 1)
+        look(204, visible(5) + visible(6, 7, 8, 9, step = 5), score = 1)
+        assertThat(dead(204)).isEmpty()
+    }
+
+    @Test
+    fun `two deaths of one player are enough when the others walked at different times`() {
+        look(100, everybody, score = 1, kills = listOf(GsiKill(3, 100f)))
+        look(101, everybody, score = 1)
+        look(104, visible(5, 6) + visible(7, 8, 9, step = 5), score = 1)
+        look(200, visible(6), score = 2, kills = listOf(GsiKill(3, 200f)))
+        look(201, visible(6), score = 2)
+        look(204, visible(6, step = 5), score = 2)
+        assertThat(dead(204)).containsExactly(5)
     }
 
     @Test
     fun `the dead one is missing again only after the way back`() {
-        look(100, visible(5), score = 1, kills = listOf(GsiKill(3, 100f)))
-        look(104, score = 1)
-        assertThat(of(5, at = 110).isDead).isTrue()
+        look(100, everybody, score = 1, kills = listOf(GsiKill(3, 100f)))
+        look(101, everybody, score = 1)
+        look(104, visible(5) + visible(6, 7, 8, 9, step = 5), score = 1)
+        look(130, score = 1)
         assertThat(of(5, at = 200).isDead).isFalse()
-        assertThat(of(5, at = 200).unseen).isLessThan(100)
+        assertThat(of(5, at = 200).unseen).isEqualTo(88)
     }
 }

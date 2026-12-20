@@ -7,14 +7,23 @@ internal class EnemyWatch(private val catalog: Catalog) {
         /** Seconds of the game. */
         var at: Int? = null
         var place: MapShare? = null
+        var lastPlace: MapShare? = null
+        var diedAt = 0
         var deadUntil = 0
     }
 
-    /** A kill that is not yet known to be of somebody. */
-    private class Kill(val victim: Int, val at: Int)
+    /** An enemy who has died just now, and where the others stood the moment after it. */
+    private class Kill(val victim: Int, val at: Int) {
+        val stood = mutableMapOf<String, MapShare>()
+    }
 
     private val enemies = LinkedHashMap<String, Seen>()
-    private val heroOfPlayer = mutableMapOf<Int, String>()
+
+    /**
+     * Who may be behind the number of a player, Dota does not say it. The mark of the dead one lies on the map for some seconds
+     * where the hero fell: the one who walks is alive.
+     */
+    private val possible = mutableMapOf<Int, MutableSet<String>>()
     private val known = mutableSetOf<GsiKill>()
     private var kills = emptyList<Kill>()
     private var score = 0
@@ -31,18 +40,17 @@ internal class EnemyWatch(private val catalog: Catalog) {
             if (enemies.isEmpty()) opponents(packet.minimap, own).forEach(::add)
             return
         }
-        packet.minimap.forEach { mark ->
-            when (mark.image) {
-                "minimap_herocircle" -> enemies.remove(mark.unit)
-                "minimap_enemyicon" -> mark.unit?.let(::add)?.let { seen ->
-                    // the one who was killed is there for a moment more
-                    if (time > (kills.maxOfOrNull(Kill::at) ?: 0) + MOMENT) seen.deadUntil = 0
-                    seen.at = time
-                }
-            }
-        }
+        packet.minimap.forEach { mark -> if (mark.image == "minimap_herocircle") enemies.remove(mark.unit) }
+        // a hero that has just come back is for a moment in the very middle
+        val marks = packet.minimap.filter { it.image == "minimap_enemyicon" && it.place != Point(0f, 0f) }.associateBy(GsiMark::unit)
+        marks.keys.forEach { name -> if (name != null) add(name) }
         enemies.forEach { (name, seen) ->
-            seen.place = packet.minimap.firstOrNull { it.image == "minimap_enemyicon" && it.unit == name }?.place?.let { MapShare(it.shareX, it.shareY) }
+            val place = marks[name]?.place?.let { MapShare(it.shareX, it.shareY) }
+            seen.place = place
+            if (place == null) return@forEach
+            if (time > seen.diedAt + LAST_STEP && place != seen.lastPlace) seen.deadUntil = 0
+            seen.at = time
+            seen.lastPlace = place
         }
         bury(packet, time)
     }
@@ -53,22 +61,35 @@ internal class EnemyWatch(private val catalog: Catalog) {
         score = teamScore
         val fresh = packet.kills.filter(known::add)
         if (isOurs) kills = kills + fresh.map { Kill(it.victim, time) }
-        val (ripe, waiting) = kills.partition { time - it.at > MOMENT }
-        kills = waiting
-        ripe.forEach { kill ->
-            val name = heroOfPlayer[kill.victim] ?: enemies.filterValues { it.place == null && it.at in kill.at - MOMENT..kill.at + MOMENT }.keys.singleOrNull()
-            val dead = enemies[name] ?: return@forEach
-            heroOfPlayer[kill.victim] = dead.hero.valve
-            if (dead.place == null) dead.deadUntil = kill.at + respawn(level)
+        kills = kills.filter { time - it.at < WATCHED }
+        if (enemies.size < TEAM) return
+        kills.forEach { kill ->
+            val names = possible.getOrPut(kill.victim) { enemies.keys.toMutableSet() }
+            if (time > kill.at && names.size > 1) {
+                enemies.forEach { (name, seen) -> seen.place?.let { if (kill.stood.getOrPut(name) { it } != it) names -= name } }
+            }
+            if (names.isEmpty()) possible.remove(kill.victim)
         }
+        repeat(TEAM) {
+            possible.forEach { (victim, names) -> names.singleOrNull()?.let { known -> possible.forEach { (other, theirs) -> if (other != victim) theirs -= known } } }
+        }
+        val (found, unknown) = kills.partition { possible[it.victim]?.size == 1 }
+        found.forEach { kill ->
+            enemies[possible.getValue(kill.victim).single()]?.run {
+                diedAt = kill.at
+                deadUntil = kill.at + respawn(level)
+            }
+        }
+        kills = unknown
     }
 
     /** @param time seconds of the game */
     fun show(time: Int): List<Enemy> = enemies.values.map { seen ->
         val isDead = time < seen.deadUntil
+        val place = seen.place.takeIf { !isDead }
         // after the way back nobody knows where the hero is from that very moment
         val unseen = seen.at?.let { maxOf(0, time - maxOf(it, seen.deadUntil)) }
-        Enemy(seen.hero, if (seen.place != null) 0 else unseen, seen.place, isDead)
+        Enemy(seen.hero, if (place != null) 0 else unseen, place, isDead)
     }
 
     private fun add(name: String): Seen? = enemies[name] ?: catalog.hero(name)?.let { hero -> Seen(hero).takeIf { enemies.size < TEAM }?.also { enemies[name] = it } }
@@ -89,7 +110,10 @@ internal class EnemyWatch(private val catalog: Catalog) {
     private companion object {
         const val HERO = "npc_dota_hero_"
         const val TEAM = 5
-        const val MOMENT = 2
+
+        /** Seconds after a kill, nobody comes back sooner. */
+        const val WATCHED = 10
+        const val LAST_STEP = 3
 
         /** An enemy of the level of the player is away a little longer: better to be called missing too early than dead too long. */
         fun respawn(level: Int) = minOf(10 + 2 * level, 100)
