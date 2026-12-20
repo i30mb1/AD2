@@ -20,13 +20,14 @@ internal class Purchases(private val catalog: Catalog) {
         private set
 
     /**
+     * @param hasScepter the hero has it in a slot or inside
      * @param isKept things out of sight are not forgotten: the bear of Lone Druid has them
      * @return how many of each thing there are, by the names without "item_"; a recipe is "recipe_" and the name of its item
      */
-    fun update(items: Map<String, GsiItem>, gold: Int, isKept: Boolean, now: Long): Map<String, Int> {
+    fun update(items: Map<String, GsiItem>, gold: Int, isKept: Boolean, now: Long, hasScepter: Boolean = false): Map<String, Int> {
         owner = owner ?: items["teleport0"]?.purchaser
         val present = PLACES.mapNotNull { items[it] }
-            .filter { it.purchaser == null || owner == null || it.purchaser == owner }
+            .filter(::isOwn)
             .mapNotNull { it.name?.removePrefix(ITEM) }
             .filter { it != EMPTY }
         val lost = seen.toMutableList().apply { present.forEach { remove(it) } }
@@ -52,6 +53,8 @@ internal class Purchases(private val catalog: Catalog) {
                 else -> income -= (price * REFUND).toInt()
             }
         }
+        // the blessing is inside the hero with both of its parts, no courier has them
+        if (hasScepter && SCEPTER !in present) known.removeAll { it.name == SCEPTER || it.name == BLESSING_RECIPE }
         this.undone = undone
         carried = known.filter { isKept || now - it.since < DELIVERY }
         seen = present
@@ -59,8 +62,10 @@ internal class Purchases(private val catalog: Catalog) {
         return (present + carried.map(Carried::name)).groupingBy { it }.eachCount()
     }
 
+    fun isOwn(item: GsiItem): Boolean = item.purchaser == null || owner == null || item.purchaser == owner
+
     private fun takeParts(item: Item, take: (String) -> Boolean) {
-        take(RECIPE + item.valve)
+        take(item.recipe)
         item.parts.forEach { part -> if (!take(part)) catalog.item(part)?.let { takeParts(it, take) } }
     }
 
@@ -78,6 +83,8 @@ internal class Purchases(private val catalog: Catalog) {
 
     private companion object {
         val PLACES = (0..8).map { "slot$it" } + (0..5).map { "stash$it" }
+        const val SCEPTER = "ultimate_scepter"
+        const val BLESSING_RECIPE = "recipe_ultimate_scepter_2"
         const val DELIVERY = 180_000L
 
         /** The shop gives back a half, some gold may be lost in the same moment. */

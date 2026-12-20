@@ -51,8 +51,12 @@ data class LiveMatch(
     val forgotten: Forgotten? = null,
 )
 
-/** Something that is bought and lies at the base, or in the backpack while there is a free place. */
-data class Forgotten(val item: Item, val isInBackpack: Boolean)
+/**
+ * Something that is bought and lies at the base, or in the backpack while there is a free place.
+ *
+ * @property isRecipe it is the recipe of [item]
+ */
+data class Forgotten(val item: Item, val isInBackpack: Boolean, val isRecipe: Boolean = false)
 
 /** The free item of the jungle: there is none, or a better tier is open for a long time. */
 enum class Craft { FIRST, BETTER }

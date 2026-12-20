@@ -42,12 +42,14 @@ LETTERS = [chr(code) for code in range(48, 1000) if chr(code).isalnum() and chr(
 
 
 def read_build(text, prices, pieces):
-    bought = [(item, int(minute)) for item, minute in (pair.rsplit(":", 1) for pair in (text or "").split())]
+    pairs = (pair.rsplit(":", 1) for pair in (text or "").split())
+    # the next levels of Dagon are the same thing
+    bought = [("dagon" if item in DAGONS else item, int(minute)) for item, minute in pairs]
     build = []
     for place, (item, minute) in enumerate(bought):
         is_goal = prices.get(item, 0) >= PRICE and (pieces[item] or item in WHOLE)
         is_part = any(item in pieces.get(other, ()) and later - minute < STEP for other, later in bought[place + 1:])
-        if is_goal and not is_part and item not in build and item not in DAGONS:
+        if is_goal and not is_part and item not in build:
             build.append(item)
     return build
 

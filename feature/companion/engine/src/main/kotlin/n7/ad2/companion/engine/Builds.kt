@@ -17,8 +17,8 @@ data class Builds(val now: List<List<String>>, val before: List<List<String>> = 
 /**
  * Says what is bought next: every build votes for what it has further, and the more it looks like the purchases of the player,
  * the more its vote is worth. So a hero of two roles gets the items of the right one without anybody naming the role.
- * The numbers were chosen on matches the builds do not have: the next purchase is the first here in 44 cases of 100
- * and among the first three in 71.
+ * The numbers were chosen on matches the builds do not have: the next purchase is the first here in 42 cases of 100
+ * and among the first three in 68.
  */
 internal class BuildVotes(private val catalog: Catalog) {
 
@@ -32,7 +32,8 @@ internal class BuildVotes(private val catalog: Catalog) {
         val votes = mutableMapOf<String, Double>()
         fun vote(build: List<String>, worth: Double) {
             var weight = worth * likeness(build, bought)
-            val done = build.indexOfLast { item -> bought.any { isNear(it, item) } }
+            // a small item says nothing about the late upgrade of it
+            val done = build.indexOfLast { item -> bought.any { it == item || item in pieces(it) } }
             build.forEachIndexed { place, item ->
                 when {
                     !isWanted(item) -> Unit
@@ -56,8 +57,6 @@ internal class BuildVotes(private val catalog: Catalog) {
         val share = (1.0 + same) / (1 + bought.size)
         return share.pow(STRICT)
     }
-
-    private fun isNear(one: String, other: String) = one == other || one in pieces(other) || other in pieces(one)
 
     private val known = mutableMapOf<String, Set<String>>()
 

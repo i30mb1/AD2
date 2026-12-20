@@ -27,6 +27,18 @@ class PurchasesTest {
     }
 
     @Test
+    fun `an eaten blessing leaves nothing on the way`() {
+        purchases.update(slots("ultimate_scepter") + stash("recipe_ultimate_scepter_2") + SCROLL, 0, false, 1000, hasScepter = true)
+        assertThat(purchases.update(SCROLL, 0, false, 2000, hasScepter = true)).isEmpty()
+    }
+
+    @Test
+    fun `the recipe of the first level is inside the next one`() {
+        see(slots("travel_boots") + stash("recipe_travel_boots"))
+        assertThat(see(slots("travel_boots_2"))).containsExactly("travel_boots_2", 1)
+    }
+
+    @Test
     fun `things of an ally are not the player's`() {
         assertThat(see(slots("ogre_axe", purchaser = OWN_ID + 1))).isEmpty()
     }

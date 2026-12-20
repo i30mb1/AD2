@@ -121,8 +121,11 @@ private fun OneColumn(insets: WindowInsets, header: @Composable () -> Unit, fact
 private fun WideColumns(screen: ScreenShape, insets: WindowInsets, header: @Composable () -> Unit, facts: @Composable () -> Unit, plate: @Composable (minHeight: Dp) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(insets)) {
         val plateHeight = minOf(PLATE_HEIGHT, maxHeight - 60.dp)
-        Box(Modifier.padding(horizontal = 16.dp)) { header() }
-        Column(Modifier.align(Alignment.BottomStart).padding(start = 24.dp).width(maxWidth - screen.plateWidth - 60.dp)) { facts() }
+        Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight)) {
+            Box(Modifier.padding(horizontal = 16.dp)) { header() }
+            Spacer(Modifier.weight(1f).heightIn(min = 12.dp))
+            Column(Modifier.padding(start = 24.dp).width(this@BoxWithConstraints.maxWidth - screen.plateWidth - 60.dp)) { facts() }
+        }
         Box(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp).width(screen.plateWidth)) { plate(plateHeight) }
     }
 }
@@ -160,7 +163,8 @@ private fun CraftLine(craft: Craft) {
 @Composable
 private fun ForgottenLine(forgotten: Forgotten) {
     val text = if (forgotten.isInBackpack) R.string.companion_in_backpack else R.string.companion_at_base
-    Reminder(forgotten.item.name, stringResource(text))
+    val name = forgotten.item.name
+    Reminder(if (forgotten.isRecipe) stringResource(R.string.companion_at_base_recipe, name) else name, stringResource(text))
 }
 
 @Composable

@@ -303,6 +303,17 @@ class CompanionScreenTest {
         gone(R.string.companion_craft)
         state = live(playing.copy(forgotten = Forgotten(get("blade_mail"), isInBackpack = true)))
         seen(R.string.companion_in_backpack)
+        state = live(playing.copy(forgotten = Forgotten(get("black_king_bar"), isInBackpack = false, isRecipe = true)))
+        seen(R.string.companion_at_base_recipe, "Black King Bar")
+    }
+
+    @Test
+    @Config(qualifiers = "w844dp-h390dp-xhdpi")
+    fun `on its side nothing lies on the faces`() {
+        val enemies = listOf(Enemy(zeus, unseen = 0, ultimate = 95))
+        show(live(playing.copy(enemies = enemies, forgotten = Forgotten(get("manta"), isInBackpack = false), skill = Skill.Ability("legion_commander_duel", "Duel"))))
+        fun bounds(text: String) = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertThat(bounds("Manta Style").top).isAtLeast(bounds("1:35").bottom)
     }
 
     @Test

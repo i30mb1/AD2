@@ -120,9 +120,10 @@ def read_recipes(blocks):
             continue
         parts = [short(part) for part in ways[0].split(";") if part.strip()]
         # The next level (Dagon 2, Boots of Travel 2) is made with the recipe of the first one, named among the parts.
-        paid = next((blocks[f"item_{part}"] for part in parts if part.startswith("recipe_")), block)
         result = short(block["ItemResult"])
-        recipes[result] = ([part for part in parts if not part.startswith("recipe_")], int(paid["ItemCost"]))
+        name = next((part for part in parts if part.startswith("recipe_")), f"recipe_{result}")
+        cost = int(blocks.get(f"item_{name}", block)["ItemCost"])
+        recipes[result] = ([part for part in parts if not part.startswith("recipe_")], cost, name)
     return recipes
 
 
@@ -143,7 +144,7 @@ def build_items(files):
             continue
         name = names[valve]
         key = name.lower().replace(" ", "_")
-        parts, recipe = recipes.get(valve, ([], 0))
+        parts, recipe, recipe_name = recipes.get(valve, ([], 0, f"recipe_{valve}"))
         items.append({
             "valve": valve,
             "key": key if key in folders else None,
@@ -152,6 +153,7 @@ def build_items(files):
             "parts": parts,
             "recipeCost": recipe,
             "isSecretShop": valve in secret - open_shop,
+            **({"recipe": recipe_name} if recipe_name != f"recipe_{valve}" else {}),
         })
     report("on the shelves, but not sold", not_sold)
     report("no folder in the assets", [f"{item['valve']} ({item['name']})" for item in items if not item["key"]])

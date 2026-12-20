@@ -27,7 +27,7 @@ internal class PlateBuilder(private val catalog: Catalog) {
     fun build(goal: Item, owned: Map<String, Int>, gold: Int, shop: SecretShop, shown: Plate.Goal?): Plate.Goal {
         val left = owned.toMutableMap()
         val parts = goal.chain()
-        val ticks = parts.map { left.take(it.item?.valve ?: (RECIPE + goal.valve)) && it.item != goal }
+        val ticks = parts.map { left.take(it.item?.valve ?: goal.recipe) && it.item != goal }
         val chain = parts.zip(ticks) { part, isOwned -> part.copy(isOwned = isOwned) }
         val purchases = chain.withIndex().filterNot { it.value.isOwned }.map { (index, part) -> purchases(index, part.item, part.cost, left) }
         val missing = purchases.map { it.first() }
@@ -68,7 +68,7 @@ internal class PlateBuilder(private val catalog: Catalog) {
     private fun purchases(index: Int, item: Item?, cost: Int, left: MutableMap<String, Int>): List<Purchase> {
         val chain = item?.chain().orEmpty()
         if (item == null || chain.singleOrNull()?.item == item) return listOf(Purchase(index, item, cost, item?.isSecretShop == true))
-        val inside = chain.filterNot { left.take(it.item?.valve ?: (RECIPE + item.valve)) }.map { purchases(index, it.item, it.cost, left) }
+        val inside = chain.filterNot { left.take(it.item?.valve ?: item.recipe) }.map { purchases(index, it.item, it.cost, left) }
         val missing = inside.map { it.first() }
         return listOf(Purchase(index, item, missing.sumOf(Purchase::cost), missing.any(Purchase::isSecret))) + inside.flatten()
     }

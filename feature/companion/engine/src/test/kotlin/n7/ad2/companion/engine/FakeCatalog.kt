@@ -29,6 +29,7 @@ internal object FakeCatalog : Catalog {
         built("lotus", 4000, 2600, "platemail"),
         built("phase_boots", 1450, 0, "boots", "chainmail", "blades_of_attack"),
         built("travel_boots", 2500, 2000, "boots"),
+        built("travel_boots_2", 4500, 2000, "travel_boots").copy(recipe = "recipe_travel_boots"),
         built("desolator", 3500, 300, "mithril_hammer", "mithril_hammer"),
         built("swift_blink", 6800, 1750, "blink", "eaglesong"),
         built("ultimate_scepter", 4200, 3200, "ogre_axe"),

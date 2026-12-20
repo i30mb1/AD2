@@ -192,7 +192,7 @@ internal class TrackedMatch(private val id: String, private val catalog: Catalog
         if (phase != Phase.PICK) plan(now)
     }
 
-    fun markUltimate(valve: String, now: Long) = enemies.markUltimate(valve, gameTime + passed(now))
+    fun markUltimate(valve: String, now: Long) = enemies.markUltimate(valve, gameTime + if (map.isPaused) 0 else ((now - (packetAt ?: now)) / SECOND).toInt())
 
     fun link(now: Long): Link {
         val silence = now - (packetAt ?: now)
@@ -263,15 +263,15 @@ internal class TrackedMatch(private val id: String, private val catalog: Catalog
 
     private fun play(now: Long) {
         packet.buildings[player.team]?.filterKeys { "tower1" in it }?.values?.firstOrNull()?.let { isTurbo = it != TOWER_HEALTH }
-        packet.items?.let { owned = purchases.update(it, player.gold, isKept = hero.name == "npc_dota_hero_lone_druid", now = now) }
-        forgotten = if (map.isHeroDemo) null else packet.items?.let { leftovers.update(it, knownHero, gameTime) }
+        packet.items?.let { owned = purchases.update(it, player.gold, isKept = hero.name == "npc_dota_hero_lone_druid", now = now, hasScepter = hero.hasScepter) }
+        forgotten = if (map.isHeroDemo) null else packet.items?.let { leftovers.update(it, purchases::isOwn, knownHero, gameTime) }
         candidates.forget(purchases.undone)
         death = deaths.update(hero, player.deaths)
         val rivals = enemies.show(gameTime).map(Enemy::hero)
         against = rivals.flatMap { rival -> catalog.against.mapNotNull { (item, heroes) -> heroes[rival.valve]?.let { Triple(item, rival, it) } } }
             .sortedBy { (_, _, times) -> times }.associate { (item, rival) -> item to rival }
         val wanted = knownHero?.let { candidates.of(it, owned, hero, map.clock ?: 0, isTurbo, rivals.map(Hero::valve).toSet()) }.orEmpty()
-        val fitting = if (isFull()) wanted.filter(::isGrownFromOwned) else wanted
+        val fitting = if (isFull()) wanted.filter { it.valve == "aghanims_shard" || isGrownFromOwned(it) } else wanted
         options = fitting.take(USUAL)
         val facts = GoalChooser.Facts(
             hero = knownHero,

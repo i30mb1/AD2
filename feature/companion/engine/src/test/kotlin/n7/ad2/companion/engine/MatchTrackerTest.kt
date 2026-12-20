@@ -183,6 +183,15 @@ class MatchTrackerTest {
         assertThat(tick(1000).match?.enemies?.single()?.ultimate).isEqualTo(99)
     }
 
+    @Test
+    fun `a tap while the packets are late is counted from its own moment`() {
+        val seen = listOf(GsiMark("minimap_enemyicon", 3, "npc_dota_hero_1", 100f, 200f))
+        play(packet(clock = 10, minimap = seen))
+        now += 15_000
+        assertThat(tracker.markUltimate("npc_dota_hero_1", now).match?.enemies?.single()?.ultimate).isEqualTo(100)
+        assertThat(send(packet(clock = 27, minimap = seen), after = 2).match?.enemies?.single()?.ultimate).isEqualTo(98)
+    }
+
     // things that are not with the hero
 
     private fun lies(clock: Int, vararg items: Pair<String, String>, alive: Boolean = true): Forgotten? {
@@ -220,6 +229,29 @@ class MatchTrackerTest {
         val six = (0..5).map { "slot$it" to "circlet" }.toTypedArray()
         lies(200, "slot6" to "blade_mail", *six)
         assertThat(lies(250, "slot6" to "blade_mail", *six)).isNull()
+    }
+
+    @Test
+    fun `a recipe at the base is told about too`() {
+        lies(100, "stash0" to "recipe_black_king_bar", "stash1" to "ogre_axe")
+        assertThat(lies(150, "stash0" to "recipe_black_king_bar", "stash1" to "ogre_axe"))
+            .isEqualTo(Forgotten(FakeCatalog.get("black_king_bar"), isInBackpack = false, isRecipe = true))
+        lies(200, "stash0" to "recipe_buckler")
+        assertThat(lies(300, "stash0" to "recipe_buckler")).isNull()
+    }
+
+    @Test
+    fun `a thing of an ally in the backpack is not the player's`() {
+        val items = SCROLL + (0..5).associate { "slot$it" to GsiItem("empty") } + ("slot6" to GsiItem("item_blade_mail", OWN_ID + 1))
+        send(packet(clock = 100, items = items))
+        assertThat(send(packet(clock = 200, items = items)).match?.forgotten).isNull()
+    }
+
+    @Test
+    fun `the shard needs no place, it is worth building with six items`() {
+        val six = slots("bracer", "ultimate_scepter", "phase_boots", "swift_blink", "assault", "desolator", "lotus")
+        val state = play(packet(clock = 1000, items = SCROLL + six, hero = { it.copy(name = SNIPER) }))
+        assertThat(state.match?.options?.map(Item::valve)).containsExactly("aghanims_shard")
     }
 
     @Test

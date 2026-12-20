@@ -47,6 +47,16 @@ class GoalChooserTest {
     }
 
     @Test
+    fun `a cheap thing of the lane does not begin a goal`() {
+        see("circlet", candidates = FakeCatalog.all("assault", "phase_boots", "blade_mail"))
+        assertThat(goal).isEqualTo("assault")
+        see("circlet", "boots", candidates = FakeCatalog.all("assault", "phase_boots", "blade_mail"))
+        assertThat(goal).isEqualTo("phase_boots")
+        see("circlet", "phase_boots", candidates = FakeCatalog.all("blade_mail", "assault"))
+        assertThat(goal).isEqualTo("blade_mail")
+    }
+
+    @Test
     fun `a part of a usual item says nothing about a rare one`() {
         val usual = listOf("phase_boots", "blink", "blade_mail", "assault", "lotus", "travel_boots", "desolator", "swift_blink", "buckler", "bracer", "aghanims_shard", "black_king_bar")
         val candidates = (usual + "heavens_halberd").map(FakeCatalog::get)
@@ -133,6 +143,17 @@ class GoalChooserTest {
         assertThat(goal).isEqualTo("desolator")
         see("recipe_assault", "desolator")
         assertThat(goal).isEqualTo("assault")
+    }
+
+    @Test
+    fun `the same recipe makes the next level of the boots`() {
+        see("boots", "recipe_travel_boots")
+        assertThat(goal).isEqualTo("travel_boots")
+        see("travel_boots")
+        see("travel_boots", "recipe_travel_boots")
+        assertThat(goal).isEqualTo("travel_boots_2")
+        see("travel_boots_2")
+        assertThat(goal).isEqualTo("phase_boots")
     }
 
     @Test

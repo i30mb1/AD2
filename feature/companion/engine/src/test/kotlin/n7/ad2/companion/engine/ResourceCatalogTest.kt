@@ -179,6 +179,13 @@ class ResourceCatalogTest {
     }
 
     @Test
+    fun `the next levels are made with the recipe of the first one`() {
+        listOf("dagon_2", "dagon_5").forEach { assertThat(catalog.item(it)?.recipe).isEqualTo("recipe_dagon") }
+        assertThat(catalog.item("travel_boots_2")?.recipe).isEqualTo("recipe_travel_boots")
+        assertThat(catalog.item("ultimate_scepter_2")?.recipe).isEqualTo("recipe_ultimate_scepter_2")
+    }
+
+    @Test
     fun `long ultimates have their cooldown`() {
         fun ultimate(hero: String) = catalog.hero("npc_dota_hero_$hero")?.ultimate
         assertThat(ultimate("abaddon")).isEqualTo(Ultimate("Borrowed Time", listOf(85, 75, 65)))

@@ -7,30 +7,31 @@ internal class Leftovers(private val catalog: Catalog) {
     private var since = 0
 
     /**
+     * @param isOwn things of allies are not for this player
      * @param time seconds of the game
      * @return what to tell the player about
      */
-    fun update(items: Map<String, GsiItem>, hero: Hero?, time: Int): Forgotten? {
-        val found = inBackpack(items, hero) ?: atBase(items)
+    fun update(items: Map<String, GsiItem>, isOwn: (GsiItem) -> Boolean, hero: Hero?, time: Int): Forgotten? {
+        fun names(slots: List<String>) = slots.mapNotNull(items::get).filter(isOwn).mapNotNull { it.name?.removePrefix(ITEM) }
+        val hasPlace = items.isFree(HERO_SLOTS)
+        val found = when {
+            hasPlace && names(BACKPACK).any { catalog.isFinished(it, hero) } ->
+                names(BACKPACK).filter { catalog.isFinished(it, hero) }.mapNotNull(catalog::item).maxBy(Item::cost).let { Forgotten(it, isInBackpack = true) }
+            // there is no room for it, the player knows
+            hasPlace || items.isFree(BACKPACK) -> atBase(names(STASH))
+            else -> null
+        }
         if (found != lying) since = time
         lying = found
         return found?.takeIf { time - since >= if (it.isInBackpack) MOVED else BROUGHT }
     }
 
-    private fun inBackpack(items: Map<String, GsiItem>, hero: Hero?): Forgotten? {
-        if (!items.isFree(HERO_SLOTS)) return null
-        return items.things(BACKPACK).filter { catalog.isFinished(it.valve, hero) }.maxByOrNull(Item::cost)?.let { Forgotten(it, isInBackpack = true) }
-    }
-
-    private fun atBase(items: Map<String, GsiItem>): Forgotten? {
-        // there is no room for it, the player knows
-        if (!items.isFree(HERO_SLOTS) && !items.isFree(BACKPACK)) return null
-        return items.things(STASH).maxByOrNull(Item::cost)?.takeIf { it.cost >= WORTH }?.let { Forgotten(it, isInBackpack = false) }
-    }
+    private fun atBase(names: List<String>): Forgotten? = names.mapNotNull { name ->
+        val isRecipe = name.startsWith(RECIPE)
+        catalog.item(name.removePrefix(RECIPE))?.let { Forgotten(it, isInBackpack = false, isRecipe) to if (isRecipe) it.recipeCost else it.cost }
+    }.maxByOrNull { (_, cost) -> cost }?.takeIf { (_, cost) -> cost >= WORTH }?.first
 
     private fun Map<String, GsiItem>.isFree(slots: List<String>) = slots.any { get(it)?.name == EMPTY }
-
-    private fun Map<String, GsiItem>.things(slots: List<String>) = slots.mapNotNull { slot -> get(slot)?.name?.removePrefix(ITEM)?.let(catalog::item) }
 
     private companion object {
         val HERO_SLOTS = (0..5).map { "slot$it" }

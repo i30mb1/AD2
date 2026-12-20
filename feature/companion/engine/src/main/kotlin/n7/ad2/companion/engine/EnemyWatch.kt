@@ -10,8 +10,11 @@ internal class EnemyWatch(private val catalog: Catalog) {
         var lastPlace: MapShare? = null
         var diedAt = 0
         var deadUntil = 0
-        var ultimateAt: Int? = null
+        var ultimate: Cast? = null
     }
+
+    /** The ultimate that the player saw at the second [at] of the game. */
+    private class Cast(val at: Int, val cooldown: Int)
 
     /** An enemy who has died just now, and where the others stood the moment after it. */
     private class Kill(val victim: Int, val at: Int) {
@@ -90,15 +93,17 @@ internal class EnemyWatch(private val catalog: Catalog) {
         val place = seen.place.takeIf { !isDead }
         // after the way back nobody knows where the hero is from that very moment
         val unseen = seen.at?.let { maxOf(0, time - maxOf(it, seen.deadUntil)) }
-        Enemy(seen.hero, if (place != null) 0 else unseen, place, isDead, seen.ultimateAt?.takeIf { time < it + READY }?.let { maxOf(0, it - time) })
+        Enemy(seen.hero, if (place != null) 0 else unseen, place, isDead, seen.ultimate?.left(time))
     }
 
-    /** The player has seen the ultimate of an enemy; said twice it was a mistake. Dota does not tell the cooldowns of enemies. */
+    private fun Cast.left(time: Int): Int? = (at + cooldown - time).takeIf { it > -READY }?.coerceIn(0, cooldown)
+
+    /** The player has seen the ultimate of an enemy; said twice at once it was a mistake. Dota does not tell the cooldowns of enemies. */
     fun markUltimate(valve: String, time: Int) {
         val seen = enemies[valve] ?: return
         val cooldown = seen.hero.ultimate?.cooldown ?: return
-        val isGoing = seen.ultimateAt?.let { time < it } == true
-        seen.ultimateAt = if (isGoing) null else time + cooldown[ULTIMATE_LEVELS.count { it <= level }.coerceIn(0, cooldown.lastIndex)]
+        val isMistake = seen.ultimate?.let { time - it.at <= MISTAKE } == true
+        seen.ultimate = if (isMistake) null else Cast(time, cooldown[ULTIMATE_LEVELS.count { it <= level }.coerceIn(0, cooldown.lastIndex)])
     }
 
     private fun add(name: String): Seen? = enemies[name] ?: catalog.hero(name)?.let { hero -> Seen(hero).takeIf { enemies.size < TEAM }?.also { enemies[name] = it } }
@@ -123,6 +128,9 @@ internal class EnemyWatch(private val catalog: Catalog) {
         /** Seconds after a kill, nobody comes back sooner. */
         const val WATCHED = 10
         const val LAST_STEP = 3
+
+        /** Seconds for the second tap to take the first one back, later it is another cast. */
+        const val MISTAKE = 8
 
         /** Seconds it is said that the ultimate is there again. */
         const val READY = 20

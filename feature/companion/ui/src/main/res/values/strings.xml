@@ -78,6 +78,7 @@
     <string name="companion_skill_talent_left">Take the left talent</string>
     <string name="companion_skill_talent_right">Take the right talent</string>
     <string name="companion_at_base">It lies at the base. Take it or call the courier.</string>
+    <string name="companion_at_base_recipe">Recipe for %1$s</string>
     <string name="companion_in_backpack">It does nothing in the backpack. Move it to the free slot.</string>
     <string name="companion_craft">Craft a neutral item</string>
     <string name="companion_craft_better">Craft a better neutral item</string>

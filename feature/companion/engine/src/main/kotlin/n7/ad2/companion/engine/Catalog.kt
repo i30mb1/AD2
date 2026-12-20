@@ -30,6 +30,7 @@ data class NeutralTier(val start: Int, val items: Set<String>)
  * @property cost full price in the shop, the recipe included
  * @property parts Valve names of the parts in the order of the game files, repeated when two are needed; without the recipe
  * @property recipeCost 0 when the item has no recipe
+ * @property recipe its name in packets: the next levels of Dagon and of Boots of Travel are made with the recipe of the first one
  */
 data class Item(
     val valve: String,
@@ -39,6 +40,7 @@ data class Item(
     val parts: List<String>,
     val recipeCost: Int,
     val isSecretShop: Boolean,
+    val recipe: String = RECIPE + valve,
 )
 
 /**

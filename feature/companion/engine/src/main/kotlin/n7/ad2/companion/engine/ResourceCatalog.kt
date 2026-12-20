@@ -49,8 +49,9 @@ private class ItemRow(
     val parts: List<String>,
     val recipeCost: Int,
     val isSecretShop: Boolean,
+    val recipe: String? = null,
 ) {
-    fun toItem() = Item(valve, key, name, cost, parts, recipeCost, isSecretShop)
+    fun toItem() = Item(valve, key, name, cost, parts, recipeCost, isSecretShop, recipe ?: (RECIPE + valve))
 }
 
 @Serializable

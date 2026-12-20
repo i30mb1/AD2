@@ -69,7 +69,7 @@ internal class GoalChooser(private val catalog: Catalog) {
 
     /** @return the question to show now */
     fun update(facts: Facts, now: Long): Plate.Question? {
-        val recipes = (facts.owned.keys - owned.keys).filter { it.startsWith(RECIPE) }.mapNotNull { catalog.item(it.removePrefix(RECIPE)) }.filter { it.cost >= BIG_PRICE }
+        val recipes = (facts.owned.keys - owned.keys).filter { it.startsWith(RECIPE) }.mapNotNull { catalog.madeWith(it, facts.owned) }.filter { it.cost >= BIG_PRICE }
         val last = goal?.let { Bought(it, isByHand = byRecipe.isEmpty() && byHand != null) }
         val had = last?.let { count(it.item, owned) } ?: 0
         val isNewBought = (facts.owned.keys - owned.keys).any { catalog.isFinished(it, facts.hero) }
@@ -79,7 +79,7 @@ internal class GoalChooser(private val catalog: Catalog) {
         if (hero?.valve != facts.hero?.valve) first = null
         hero = facts.hero
 
-        byRecipe = byRecipe.filter { RECIPE + it.valve in owned } + recipes
+        byRecipe = byRecipe.filter { it.recipe in owned } + recipes
         byHand = byHand?.takeIf { count(it.item, owned) <= it.had && !facts.isEaten(it.item) }
         if (byPart != null && !isGoing(byPart, facts.candidates)) {
             byPart = null
@@ -98,7 +98,7 @@ internal class GoalChooser(private val catalog: Catalog) {
     private fun turnToBoots(candidates: List<Item>) {
         val isBought = BOOTS in owned && !hasBoots
         hasBoots = BOOTS in owned
-        if (isBought && goal?.let { catalog.pieces(it).any(owned::containsKey) } != true) byPart = candidates.firstOrNull(catalog::isBoots)
+        if (isBought && goal?.let(::isBegun) != true) byPart = candidates.firstOrNull(catalog::isBoots)
     }
 
     /** The goal that was bought by mistake and given back is the goal again. */
@@ -165,7 +165,9 @@ internal class GoalChooser(private val catalog: Catalog) {
         else -> false
     }
 
-    private fun isGoing(item: Item?, candidates: List<Item>) = item in candidates && catalog.pieces(item!!).any { it in owned }
+    private fun isGoing(item: Item?, candidates: List<Item>) = item in candidates && isBegun(item!!)
+
+    private fun isBegun(item: Item) = item.recipe in owned || catalog.pieces(item).any { it in owned && price(it) > LANE_PRICE }
 
     /** An item built further counts too: there is a dagger inside Swift Blink. */
     private fun count(item: Item, owned: Map<String, Int>): Int =

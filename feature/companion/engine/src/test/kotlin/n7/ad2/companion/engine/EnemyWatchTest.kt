@@ -171,6 +171,11 @@ class EnemyWatchTest {
         watch.markUltimate("npc_dota_hero_5", 103)
         assertThat(ultimate(at = 103)).isNull()
 
+        // later it is a new cast: the real cooldown may be shorter
+        watch.markUltimate("npc_dota_hero_5", 110)
+        watch.markUltimate("npc_dota_hero_5", 150)
+        assertThat(ultimate(at = 150)).isEqualTo(100)
+
         watch.markUltimate("npc_dota_hero_9", 100)
         assertThat(ultimate(at = 100, of = 9)).isNull()
         watch.markUltimate("nobody", 100)

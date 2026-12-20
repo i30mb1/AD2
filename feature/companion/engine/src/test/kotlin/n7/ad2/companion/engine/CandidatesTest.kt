@@ -112,6 +112,30 @@ class CandidatesTest {
     }
 
     @Test
+    fun `an eaten blessing is not offered again`() {
+        val hero = FakeCatalog.hero(SNIPER)!!.copy(builds = Builds(listOf(listOf("ultimate_scepter", "ultimate_scepter_2", "blink"))))
+        fun wanted(hasScepter: Boolean, vararg owned: String) = candidates.of(hero, bag(*owned), GsiHero(hasScepter = hasScepter), 0, false).map(Item::valve)
+        assertThat(wanted(true, "ultimate_scepter")).containsExactly("ultimate_scepter_2", "blink").inOrder()
+        assertThat(wanted(true)).containsExactly("blink")
+    }
+
+    @Test
+    fun `a small item does not jump over everything to its late upgrade`() {
+        val builds = listOf("phase_boots blink black_king_bar assault swift_blink", "phase_boots blink black_king_bar swift_blink", "phase_boots black_king_bar assault swift_blink")
+        assertThat(next(builds, owned = listOf("phase_boots", "blink")).first()).isEqualTo("black_king_bar")
+    }
+
+    @Test
+    fun `after an undone purchase the smaller items inside it are offered too`() {
+        val builds = listOf("blink swift_blink assault")
+        val candidates = Candidates(FakeCatalog)
+        val hero = FakeCatalog.hero(LEGION)!!.copy(builds = Builds(builds.map { it.split(" ") }))
+        candidates.of(hero, bag("swift_blink"), GsiHero(), 0, false)
+        candidates.forget(setOf("swift_blink"))
+        assertThat(candidates.of(hero, emptyMap(), GsiHero(), 0, false).map(Item::valve)).containsExactly("blink", "swift_blink", "assault").inOrder()
+    }
+
+    @Test
     fun `shard from 15 minutes, in Turbo from 7 and a half`() {
         assertThat(of(SNIPER, clock = 899)).doesNotContain("aghanims_shard")
         assertThat(of(SNIPER, clock = 900)).contains("aghanims_shard")
