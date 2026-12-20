@@ -32,6 +32,11 @@ class GsiParserTest {
     }
 
     @Test
+    fun `trying a hero has no number, so nothing of it is kept`() {
+        assertThat(GsiParser.parse("""{"map":{"name":"hero_demo_main","matchid":"77"}}""")?.map?.matchId).isEqualTo("0")
+    }
+
+    @Test
     fun `garbage is not a packet`() {
         listOf("", "{", "[]", "\"text\"", "null", "{\"map\":").forEach { assertThat(GsiParser.parse(it)).isNull() }
     }

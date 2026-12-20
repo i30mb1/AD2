@@ -46,7 +46,10 @@ data class GsiMap(
     @SerialName("paused") val isPaused: Boolean = false,
     @SerialName("win_team") val winner: String? = null,
     @SerialName("customgamename") val customGame: String? = null,
-)
+) {
+    /** "Demo Hero" of the game: everything works there, but it is not a match to remember. */
+    val isHeroDemo get() = name.orEmpty().startsWith("hero_demo")
+}
 
 @Serializable
 data class GsiPlayer(
@@ -110,7 +113,7 @@ object GsiParser {
         } ?: return null
         return GsiPacket(
             token = (root.section("auth")?.get("token") as? JsonPrimitive)?.contentOrNull,
-            map = root.section("map")?.read(GsiMap.serializer()),
+            map = root.section("map")?.read(GsiMap.serializer())?.let { if (it.isHeroDemo) it.copy(matchId = NO_ID) else it },
             player = root.section("player")?.read(GsiPlayer.serializer()),
             hero = root.section("hero")?.read(GsiHero.serializer()),
             items = root.section("items")?.sections()?.mapValues { (_, item) -> item.read(GsiItem.serializer()) },

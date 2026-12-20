@@ -73,8 +73,8 @@ class MatchTracker(
         return state
     }
 
-    private fun GsiPacket.isOwnGame() = !isWatching && player?.activity == "playing" && map?.name == "start" && map.customGame.isNullOrEmpty() &&
-        map.state != "DOTA_GAMERULES_STATE_DISCONNECT"
+    private fun GsiPacket.isOwnGame() = !isWatching && player?.activity == "playing" && map != null &&
+        (map.isHeroDemo || map.name == "start" && map.customGame.isNullOrEmpty()) && map.state != "DOTA_GAMERULES_STATE_DISCONNECT"
 }
 
 internal const val NO_ID = "0"

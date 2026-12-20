@@ -64,12 +64,22 @@ class MatchTrackerTest {
     fun `only the own game on the usual map is a match`() {
         listOf(
             packet(player = { it.copy(activity = "menu") }),
-            packet(map = { it.copy(name = "hero_demo_main") }),
+            packet(map = { it.copy(name = "overthrow") }),
             packet(map = { it.copy(customGame = "\\custom") }),
             packet().copy(isWatching = true),
             packet().copy(map = null),
             packet().copy(player = null),
         ).forEach { assertThat(send(it)).isEqualTo(LiveState(Link.IDLE)) }
+    }
+
+    // the place to check the phone right after connecting
+    @Test
+    fun `trying a hero is a match that leaves nothing`() {
+        for (name in listOf("hero_demo_main", "hero_demo_winter")) {
+            val demo = packet(clock = 10, map = { it.copy(name = name, matchId = "0", customGame = "hero_demo") })
+            assertThat(send(demo).match?.hero).isNotNull()
+            assertThat(tracker.state.summary).isNull()
+        }
     }
 
     @Test
