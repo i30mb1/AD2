@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.Icon
+import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -167,12 +170,15 @@ fun SegmentedTabs(
                     .selectable(selected = isSelected, role = role) { onSelect(index) },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
+                // a large system font on a narrow phone: a smaller word is better than a half of it
+                BasicText(
                     text = title,
-                    fontSize = 14.sp,
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                    color = if (isSelected) Color.White else AppTheme.color.textSecondaryColor,
+                    style = LocalTextStyle.current.copy(
+                        color = if (isSelected) Color.White else AppTheme.color.textSecondaryColor,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                    ),
                     maxLines = 1,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 14.sp),
                 )
             }
         }

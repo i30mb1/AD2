@@ -44,6 +44,7 @@ import n7.ad2.drawer.internal.adapter.LoggerAdapter
 import n7.ad2.drawer.internal.data.remote.model.VOMenuType
 import n7.ad2.drawer.internal.di.DaggerDrawerComponent
 import n7.ad2.drawer.internal.domain.vo.VOMenu
+import n7.ad2.drawer.internal.survey.SurveyFragment
 import n7.ad2.feature.drawer.R
 import n7.ad2.feature.drawer.databinding.FragmentDrawerBinding
 import n7.ad2.ktx.lazyUnsafe
@@ -67,14 +68,17 @@ internal class DrawerFragment :
     @Inject lateinit var navigator: Navigator
 
     private var _binding: FragmentDrawerBinding? = null
-    private var isCompanionOpening = false
+    private var isPageOpening = false
     private val binding: FragmentDrawerBinding get() = _binding!!
     private val loggerAdapter: LoggerAdapter by lazyUnsafe { LoggerAdapter(layoutInflater) }
     private val viewModel: DrawerViewModel by viewModel { drawerViewModel.create() }
     private val onMenuItemClick: (menuItem: VOMenu) -> Unit = { menuItem: VOMenu ->
         when {
             !menuItem.isEnable || menuItem.type == VOMenuType.UNKNOWN -> Snackbar.make(binding.root, getString(R.string.item_disabled), Snackbar.LENGTH_SHORT).show()
-            menuItem.type == VOMenuType.COMPANION -> openCompanion()
+            menuItem.type == VOMenuType.COMPANION -> {
+                viewModel.onCompanionOpened()
+                openOverMenu(navigator.companionApi.getFragment())
+            }
             else -> viewModel.updateMenu(menuItem)
         }
     }
@@ -87,7 +91,7 @@ internal class DrawerFragment :
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentDrawerBinding.bind(view)
-        isCompanionOpening = false
+        isPageOpening = false
         lifecycle.addObserver(binding.fingerCoordinator)
 
         setupMenu()
@@ -96,6 +100,11 @@ internal class DrawerFragment :
         setupInsets()
         setupOnBackPressed()
         setupSettings()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        viewModel.sendAnswers()
     }
 
     override fun onDestroyView() {
@@ -115,12 +124,7 @@ internal class DrawerFragment :
     }
 
     private fun setupSettings() {
-        val animation = binding.ivSettings.animate()
-        binding.ivSettings.setOnClickListener { view ->
-            val intent = requireContext().packageManager.getLaunchIntentForPackage("by.mev")
-            if (intent != null) startActivity(intent)
-            view.isSelected = !view.isSelected
-        }
+        binding.ivSettings.setOnClickListener { openOverMenu(SurveyFragment()) }
     }
 
     private fun setupOnBackPressed() {
@@ -178,11 +182,10 @@ internal class DrawerFragment :
     }
 
     /** The second of two quick taps would open it twice, and the hidden one would listen to Dota instead of the visible one. */
-    private fun openCompanion() {
-        if (isCompanionOpening) return
-        isCompanionOpening = true
-        viewModel.onCompanionOpened()
-        getMainFragmentNavigator?.setMainFragment(navigator.companionApi.getFragment()) { addToBackStack(null) }
+    private fun openOverMenu(page: Fragment) {
+        if (isPageOpening) return
+        isPageOpening = true
+        getMainFragmentNavigator?.setMainFragment(page) { addToBackStack(null) }
     }
 
     private fun setupMenu() {

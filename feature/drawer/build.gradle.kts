@@ -34,4 +34,7 @@ dependencies {
     testImplementation(testFixtures(projects.core.logger.appLogger))
     testImplementation(libs.test.junit)
     testImplementation(libs.test.truth)
+    testImplementation(libs.test.robolectric)
+    testImplementation(libs.composeUITest)
+    testImplementation(libs.composeUITestManifest)
 }

@@ -18,6 +18,12 @@ import n7.ad2.drawer.internal.domain.usecase.GetMenuItemsUseCase
 import n7.ad2.drawer.internal.domain.usecase.GetMenuInfoUseCase
 import n7.ad2.drawer.internal.domain.vo.VOMenu
 import n7.ad2.drawer.internal.domain.vo.VOMenuInfo
+import n7.ad2.drawer.internal.survey.Survey
+import n7.ad2.drawer.internal.survey.SurveyAnswer
+import n7.ad2.drawer.internal.survey.SurveyFormFake
+import n7.ad2.drawer.internal.survey.SurveyPhone
+import n7.ad2.drawer.internal.survey.SurveyStoreFake
+import n7.ad2.drawer.internal.survey.Vote
 import n7.ad2.heroes.domain.model.Hero
 import n7.ad2.heroes.domain.usecase.GetHeroesUseCase
 import n7.ad2.items.domain.model.Item
@@ -33,6 +39,8 @@ internal class DrawerViewModelTest {
 
     private val settingsApi = SettingsApiFake()
 
+    private val answers = SurveyStoreFake()
+    private val form = SurveyFormFake()
     private val infoSource = MenuInfoSourceFake()
     private val getMenuInfoUseCase = GetMenuInfoUseCase(
         getHeroesUseCase = object : GetHeroesUseCase {
@@ -61,7 +69,19 @@ internal class DrawerViewModelTest {
         getMenuInfoUseCase,
         infoSource,
         PreferenceFake(),
+        Survey(answers, form, SurveyPhone("1", isRobot = false)),
+        coroutineRule.dispatchers,
     )
+
+    @Test
+    fun `the menu sends the answers that wait`() = runTest {
+        answers.queue = listOf(SurveyAnswer("Игры", Vote.KEEP, "", "1"))
+        val drawerViewModel = createViewModel()
+        drawerViewModel.sendAnswers()
+        advanceUntilIdle()
+        Truth.assertThat(form.taken).hasSize(1)
+        Truth.assertThat(answers.queue).isEmpty()
+    }
 
     @Test
     fun `when fail return default items`() = runTest {

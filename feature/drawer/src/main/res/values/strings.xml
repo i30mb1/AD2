@@ -21,10 +21,21 @@
     <string name="menu_jank">jank</string>
     <string name="menu_disabled">Temporarily unavailable</string>
     <string name="main_press_again_to_exit">press again to exit</string>
+    <string name="survey_title">What would you improve?</string>
+    <string name="survey_text">Votes are anonymous. The author of the app reads them.</string>
+    <string name="survey_remove">Remove</string>
+    <string name="survey_redo">Rework</string>
+    <string name="survey_keep">Keep</string>
+    <string name="survey_redo_hint">What should change? Optional</string>
+    <string name="survey_send">Send</string>
+    <string name="survey_idea">What is missing?</string>
+    <string name="survey_idea_hint">Any idea is welcome</string>
+    <string name="survey_thanks">Thank you!</string>
+    <string name="survey_closed">The survey is closed for now.</string>
+    <string name="survey_back">Back</string>
     <string name="item_disabled">This item currently disabled!</string>
 
     <string name="desc_background" translatable="false">background</string>
-    <string name="desc_settings" translatable="false">settings</string>
 
     <plurals name="menu_heroes_count">
         <item quantity="one">%d hero</item>

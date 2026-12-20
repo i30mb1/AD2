@@ -41,7 +41,7 @@
         android:layout_height="48dp"
         android:layout_gravity="bottom|start"
         android:layout_margin="12dp"
-        android:contentDescription="@string/desc_settings"
+        android:contentDescription="@string/survey_title"
         android:padding="12dp"
         android:src="@drawable/ic_setting" />
 
