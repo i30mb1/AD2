@@ -333,7 +333,8 @@ private fun buildItemJson(data: JSONObject, language: Language, components: List
         put("properties", itemProperties(data, meta, language).takeIf { it.isNotEmpty() }?.toJsonArray())
         put("abilities", JSONArray().apply { abilities.forEach { add(it.json) } })
         val valveInformation = notes.takeIf { abilities.isEmpty() && it.isNotEmpty() }
-        put("additionalInformation", valveInformation?.toJsonArray() ?: wikiList("additionalInformation", wiki?.additionalInformation))
+        val wikiInformation = wikiList("additionalInformation", wiki?.additionalInformation)?.let { freshInformation(it.filterIsInstance<String>(), bonuses) }
+        put("additionalInformation", (valveInformation ?: wikiInformation?.takeIf { it.isNotEmpty() })?.toJsonArray())
         put("tips", wikiList("tips", wiki?.tips))
         put("trivia", wikiList("trivia", wiki?.trivia))
         put("recommendedFor", wikiList("recommendedFor", wiki?.recommendedFor))
@@ -348,6 +349,31 @@ private fun JSONArray.dedupe(): JSONArray {
     val lines = filterIsInstance<String>().map { it.trim() }.filter { it.isNotEmpty() }
     return lines.filterIndexed { index, line -> lines.take(index).none { it != line && it.contains(line) } && lines.indexOf(line) == index }.toJsonArray()
 }
+
+/**
+ * The wiki lists what the attributes of an item give ("440 health...") and lags behind the game: the block goes when its numbers
+ * are not those of the current [bonuses]. A heading at the end has lost its list and goes too.
+ */
+internal fun freshInformation(lines: List<String>, bonuses: List<String>): List<String> {
+    val head = lines.indexOfFirst(attributesHead::containsMatchIn)
+    if (head == -1) return lines.dropLastWhile { it.endsWith(":") }
+    val count = lines.drop(head + 1).takeWhile { it.first().isDigit() }
+    val isFresh = attributeGains.all { (attribute, gain) ->
+        val written = count.firstNotNullOfOrNull { gain.first.find(it)?.groupValues?.get(1)?.toInt() }
+        val current = bonuses.filter { attribute.containsMatchIn(it) }.map { it.drop(1).substringBefore(' ').toDoubleOrNull() }
+        written == null || null in current || kotlin.math.abs(current.sumOf { it ?: 0.0 } * gain.second - written) <= 1
+    }
+    return (if (isFresh) lines else lines.take(head) + lines.drop(head + 1 + count.size)).dropLastWhile { it.endsWith(":") }
+}
+
+private val attributesHead = Regex("following (additional )?bonuses:|следующие (дополнительные )?бонусы:")
+
+/** Attribute in the bonuses → what the wiki counts from it and how much one point gives. */
+private val attributeGains = listOf(
+    Regex("Strength|All Attributes|к силе|ко всем атрибутам") to (Regex("(\\d+) (?:health|здоровья)") to 22),
+    Regex("Agility|All Attributes|к ловкости|ко всем атрибутам") to (Regex("(\\d+) (?:attack speed|скорости атаки)") to 1),
+    Regex("Intelligence|All Attributes|к интеллекту|ко всем атрибутам") to (Regex("(\\d+) (?:mana|маны)") to 12),
+)
 
 private fun Language.pick(english: String, russian: String) = if (this == Language.EN) english else russian
 

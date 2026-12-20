@@ -89,10 +89,8 @@ class ResourceCatalogTest {
     }
 
     @Test
-    fun `the app has a picture of every item of the shop but the new ones`() {
-        assertThat(items.filter { it.key == null }.map(Item::valve)).containsExactly(
-            "berserkers_sabatons", "bloodslinger", "caduceus", "ristuls_devotion", "skypiercer", "starforge",
-        )
+    fun `the app has a picture of every item of the shop`() {
+        assertThat(items.filter { it.key == null }.map(Item::valve)).isEmpty()
     }
 
     @Test
@@ -109,8 +107,8 @@ class ResourceCatalogTest {
         assertThat(goals.map(Item::name)).isInOrder()
         assertThat(goals.map(Item::name)).containsNoDuplicates()
         assertThat(goals.filter { it.key == null || it.parts.isEmpty() && it.cost < 900 }).isEmpty()
-        assertThat(goals.map(Item::valve)).containsAtLeast("black_king_bar", "dagon", "travel_boots", "travel_boots_2", "magic_wand", "ogre_axe")
-        assertThat(goals.map(Item::valve)).containsNoneOf("dagon_2", "dagon_5", "starforge", "chainmail")
+        assertThat(goals.map(Item::valve)).containsAtLeast("black_king_bar", "dagon", "travel_boots", "travel_boots_2", "magic_wand", "ogre_axe", "starforge")
+        assertThat(goals.map(Item::valve)).containsNoneOf("dagon_2", "dagon_5", "chainmail")
     }
 
     @Test
