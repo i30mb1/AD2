@@ -52,6 +52,13 @@ class MatchTracker(
         return show(current, now)
     }
 
+    /** The player saw the ultimate of this enemy, or takes it back. */
+    fun markUltimate(valve: String, now: Long): LiveState {
+        val current = live ?: return state
+        current.markUltimate(valve, now)
+        return show(current, now)
+    }
+
     /** A signal that is off does not use up the minute between signals. */
     fun setSignals(isRuneOn: Boolean, isTeleportOn: Boolean) {
         this.isRuneOn = isRuneOn
@@ -97,6 +104,7 @@ internal class TrackedMatch(private val id: String, private val catalog: Catalog
     private val runeCaller = RuneCaller(places)
     private val baseExit = BaseExit()
     private val enemies = EnemyWatch(catalog)
+    private val leftovers = Leftovers(catalog)
 
     private var packet = GsiPacket()
     private var packetAt: Long? = null
@@ -107,6 +115,7 @@ internal class TrackedMatch(private val id: String, private val catalog: Catalog
     private var owned = emptyMap<String, Int>()
     private var options = emptyList<Item>()
     private var against = emptyMap<String, Hero>()
+    private var forgotten: Forgotten? = null
     private var question: Plate.Question? = null
     private var plate: Plate? = null
     private var death: Death? = null
@@ -183,6 +192,8 @@ internal class TrackedMatch(private val id: String, private val catalog: Catalog
         if (phase != Phase.PICK) plan(now)
     }
 
+    fun markUltimate(valve: String, now: Long) = enemies.markUltimate(valve, gameTime + passed(now))
+
     fun link(now: Long): Link {
         val silence = now - (packetAt ?: now)
         return when {
@@ -209,6 +220,7 @@ internal class TrackedMatch(private val id: String, private val catalog: Catalog
             skill = if (phase == Phase.PICK) null else knownHero?.skills?.let { nextSkill(it, hero, packet.abilities, packet.talents) },
             enemies = enemies.show(gameTime + passed),
             against = against,
+            forgotten = forgotten.takeIf { death == null && hero.isAlive },
             craft = if (phase == Phase.PLAY && clock != null) craft(clock) else null,
         )
     }
@@ -252,6 +264,7 @@ internal class TrackedMatch(private val id: String, private val catalog: Catalog
     private fun play(now: Long) {
         packet.buildings[player.team]?.filterKeys { "tower1" in it }?.values?.firstOrNull()?.let { isTurbo = it != TOWER_HEALTH }
         packet.items?.let { owned = purchases.update(it, player.gold, isKept = hero.name == "npc_dota_hero_lone_druid", now = now) }
+        forgotten = if (map.isHeroDemo) null else packet.items?.let { leftovers.update(it, knownHero, gameTime) }
         candidates.forget(purchases.undone)
         death = deaths.update(hero, player.deaths)
         val rivals = enemies.show(gameTime).map(Enemy::hero)

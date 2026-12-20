@@ -40,10 +40,16 @@ import androidx.compose.ui.unit.em
 import n7.ad2.companion.engine.Buyback
 import n7.ad2.companion.engine.Craft
 import n7.ad2.companion.engine.Death
+import n7.ad2.companion.engine.Forgotten
+import n7.ad2.companion.engine.Hero
+import n7.ad2.companion.engine.Item
 import n7.ad2.companion.engine.LiveMatch
 import n7.ad2.companion.engine.Phase
 import n7.ad2.companion.engine.RuneTimer
 import n7.ad2.feature.companion.ui.R
+
+/** What can be tapped, null on a picture of the screen and in the example. */
+internal class LiveTaps(val onOpen: () -> Unit, val onPick: (Item) -> Unit, val onOther: () -> Unit, val onEnemy: (Hero) -> Unit)
 
 /**
  * The screen of a match with nothing but the facts: the live one, the example and the small picture on the first screen.
@@ -54,7 +60,7 @@ import n7.ad2.feature.companion.ui.R
 internal fun LiveContent(
     match: LiveMatch,
     figure: Figure?,
-    actions: PlateActions?,
+    actions: LiveTaps?,
     isFaded: Boolean = false,
     isWithoutTeleport: Boolean = false,
     areKeysOn: Boolean = true,
@@ -75,13 +81,14 @@ internal fun LiveContent(
                 val top = @Composable {
                     Column {
                         header()
-                        Enemies(match, Modifier.padding(start = 8.dp, top = 8.dp, end = 8.dp))
+                        Enemies(match, actions?.onEnemy, Modifier.padding(start = 8.dp, top = 8.dp, end = 8.dp))
                     }
                 }
                 val facts = @Composable {
                     if (match.phase == Phase.PICK && match.hero == null) PickHero()
                     if (isWithoutTeleport) NoTeleport()
-                    match.craft?.let { CraftLine(it) }
+                    val forgotten = match.forgotten
+                    if (forgotten != null) ForgottenLine(forgotten) else match.craft?.let { CraftLine(it) }
                     FreePoint(match, areKeysOn)
                     if (death != null) {
                         Respawn(death, screen)
@@ -146,10 +153,21 @@ private fun PickHero() {
 
 @Composable
 private fun CraftLine(craft: Craft) {
+    val title = if (craft == Craft.FIRST) R.string.companion_craft else R.string.companion_craft_better
+    Reminder(stringResource(title), stringResource(R.string.companion_craft_text))
+}
+
+@Composable
+private fun ForgottenLine(forgotten: Forgotten) {
+    val text = if (forgotten.isInBackpack) R.string.companion_in_backpack else R.string.companion_at_base
+    Reminder(forgotten.item.name, stringResource(text))
+}
+
+@Composable
+private fun Reminder(title: String, text: String) {
     Column(Modifier.padding(bottom = 18.dp).widthIn(max = 320.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(2.dp)) {
-        val title = if (craft == Craft.FIRST) R.string.companion_craft else R.string.companion_craft_better
-        Body(stringResource(title), 20, color = Palette.green, weight = FontWeight.SemiBold)
-        Body(stringResource(R.string.companion_craft_text), 16, color = Palette.ink)
+        Body(title, 20, color = Palette.green, weight = FontWeight.SemiBold)
+        Body(text, 16, color = Palette.ink)
     }
 }
 

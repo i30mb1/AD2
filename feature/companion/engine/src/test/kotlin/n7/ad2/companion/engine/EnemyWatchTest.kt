@@ -135,4 +135,44 @@ class EnemyWatchTest {
         assertThat(of(5, at = 200).isDead).isFalse()
         assertThat(of(5, at = 200).unseen).isEqualTo(88)
     }
+
+    private fun level(level: Int) = watch.update(packet(minimap = everybody, hero = { it.copy(level = level) }), isPicking = false, time = 100)
+    private fun ultimate(at: Int, of: Int = 5) = of(of, at).ultimate
+
+    @Test
+    fun `a used ultimate is counted down to the moment it is there again`() {
+        level(6)
+        assertThat(ultimate(at = 100)).isNull()
+        watch.markUltimate("npc_dota_hero_5", 100)
+        assertThat(ultimate(at = 100)).isEqualTo(100)
+        assertThat(ultimate(at = 170)).isEqualTo(30)
+        assertThat(ultimate(at = 170, of = 6)).isNull()
+        // it is said for a while that it is ready
+        assertThat(ultimate(at = 205)).isEqualTo(0)
+        assertThat(ultimate(at = 230)).isNull()
+        watch.markUltimate("npc_dota_hero_5", 230)
+        assertThat(ultimate(at = 230)).isEqualTo(100)
+    }
+
+    @Test
+    fun `the cooldown is of the level of the player`() {
+        listOf(1 to 100, 11 to 100, 12 to 80, 18 to 60, 30 to 60).forEach { (level, cooldown) ->
+            level(level)
+            watch.markUltimate("npc_dota_hero_6", 100)
+            assertThat(ultimate(at = 100, of = 6)).isEqualTo(cooldown)
+            watch.markUltimate("npc_dota_hero_6", 100)
+        }
+    }
+
+    @Test
+    fun `the second tap takes it back, an ultimate without a cooldown is not counted`() {
+        level(6)
+        watch.markUltimate("npc_dota_hero_5", 100)
+        watch.markUltimate("npc_dota_hero_5", 103)
+        assertThat(ultimate(at = 103)).isNull()
+
+        watch.markUltimate("npc_dota_hero_9", 100)
+        assertThat(ultimate(at = 100, of = 9)).isNull()
+        watch.markUltimate("nobody", 100)
+    }
 }

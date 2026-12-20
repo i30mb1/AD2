@@ -48,7 +48,11 @@ data class LiveMatch(
     /** Valve name of an item -> the enemy it is bought against more often than usual. */
     val against: Map<String, Hero> = emptyMap(),
     val craft: Craft? = null,
+    val forgotten: Forgotten? = null,
 )
+
+/** Something that is bought and lies at the base, or in the backpack while there is a free place. */
+data class Forgotten(val item: Item, val isInBackpack: Boolean)
 
 /** The free item of the jungle: there is none, or a better tier is open for a long time. */
 enum class Craft { FIRST, BETTER }
@@ -56,8 +60,9 @@ enum class Craft { FIRST, BETTER }
 /**
  * @property unseen seconds since the enemy was on the map, 0 - is there now, null - has not been there yet
  * @property place only while the enemy is seen
+ * @property ultimate seconds until it is there again, 0 - it has just come back, null - the player has not said that it was used
  */
-data class Enemy(val hero: Hero, val unseen: Int?, val place: MapShare? = null, val isDead: Boolean = false)
+data class Enemy(val hero: Hero, val unseen: Int?, val place: MapShare? = null, val isDead: Boolean = false, val ultimate: Int? = null)
 
 /** A place on the map, 0..1 from the left top corner. */
 data class MapShare(val x: Float, val y: Float)

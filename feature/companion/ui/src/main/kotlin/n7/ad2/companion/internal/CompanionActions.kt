@@ -8,5 +8,6 @@ internal interface CompanionActions {
     fun onOpenNetworkSettings()
     fun onReadySeen()
     fun onGoalPicked(valve: String)
+    fun onUltimateSeen(valve: String)
     fun onRemindersChanged(reminders: Reminders)
 }

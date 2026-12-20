@@ -130,6 +130,10 @@ internal class CompanionViewModel @AssistedInject constructor(
         return true
     }
 
+    fun onUltimateSeen(valve: String) {
+        live.value = tracker.markUltimate(valve, clock.now())
+    }
+
     fun onGoalPicked(valve: String) {
         live.value = tracker.pickGoal(valve, clock.now())
         store.picked = tracker.lastPick

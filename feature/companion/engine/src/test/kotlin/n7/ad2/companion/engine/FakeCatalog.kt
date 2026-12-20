@@ -48,7 +48,7 @@ internal object FakeCatalog : Catalog {
         hero(LEGION, "phase_boots", "blink", "blade_mail", "black_king_bar", "heavens_halberd", "assault", "desolator", "travel_boots"),
         hero(SNIPER, "bracer", "aghanims_shard", "ultimate_scepter", "phase_boots", "swift_blink"),
         hero(LONE_DRUID, "phase_boots", "desolator"),
-    ).plus((1..9).map { hero("npc_dota_hero_$it", "blink") }).associateBy(Hero::valve)
+    ).plus((1..9).map { hero("npc_dota_hero_$it", "blink").copy(ultimate = Ultimate("ultimate_$it", listOf(100, 80, 60)).takeIf { _ -> it != 9 }) }).associateBy(Hero::valve)
 
     override val goals: List<Item> = items.values.filter { it.parts.isNotEmpty() }
 

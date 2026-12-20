@@ -31,15 +31,12 @@ import n7.ad2.companion.engine.Plate
 import n7.ad2.companion.engine.StartItem
 import n7.ad2.feature.companion.ui.R
 
-/** What to tap on the plate, null on a picture of the screen and in the example. */
-internal class PlateActions(val onOpen: () -> Unit, val onPick: (Item) -> Unit, val onOther: () -> Unit)
-
 /** @param against Valve name of an item -> the enemy it is bought against */
 @Composable
 internal fun LivePlate(
     plate: Plate,
     against: Map<String, Hero>,
-    actions: PlateActions?,
+    actions: LiveTaps?,
     modifier: Modifier = Modifier,
     minHeight: Dp = PLATE_HEIGHT,
 ) {
@@ -80,10 +77,10 @@ private fun GoalPlate(goal: Plate.Goal, enemy: Hero?, onOpen: (() -> Unit)?, mod
             val note = when {
                 goal.isSecretShop -> stringResource(R.string.companion_secret_shop)
                 goal.buy == null -> stringResource(R.string.companion_for_item, goal.item.name)
-                enemy != null && !goal.isBought -> stringResource(R.string.companion_item_against, enemy.name)
+                enemy != null && !goal.isBought -> stringResource(R.string.companion_goal_against, goal.item.name, enemy.name)
                 else -> null
             }
-            if (note != null) Body(note, 20, color = quietInk, weight = FontWeight.Medium, maxLines = 1)
+            if (note != null) Body(note, 20, color = quietInk, weight = FontWeight.Medium, maxLines = 2)
         }
         Chain(goal, Modifier.padding(top = 4.dp))
     }
@@ -197,7 +194,7 @@ private fun StartPart(part: StartItem, modifier: Modifier) {
 }
 
 @Composable
-private fun QuestionPlate(question: Plate.Question, actions: PlateActions?, modifier: Modifier, minHeight: Dp) {
+private fun QuestionPlate(question: Plate.Question, actions: LiveTaps?, modifier: Modifier, minHeight: Dp) {
     val bought = question.bought
     Column(
         modifier = modifier.fillMaxWidth().plate().heightIn(min = if (bought == null) QUESTION_HEIGHT else minHeight).padding(20.dp),

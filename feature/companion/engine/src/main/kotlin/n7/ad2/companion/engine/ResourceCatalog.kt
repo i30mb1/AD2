@@ -54,9 +54,9 @@ private class ItemRow(
 }
 
 @Serializable
-private class HeroRow(val valve: String, val key: String, val name: String, val art: ArtRow) {
+private class HeroRow(val valve: String, val key: String, val name: String, val art: ArtRow, val ultimate: Ultimate?) {
     fun toHero(builds: Builds, skills: SkillsRow?, start: List<String>) =
-        Hero(valve, key, name, builds, HeroArt(art.faceX, art.faceY, art.headHeight), skills?.toBuild(), start)
+        Hero(valve, key, name, builds, HeroArt(art.faceX, art.faceY, art.headHeight), skills?.toBuild(), start, ultimate)
 }
 
 /** @property items what the letters of the builds mean; a hero has its fresh builds and the older ones */

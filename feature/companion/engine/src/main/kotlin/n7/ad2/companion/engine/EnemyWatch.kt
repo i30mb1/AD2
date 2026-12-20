@@ -10,6 +10,7 @@ internal class EnemyWatch(private val catalog: Catalog) {
         var lastPlace: MapShare? = null
         var diedAt = 0
         var deadUntil = 0
+        var ultimateAt: Int? = null
     }
 
     /** An enemy who has died just now, and where the others stood the moment after it. */
@@ -89,7 +90,15 @@ internal class EnemyWatch(private val catalog: Catalog) {
         val place = seen.place.takeIf { !isDead }
         // after the way back nobody knows where the hero is from that very moment
         val unseen = seen.at?.let { maxOf(0, time - maxOf(it, seen.deadUntil)) }
-        Enemy(seen.hero, if (place != null) 0 else unseen, place, isDead)
+        Enemy(seen.hero, if (place != null) 0 else unseen, place, isDead, seen.ultimateAt?.takeIf { time < it + READY }?.let { maxOf(0, it - time) })
+    }
+
+    /** The player has seen the ultimate of an enemy; said twice it was a mistake. Dota does not tell the cooldowns of enemies. */
+    fun markUltimate(valve: String, time: Int) {
+        val seen = enemies[valve] ?: return
+        val cooldown = seen.hero.ultimate?.cooldown ?: return
+        val isGoing = seen.ultimateAt?.let { time < it } == true
+        seen.ultimateAt = if (isGoing) null else time + cooldown[ULTIMATE_LEVELS.count { it <= level }.coerceIn(0, cooldown.lastIndex)]
     }
 
     private fun add(name: String): Seen? = enemies[name] ?: catalog.hero(name)?.let { hero -> Seen(hero).takeIf { enemies.size < TEAM }?.also { enemies[name] = it } }
@@ -114,6 +123,12 @@ internal class EnemyWatch(private val catalog: Catalog) {
         /** Seconds after a kill, nobody comes back sooner. */
         const val WATCHED = 10
         const val LAST_STEP = 3
+
+        /** Seconds it is said that the ultimate is there again. */
+        const val READY = 20
+
+        /** The second and the third point. The level of an enemy is not known, the one of the player is near. */
+        val ULTIMATE_LEVELS = listOf(12, 18)
 
         /** An enemy of the level of the player is away a little longer: better to be called missing too early than dead too long. */
         fun respawn(level: Int) = minOf(10 + 2 * level, 100)

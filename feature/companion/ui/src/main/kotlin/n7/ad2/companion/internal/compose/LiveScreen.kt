@@ -86,7 +86,7 @@ internal fun LiveScreen(live: LiveState, reminders: Reminders, actions: Companio
                 LiveContent(
                     match = match,
                     figure = figure,
-                    actions = remember(actions) { PlateActions({ open(LivePage.PICK) }, { actions.onGoalPicked(it.valve) }, { open(LivePage.SEARCH) }) },
+                    actions = remember(actions) { LiveTaps({ open(LivePage.PICK) }, { actions.onGoalPicked(it.valve) }, { open(LivePage.SEARCH) }, { actions.onUltimateSeen(it.valve) }) },
                     isFaded = live.link == Link.FADING,
                     areKeysOn = reminders.areKeysOn,
                     isWithoutTeleport = live.signal is Signal.NoTeleport,

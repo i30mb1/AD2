@@ -177,6 +177,52 @@ class MatchTrackerTest {
     }
 
     @Test
+    fun `the ultimate of an enemy is counted from a tap`() {
+        play(packet(clock = 10, minimap = listOf(GsiMark("minimap_enemyicon", 3, "npc_dota_hero_1", 100f, 200f))))
+        assertThat(tracker.markUltimate("npc_dota_hero_1", now).match?.enemies?.single()?.ultimate).isEqualTo(100)
+        assertThat(tick(1000).match?.enemies?.single()?.ultimate).isEqualTo(99)
+    }
+
+    // things that are not with the hero
+
+    private fun lies(clock: Int, vararg items: Pair<String, String>, alive: Boolean = true): Forgotten? {
+        val slots = (0..8).associate { "slot$it" to GsiItem("empty") } + (0..5).associate { "stash$it" to GsiItem("empty") }
+        return send(packet(clock = clock, items = SCROLL + slots + items.associate { (slot, name) -> slot to GsiItem("item_$name") }, hero = { it.copy(isAlive = alive) })).match?.forgotten
+    }
+
+    @Test
+    fun `a thing that stays at the base is told about in 45 seconds`() {
+        assertThat(lies(100, "stash0" to "circlet", "stash1" to "ogre_axe")).isNull()
+        assertThat(lies(144, "stash0" to "circlet", "stash1" to "ogre_axe")).isNull()
+        assertThat(lies(145, "stash0" to "circlet", "stash1" to "ogre_axe")).isEqualTo(Forgotten(FakeCatalog.get("ogre_axe"), isInBackpack = false))
+        assertThat(lies(146, "stash1" to "ogre_axe", alive = false)).isNull()
+        assertThat(lies(147)).isNull()
+        assertThat(lies(150, "stash1" to "ogre_axe")).isNull()
+    }
+
+    @Test
+    fun `a cheap thing at the base, and one that has nowhere to go, are left alone`() {
+        lies(100, "stash0" to "circlet")
+        assertThat(lies(200, "stash0" to "circlet")).isNull()
+
+        val full = (0..8).map { "slot$it" to "circlet" }.toTypedArray()
+        lies(300, "stash0" to "ogre_axe", *full)
+        assertThat(lies(400, "stash0" to "ogre_axe", *full)).isNull()
+    }
+
+    @Test
+    fun `a finished item in the backpack beside a free place`() {
+        assertThat(lies(100, "slot6" to "blade_mail")).isNull()
+        assertThat(lies(110, "slot6" to "blade_mail")).isEqualTo(Forgotten(FakeCatalog.get("blade_mail"), isInBackpack = true))
+        // a part does nothing there anyway
+        assertThat(lies(150, "slot6" to "ogre_axe")).isNull()
+        assertThat(lies(170, "slot6" to "ogre_axe")).isNull()
+        val six = (0..5).map { "slot$it" to "circlet" }.toTypedArray()
+        lies(200, "slot6" to "blade_mail", *six)
+        assertThat(lies(250, "slot6" to "blade_mail", *six)).isNull()
+    }
+
+    @Test
     fun `it is said which enemy an item is bought against, the one it is for most of all`() {
         fun seen(number: Int) = GsiMark("minimap_enemyicon", 3, "npc_dota_hero_$number", 100f, 200f)
 

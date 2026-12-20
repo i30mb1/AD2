@@ -34,6 +34,7 @@ import n7.ad2.companion.engine.Buyback
 import n7.ad2.companion.engine.Craft
 import n7.ad2.companion.engine.Death
 import n7.ad2.companion.engine.Enemy
+import n7.ad2.companion.engine.Forgotten
 import n7.ad2.companion.engine.LiveMatch
 import n7.ad2.companion.engine.MapShare
 import n7.ad2.companion.engine.Phase
@@ -277,6 +278,34 @@ class CompanionScreenTest {
     }
 
     @Test
+    fun `a tap on an enemy counts the ultimate`() {
+        val sniper = checkNotNull(catalog.hero("npc_dota_hero_sniper"))
+        show(live(playing.copy(enemies = listOf(Enemy(zeus, unseen = 0), Enemy(sniper, unseen = 0)))))
+        compose.onNodeWithContentDescription(text(R.string.companion_enemy_seen, "Zeus")).performClick()
+        compose.onNodeWithContentDescription(text(R.string.companion_enemy_seen, "Sniper")).performClick()
+        assertThat(actions.calls).containsExactly("ultimate npc_dota_hero_zuus")
+
+        state = live(playing.copy(enemies = listOf(Enemy(zeus, unseen = 12, ultimate = 95))))
+        seen("1:35")
+        seen("12")
+        state = live(playing.copy(enemies = listOf(Enemy(zeus, unseen = 0, ultimate = 0))))
+        seen(R.string.companion_ultimate)
+        gone(R.string.companion_ultimate_hint)
+        state = live(playing.copy(phase = Phase.START, clock = -40, enemies = listOf(Enemy(zeus, unseen = null))))
+        seen(R.string.companion_ultimate_hint)
+    }
+
+    @Test
+    fun `a forgotten thing goes before the free one`() {
+        show(live(playing.copy(craft = Craft.FIRST, forgotten = Forgotten(get("diadem"), isInBackpack = false))))
+        seen("Diadem")
+        seen(R.string.companion_at_base)
+        gone(R.string.companion_craft)
+        state = live(playing.copy(forgotten = Forgotten(get("blade_mail"), isInBackpack = true)))
+        seen(R.string.companion_in_backpack)
+    }
+
+    @Test
     fun `the free item of the jungle has a quiet line`() {
         show(live(playing.copy(craft = Craft.FIRST)))
         seen(R.string.companion_craft)
@@ -361,10 +390,10 @@ class CompanionScreenTest {
         val goal = checkNotNull(playing.plate as? Plate.Goal).item
         val other = playing.options.first { it.valve != goal.valve }
         show(live(playing.copy(against = mapOf(goal.valve to zeus))))
-        seen(R.string.companion_item_against, "Zeus")
+        seen(R.string.companion_goal_against, goal.name, "Zeus")
 
         state = live(playing.copy(against = mapOf(other.valve to zeus)))
-        gone(R.string.companion_item_against, "Zeus")
+        gone(R.string.companion_goal_against, goal.name, "Zeus")
         openPick()
         seen(R.string.companion_item_against, "Zeus")
     }

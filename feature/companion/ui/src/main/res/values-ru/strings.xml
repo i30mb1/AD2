@@ -59,6 +59,11 @@
     <string name="companion_enemy_unseen">%1$s: не\u00a0видно %2$d\u00a0с</string>
     <string name="companion_enemy_unknown">%1$s: ещё не\u00a0видно</string>
     <string name="companion_enemy_dead">%1$s: погиб</string>
+    <string name="companion_ultimate">ульта</string>
+    <string name="companion_ultimate_count">Засечь откат ульты</string>
+    <string name="companion_ultimate_hint">Враг дал ульту? Нажми на\u00a0его лицо, засеку откат.</string>
+    <string name="companion_ultimate_in">Ульта через %1$s</string>
+    <string name="companion_ultimate_ready">Ульта снова готова</string>
     <string name="companion_start">Купи на старт</string>
     <string name="companion_clock">Матч</string>
     <string name="companion_paused">Пауза</string>
@@ -71,6 +76,8 @@
     <string name="companion_talent_level">Талант %1$d уровня</string>
     <string name="companion_skill_talent_left">Качай талант слева</string>
     <string name="companion_skill_talent_right">Качай талант справа</string>
+    <string name="companion_at_base">Лежит на\u00a0базе. Забери или вызови курьера.</string>
+    <string name="companion_in_backpack">Лежит в\u00a0рюкзаке и\u00a0не\u00a0работает. Переложи в\u00a0свободный слот.</string>
     <string name="companion_craft">Создай нейтральный предмет</string>
     <string name="companion_craft_better">Создай нейтральный предмет получше</string>
     <string name="companion_craft_text">Он бесплатный: нужны безумруды с\u00a0лесных крипов.</string>
@@ -105,6 +112,7 @@
     <string name="companion_pick_enough">хватает</string>
     <string name="companion_pick_others">Другие варианты</string>
     <string name="companion_pick_build">Собирать %1$s</string>
+    <string name="companion_goal_against">%1$s против\u00a0%2$s</string>
     <string name="companion_item_against">Часто берут против\u00a0%1$s</string>
     <string name="companion_pick_search">Другой предмет</string>
     <string name="companion_search_hint">Поиск предмета</string>

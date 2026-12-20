@@ -60,6 +60,11 @@
     <string name="companion_enemy_unseen">%1$s: not seen for %2$d\u00a0s</string>
     <string name="companion_enemy_unknown">%1$s: not seen yet</string>
     <string name="companion_enemy_dead">%1$s is dead</string>
+    <string name="companion_ultimate">ult</string>
+    <string name="companion_ultimate_count">Count the ultimate</string>
+    <string name="companion_ultimate_hint">An enemy used the ultimate? Tap the face to count the cooldown.</string>
+    <string name="companion_ultimate_in">Ultimate in %1$s</string>
+    <string name="companion_ultimate_ready">The ultimate is ready again</string>
     <string name="companion_start">Buy before the start</string>
     <string name="companion_clock">Match</string>
     <string name="companion_paused">Paused</string>
@@ -72,6 +77,8 @@
     <string name="companion_talent_level">Level %1$d talent</string>
     <string name="companion_skill_talent_left">Take the left talent</string>
     <string name="companion_skill_talent_right">Take the right talent</string>
+    <string name="companion_at_base">It lies at the base. Take it or call the courier.</string>
+    <string name="companion_in_backpack">It does nothing in the backpack. Move it to the free slot.</string>
     <string name="companion_craft">Craft a neutral item</string>
     <string name="companion_craft_better">Craft a better neutral item</string>
     <string name="companion_craft_text">It is free: you need madstones from jungle creeps.</string>
@@ -106,6 +113,7 @@
     <string name="companion_pick_enough">enough gold</string>
     <string name="companion_pick_others">Other options</string>
     <string name="companion_pick_build">Build %1$s</string>
+    <string name="companion_goal_against">%1$s against %2$s</string>
     <string name="companion_item_against">Often bought against %1$s</string>
     <string name="companion_pick_search">Another item</string>
     <string name="companion_search_hint">Search for an item</string>

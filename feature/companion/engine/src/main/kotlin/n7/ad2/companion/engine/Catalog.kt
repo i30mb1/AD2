@@ -46,6 +46,7 @@ data class Item(
  * @property art where the face is on the Valve render of the hero
  * @property skills null when nobody plays the hero
  * @property start Valve names of what to buy before the horn, as many times as needed
+ * @property ultimate null when there is nothing to wait for: it is passive or is ready again in a moment
  */
 data class Hero(
     val valve: String,
@@ -55,10 +56,15 @@ data class Hero(
     val art: HeroArt,
     val skills: SkillBuild? = null,
     val start: List<String> = emptyList(),
+    val ultimate: Ultimate? = null,
 ) {
     /** Valve names of everything that is built on the hero. */
     val items: Set<String> get() = builds.items
 }
+
+/** @property cooldown seconds for every level of it */
+@Serializable
+data class Ultimate(val name: String, val cooldown: List<Int>)
 
 /** Middle of the face as a share of the square render, 0..1 from its left top corner, and the height of the head as a share of it. */
 data class HeroArt(val faceX: Float, val faceY: Float, val headHeight: Float)

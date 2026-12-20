@@ -90,6 +90,7 @@ internal class RecordedActions : CompanionActions {
     override fun onOpenNetworkSettings() = record("network")
     override fun onReadySeen() = record("ready")
     override fun onGoalPicked(valve: String) = record("goal $valve")
+    override fun onUltimateSeen(valve: String) = record("ultimate $valve")
     override fun onRemindersChanged(reminders: Reminders) = record("rune ${reminders.isRuneOn} teleport ${reminders.isTeleportOn}")
 
     private fun record(call: String) {

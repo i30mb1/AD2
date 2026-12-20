@@ -179,6 +179,16 @@ class ResourceCatalogTest {
     }
 
     @Test
+    fun `long ultimates have their cooldown`() {
+        fun ultimate(hero: String) = catalog.hero("npc_dota_hero_$hero")?.ultimate
+        assertThat(ultimate("abaddon")).isEqualTo(Ultimate("Borrowed Time", listOf(85, 75, 65)))
+        assertThat(ultimate("dark_willow")?.cooldown).containsExactly(100, 90, 80).inOrder()
+        listOf("invoker", "drow_ranger", "sniper").forEach { assertWithMessage(it).that(ultimate(it)).isNull() }
+        assertThat(heroes.count { it.ultimate != null }).isAtLeast(90)
+        heroes.mapNotNull(Hero::ultimate).forEach { assertWithMessage(it.name).that(it.cooldown.first()).isAtLeast(40) }
+    }
+
+    @Test
     fun `it is known what is bought against whom`() {
         assertThat(catalog.against.getValue("sphere")).containsKey("npc_dota_hero_doom_bringer")
         assertThat(catalog.against.getValue("monkey_king_bar")).containsKey("npc_dota_hero_windrunner")

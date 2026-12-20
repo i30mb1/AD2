@@ -5,8 +5,8 @@ Run it again after every patch, standard library only:
     python feature/companion/tools/build_catalog.py --game "N:/SteamLibrary/steamapps/common/dota 2 beta"
 
 --game is the folder of the installed and updated Dota: the prices, the shop and the names are read from its pak01_dir.vpk
-(shops.txt is nowhere else, the GitHub trackers do not keep it). The folder names come from the
-assets of the app, the faces from hero_art.json next to this file. That file is kept by hand: a new hero has to be added to
+(shops.txt is nowhere else, the GitHub trackers do not keep it). The folder names and the ultimates
+come from the assets of the app, the faces from hero_art.json next to this file. That file is kept by hand: a new hero has to be added to
 it, the script says which one is missing. Read what it prints, then run the tests of :feature:companion:engine.
 
 The numbers of hero_art.json are for the render of Valve fitted into the middle of a square (all but Broodmother, Jakiro,
@@ -31,6 +31,9 @@ SHOP = (
     "basics", "support", "magics", "defense", "weapons", "artifacts",
 )
 SECRET_SHOP = "secretshop"
+
+# Seconds.
+LONG = 40
 
 # Not on the shelves, but made by buying the same recipe once more: Dota sends these names when the hero has them.
 NEXT_LEVELS = ("dagon_2", "dagon_3", "dagon_4", "dagon_5", "travel_boots_2")
@@ -161,13 +164,21 @@ def build_items(files):
     return items
 
 
+def read_ultimate(hero):
+    """The longest one: Dark Willow has two. A short cooldown is not worth counting."""
+    found = [(ability["name"], [round(float(level)) for level in ability["cooldown"].split("/")])
+             for ability in hero["abilities"] if ability["kind"] == "ultimate" and ability["cooldown"]]
+    name, cooldown = max(found, key=lambda pair: pair[1][0], default=(None, [0]))
+    return {"name": name, "cooldown": cooldown} if cooldown[0] >= LONG else None
+
+
 def build_heroes(files):
     in_game = set(re.findall(r"heroes/(npc_dota_hero_\w+)\.txt", files["scripts/npc/npc_heroes.txt"]))
     art = json.loads(HERO_ART.read_text(encoding="utf-8"))
     heroes = []
     for path in sorted((ASSETS / "heroes").glob("*/en/description.json")):
         hero = json.loads(path.read_text(encoding="utf-8"))
-        heroes.append({"valve": hero["key"], "key": path.parents[1].name, "name": hero["name"], "art": art.get(hero["key"])})
+        heroes.append({"valve": hero["key"], "key": path.parents[1].name, "name": hero["name"], "art": art.get(hero["key"]), "ultimate": read_ultimate(hero)})
     report("heroes the game does not know", [hero["key"] for hero in heroes if hero["valve"] not in in_game])
     if no_art := [hero["valve"] for hero in heroes if hero["art"] is None]:
         raise SystemExit(f"add to {HERO_ART.name}: {no_art}")
