@@ -60,6 +60,7 @@ private fun GoalPlate(goal: Plate.Goal, onOpen: (() -> Unit)?, modifier: Modifie
         Column {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 val label = when {
+                    goal.isBought -> stringResource(R.string.companion_bought_all)
                     isEnough -> stringResource(R.string.companion_enough)
                     goal.buy == null -> stringResource(R.string.companion_until_recipe)
                     else -> stringResource(R.string.companion_until_item, itemName(goal.buy))

@@ -52,6 +52,8 @@ internal object FakeCatalog : Catalog {
 
     override val goals: List<Item> = items.values.filter { it.parts.isNotEmpty() }
 
+    override val neutrals = listOf(NeutralTier(0, setOf("first_tier")), NeutralTier(900, setOf("second_tier")))
+
     override fun item(valve: String): Item? = items[valve]
 
     override fun hero(valve: String): Hero? = heroes[valve]

@@ -7,6 +7,7 @@ package n7.ad2.companion.engine
  * @property names how the abilities are called in the game
  * @property keys the usual buttons of the abilities: Q, W, E, D, F, R
  * @property ultimateLevels when the hero can put a point into [ultimate]
+ * @property extraPoints levels that give one more point, only Invoker has them
  */
 data class SkillBuild(
     val steps: List<String>,
@@ -14,6 +15,7 @@ data class SkillBuild(
     val ultimate: String?,
     val keys: Map<String, Char> = emptyMap(),
     val ultimateLevels: List<Int> = listOf(6, 12, 18),
+    val extraPoints: List<Int> = emptyList(),
 )
 
 /** Where to put the point that is free now. */
@@ -33,7 +35,8 @@ sealed interface Skill {
 
 /** A talent has points of its own, so it and an ability can be free together: the talent goes first. */
 internal fun nextSkill(build: SkillBuild, hero: GsiHero, abilities: Map<String, Int>, talents: Set<Int>): Skill? =
-    nextTalent(build, hero.level, talents) ?: nextAbility(build, hero, abilities)
+    // in Ability Draft the hero has the abilities of others
+    if (abilities.isNotEmpty() && build.names.keys.none { it in abilities }) null else nextTalent(build, hero.level, talents) ?: nextAbility(build, hero, abilities)
 
 /** @param talents the numbers of the taken ones: 1 and 2 are the sides of the level 10, 7 and 8 of the level 25 */
 private fun nextTalent(build: SkillBuild, level: Int, talents: Set<Int>): Skill.Talent? {
@@ -49,7 +52,7 @@ private fun nextAbility(build: SkillBuild, hero: GsiHero, abilities: Map<String,
     val own = build.names.keys
     // Kez has two sets of buttons and only one is sent: the levels of the other are unknown
     if (!abilities.keys.containsAll(own)) return null
-    if (hero.level - own.sumOf(abilities::getValue) - hero.attributes <= 0) return null
+    if (hero.level + build.extraPoints.count { it <= hero.level } - own.sumOf(abilities::getValue) - hero.attributes <= 0) return null
 
     val points = mutableMapOf<String, Int>()
     val open = build.steps.filter { step ->

@@ -45,7 +45,11 @@ data class LiveMatch(
     val skill: Skill? = null,
     /** Who plays against, empty while it is not known. */
     val enemies: List<Enemy> = emptyList(),
+    val craft: Craft? = null,
 )
+
+/** The free item of the jungle: there is none, or a better tier is open for a long time. */
+enum class Craft { FIRST, BETTER }
 
 /**
  * @property unseen seconds since the enemy was on the map, 0 - is there now, null - has not been there yet
@@ -93,7 +97,10 @@ sealed interface Plate {
         val isSecretShop: Boolean = false,
         /** The gold is enough and there is nothing against buying right now: the golden plate. */
         val isReady: Boolean = false,
-    ) : Plate
+    ) : Plate {
+        /** Everything is paid for, the last things are on their way. */
+        val isBought: Boolean get() = parts.isNotEmpty() && parts.all(Part::isOwned)
+    }
 
     /** "What are you building?": the options to tap (none when there is no advice for the hero), [bought] is the part that made it unclear, null at the start of a match. */
     data class Question(val options: List<Item>, val bought: Item?) : Plate

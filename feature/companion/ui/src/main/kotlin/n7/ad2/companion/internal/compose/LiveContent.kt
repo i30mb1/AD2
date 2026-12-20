@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import n7.ad2.companion.engine.Buyback
+import n7.ad2.companion.engine.Craft
 import n7.ad2.companion.engine.Death
 import n7.ad2.companion.engine.LiveMatch
 import n7.ad2.companion.engine.Phase
@@ -79,6 +81,7 @@ internal fun LiveContent(
                 val facts = @Composable {
                     if (match.phase == Phase.PICK && match.hero == null) PickHero()
                     if (isWithoutTeleport) NoTeleport()
+                    match.craft?.let { CraftLine(it) }
                     FreePoint(match, areKeysOn)
                     if (death != null) {
                         Respawn(death, screen)
@@ -139,6 +142,15 @@ internal fun LiveHeader(match: LiveMatch, onSettings: (() -> Unit)?) {
 private fun PickHero() {
     Heading(stringResource(R.string.companion_pick_hero), 44)
     Body(stringResource(R.string.companion_pick_hero_text), 20, Modifier.padding(top = 6.dp), Palette.dim)
+}
+
+@Composable
+private fun CraftLine(craft: Craft) {
+    Column(Modifier.padding(bottom = 18.dp).widthIn(max = 320.dp).semantics(mergeDescendants = true) {}, Arrangement.spacedBy(2.dp)) {
+        val title = if (craft == Craft.FIRST) R.string.companion_craft else R.string.companion_craft_better
+        Body(stringResource(title), 20, color = Palette.green, weight = FontWeight.SemiBold)
+        Body(stringResource(R.string.companion_craft_text), 16, color = Palette.ink)
+    }
 }
 
 @Composable

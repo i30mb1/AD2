@@ -1,6 +1,10 @@
 package n7.ad2.companion.engine
 
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
+import java.io.File
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import org.junit.Test
 
 class SkillAdvisorTest {
@@ -27,6 +31,41 @@ class SkillAdvisorTest {
     fun `no free point - nothing to say`() {
         assertThat(next(level = 1, a = 1)).isNull()
         assertThat(next(level = 17, a = 4, b = 4, c = 4, ult = 2, talents = setOf(2, 3), attributes = 1)).isNull()
+    }
+
+    @Test
+    fun `the third point of the level 6 of Invoker is told about`() {
+        val invoker = build.copy(extraPoints = listOf(6, 12, 18), ultimate = null)
+        fun at(level: Int, a: Int, b: Int) = nextSkill(invoker, GsiHero(level = level), mapOf("a" to a, "b" to b, "c" to 0, "ult" to 0), emptySet())
+        assertThat(at(level = 5, a = 2, b = 3)).isNull()
+        assertThat(at(level = 6, a = 3, b = 3)).isNotNull()
+        assertThat(at(level = 6, a = 3, b = 4)).isNull()
+    }
+
+    @Test
+    fun `with the abilities of others there is nothing to advise, not even a talent`() {
+        assertThat(nextSkill(build, GsiHero(level = 10), mapOf("somebody_else" to 4), emptySet())).isNull()
+    }
+
+    /** Plays every hero from the first level to the last one and takes every advice. */
+    @Test
+    fun `every hero has an answer for every free point`() {
+        val text = File("src/main/resources/companion/skills.json").readText()
+        Json.parseToJsonElement(text).jsonObject.keys.forEach { valve ->
+            val skills = ResourceCatalog().hero(valve)!!.skills!!
+            val levels = skills.names.keys.associateWith { 0 }.toMutableMap()
+            val most = if (skills.extraPoints.isEmpty()) 4 else 8
+            for (level in 1..30) {
+                val talents = (1..8).filter { 10 + (it - 1) / 2 * 5 <= level && it % 2 == 1 || it % 2 == 0 && level >= 26 + it / 2 }.toSet()
+                while (true) {
+                    val next = nextSkill(skills, GsiHero(level = level, attributes = (level - 15).coerceIn(0, 7)), levels, talents) as? Skill.Ability ?: break
+                    levels[next.valve] = levels.getValue(next.valve) + 1
+                }
+                assertWithMessage("$valve at $level $levels").that(levels.filterKeys { it != skills.ultimate }.values.max()).isAtMost(most)
+            }
+            assertWithMessage("$valve $levels").that(levels.filterKeys { it != skills.ultimate }.values.distinct()).containsExactly(most)
+            skills.ultimate?.let { assertWithMessage(valve).that(levels[it]).isEqualTo(skills.ultimateLevels.size) }
+        }
     }
 
     @Test

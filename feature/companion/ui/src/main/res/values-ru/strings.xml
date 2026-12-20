@@ -71,6 +71,10 @@
     <string name="companion_talent_level">Талант %1$d уровня</string>
     <string name="companion_skill_talent_left">Качай талант слева</string>
     <string name="companion_skill_talent_right">Качай талант справа</string>
+    <string name="companion_craft">Создай нейтральный предмет</string>
+    <string name="companion_craft_better">Создай нейтральный предмет получше</string>
+    <string name="companion_craft_text">Он бесплатный: нужны безумруды с\u00a0лесных крипов.</string>
+    <string name="companion_bought_all">Всё куплено</string>
     <string name="companion_no_teleport">Нет телепорта</string>
     <string name="companion_respawn">До возрождения</string>
     <string name="companion_buyback_stays">Выкуп останется</string>

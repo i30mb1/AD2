@@ -1,4 +1,4 @@
-"""Makes the catalog of the second screen: engine/src/main/resources/companion/{items,heroes}.json.
+"""Makes the catalog of the second screen: engine/src/main/resources/companion/{items,heroes,neutrals}.json.
 
 Run it again after every patch, standard library only:
 
@@ -205,6 +205,20 @@ def build_heroes(files, items):
     return heroes
 
 
+def build_neutrals(text):
+    """What can be crafted of the stones of the jungle, by the tier that opens at its minute."""
+    def names(block):
+        for key, value in block:
+            yield from names(value) if isinstance(value, list) else [short(key)] if key.startswith("item_") else []
+
+    tiers = dict(dict(parse(text)[0][1])["neutral_tiers"])
+    rows = []
+    for tier in map(dict, tiers.values()):
+        minutes, seconds = tier["start_time"].split(":")
+        rows.append({"start": int(minutes) * 60 + int(seconds), "items": sorted(set(names(tier["item_pools"])))})
+    return rows
+
+
 def report(title, lines):
     print(f"{title}: {len(lines)}")
     for line in lines:
@@ -225,11 +239,13 @@ def main():
         "scripts/npc/items.txt",
         "scripts/npc/npc_heroes.txt",
         "scripts/shops.txt",
+        "scripts/npc/neutral_items.txt",
         "resource/localization/abilities_english.txt",
     })
     items = build_items(files)
     write("items.json", items)
     write("heroes.json", build_heroes(files, items))
+    write("neutrals.json", build_neutrals(files["scripts/npc/neutral_items.txt"]))
 
 
 if __name__ == "__main__":

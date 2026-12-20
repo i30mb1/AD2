@@ -207,6 +207,7 @@ internal class TrackedMatch(private val id: String, private val catalog: Catalog
             owned = owned,
             skill = if (phase == Phase.PICK) null else knownHero?.skills?.let { nextSkill(it, hero, packet.abilities, packet.talents) },
             enemies = enemies.show(gameTime + passed),
+            craft = if (phase == Phase.PLAY && clock != null) craft(clock) else null,
         )
     }
 
@@ -218,6 +219,23 @@ internal class TrackedMatch(private val id: String, private val catalog: Catalog
         if (isOwnWay) return null
         val items = start.groupingBy { it }.eachCount().map { (item, count) -> StartItem(item, count, isOwned = (owned[item.valve] ?: 0) >= count) }
         return if (items.all(StartItem::isOwned)) null else Plate.Start(items, start.sumOf(Item::cost))
+    }
+
+    /**
+     * Dota does not send how many stones there are, so it waits until they could have been gathered, and talks at rest
+     * or for half a minute from time to time.
+     */
+    private fun craft(clock: Int): Craft? {
+        val place = packet.items?.get("neutral0")?.name ?: return null
+        if (map.isHeroDemo || death == null && !isAtFountain() && clock % CRAFT_EVERY >= CRAFT_STAYS) return null
+        val open = catalog.neutrals.indexOfLast { clock >= it.start + CRAFT_AFTER }
+        val own = catalog.neutrals.indexOfFirst { place.removePrefix(ITEM) in it.items }
+        return when {
+            open < 0 -> null
+            place == EMPTY -> Craft.FIRST
+            own in 0..<open -> Craft.BETTER
+            else -> null
+        }
     }
 
     fun signal(now: Long): Signal? {
@@ -383,6 +401,9 @@ internal class TrackedMatch(private val id: String, private val catalog: Catalog
         const val FIRST_MINUTE = 60
         const val UNSURE = 180_000L
         const val SHOPPING_OVER = 150
+        const val CRAFT_AFTER = 300
+        const val CRAFT_EVERY = 180
+        const val CRAFT_STAYS = 30
 
         /** Something else of this price is bought instead of the advice, a ward is bought beside it. */
         const val OWN_WAY = 100

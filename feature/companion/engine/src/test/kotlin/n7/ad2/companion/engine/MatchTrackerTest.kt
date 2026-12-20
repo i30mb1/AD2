@@ -140,6 +140,31 @@ class MatchTrackerTest {
         assertThat(match).isEqualTo(LiveMatch(Phase.PICK, FakeCatalog.hero(SNIPER), clock = null))
     }
 
+    // the free item of the jungle
+
+    private fun neutral(clock: Int, item: String?, at: Point = PLACES.fountainRadiant) =
+        send(packet(clock = clock, at = at, items = SCROLL + ("neutral0" to GsiItem(item?.let { "item_$it" } ?: "empty")))).match?.craft
+
+    @Test
+    fun `an empty place for the free item is told about at the fountain when it could have been made`() {
+        assertThat(neutral(clock = 200, item = null)).isNull()
+        assertThat(neutral(clock = 400, item = null)).isEqualTo(Craft.FIRST)
+        assertThat(neutral(clock = 401, item = "first_tier")).isNull()
+        assertThat(neutral(clock = 1000, item = "first_tier")).isNull()
+        assertThat(neutral(clock = 1200, item = "first_tier")).isEqualTo(Craft.BETTER)
+        assertThat(neutral(clock = 1200, item = "second_tier")).isNull()
+        // a new thing of the patch is not called old
+        assertThat(neutral(clock = 1200, item = "nobody_knows")).isNull()
+    }
+
+    @Test
+    fun `far from home it is said seldom, and not at all when Dota does not send the place`() {
+        val lane = Point(-5000f, -500f)
+        assertThat(neutral(clock = 545, item = null, at = lane)).isEqualTo(Craft.FIRST)
+        assertThat(neutral(clock = 600, item = null, at = lane)).isNull()
+        assertThat(send(packet(clock = 725, at = PLACES.fountainRadiant)).match?.craft).isNull()
+    }
+
     // who plays against
 
     @Test

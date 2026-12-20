@@ -104,6 +104,10 @@ private fun CurrentGoal(goal: Plate.Goal) {
         if (goal.parts.size > 1) Parts(goal)
         HairLine()
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (goal.isBought) {
+                Body(stringResource(R.string.companion_bought_all), 17, weight = FontWeight.Medium)
+                return@Row
+            }
             val next = goal.buy?.let { stringResource(R.string.companion_pick_next, it.name) } ?: stringResource(R.string.companion_pick_next_recipe)
             val gold = if (goal.missingGold > 0) stringResource(R.string.companion_pick_missing, goldText(goal.missingGold)) else stringResource(R.string.companion_pick_enough)
             Body(next, 17, Modifier.weight(1f), weight = FontWeight.Medium)

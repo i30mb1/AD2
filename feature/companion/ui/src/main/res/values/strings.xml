@@ -72,6 +72,10 @@
     <string name="companion_talent_level">Level %1$d talent</string>
     <string name="companion_skill_talent_left">Take the left talent</string>
     <string name="companion_skill_talent_right">Take the right talent</string>
+    <string name="companion_craft">Craft a neutral item</string>
+    <string name="companion_craft_better">Craft a better neutral item</string>
+    <string name="companion_craft_text">It is free: you need madstones from jungle creeps.</string>
+    <string name="companion_bought_all">Everything is bought</string>
     <string name="companion_no_teleport">No teleport</string>
     <string name="companion_respawn">Respawn in</string>
     <string name="companion_buyback_stays">Buyback stays</string>

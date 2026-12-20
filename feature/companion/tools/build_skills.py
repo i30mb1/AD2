@@ -31,6 +31,8 @@ KEYS = "QWEDFR"
 # fewer points are a game that ended early
 ENOUGH = 14
 OLDEST = 120
+# one more point for an orb with these levels (7.41b), an orb has more levels than an ability
+INVOKER, EXTRA_POINTS, ORB = "npc_dota_hero_invoker", [6, 12, 18], 8
 FEW = 5
 
 
@@ -98,6 +100,16 @@ def choose(builds):
     return [next(talents) if is_talent(step) else step for step in steps]
 
 
+def fit(steps, most):
+    """Every ability as many times as it has levels: some things of the game give a point more, some games ended before the last one."""
+    seen, fitted = Counter(), []
+    for step in steps:
+        seen[step] += 1
+        if is_talent(step) or seen[step] <= most[step]:
+            fitted.append(step)
+    return fitted + [step for step in most for _ in range(most[step] - seen[step])]
+
+
 def main():
     arguments = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     arguments.add_argument("--days", type=int, default=30)
@@ -161,11 +173,14 @@ def main():
         steps = choose(builds)
         own = [skill for skill in dict.fromkeys(steps) if skill in known]
         ultimate = next((ability["key"] for ability in hero["abilities"] if ability["kind"] == "ultimate" and ability["key"] in own), None)
+        levels = read_levels(game[files[valve]], ultimate)
+        steps = fit(steps, {skill: ORB if valve == INVOKER else len(levels) if skill == ultimate else 4 for skill in own})
         rows[valve] = {
             "names": {skill: known[skill] for skill in own},
             "keys": {skill: KEYS[slots.index(skill)] for skill in own if skill in slots[:len(KEYS)]},
             "ultimate": ultimate,
-            "ultimateLevels": read_levels(game[files[valve]], ultimate),
+            "ultimateLevels": levels,
+            "extraPoints": EXTRA_POINTS if valve == INVOKER else [],
             "steps": steps,
         }
     report("heroes with few matches", few)

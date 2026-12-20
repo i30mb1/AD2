@@ -159,6 +159,13 @@ class ResourceCatalogTest {
     }
 
     @Test
+    fun `the tiers of the jungle open at their minutes`() {
+        assertThat(catalog.neutrals.map { it.start / 60 }).containsExactly(0, 15, 30, 50).inOrder()
+        assertThat(catalog.neutrals.map { it.items.size }.min()).isAtLeast(5)
+        assertThat(catalog.neutrals.first().items).contains("kobold_cup")
+    }
+
+    @Test
     fun `recommended items are known and not repeated`() {
         heroes.forEach { hero ->
             assertWithMessage(hero.valve).that(hero.recommended.filter { catalog.item(it) == null }).isEmpty()

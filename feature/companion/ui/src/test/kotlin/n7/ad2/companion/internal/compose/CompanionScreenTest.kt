@@ -31,6 +31,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.Lifecycle
 import com.google.common.truth.Truth.assertThat
 import n7.ad2.companion.engine.Buyback
+import n7.ad2.companion.engine.Craft
 import n7.ad2.companion.engine.Death
 import n7.ad2.companion.engine.Enemy
 import n7.ad2.companion.engine.LiveMatch
@@ -273,6 +274,29 @@ class CompanionScreenTest {
         state = against(Enemy(zeus, unseen = null))
         described(R.string.companion_enemy_unknown, "Zeus")
         gone(R.string.companion_against)
+    }
+
+    @Test
+    fun `the free item of the jungle has a quiet line`() {
+        show(live(playing.copy(craft = Craft.FIRST)))
+        seen(R.string.companion_craft)
+        seen(R.string.companion_craft_text)
+        state = live(playing.copy(craft = Craft.BETTER))
+        seen(R.string.companion_craft_better)
+        assertThat(vibrator.isVibrating).isFalse()
+    }
+
+    @Test
+    fun `when all the parts are paid for nothing is left to buy`() {
+        val parts = listOf("ogre_axe", "mithril_hammer", null)
+        show(live(playing.copy(plate = goal("black_king_bar", parts, 2, "black_king_bar", owned = setOf(0, 1, 2), isReady = false))))
+        seen(R.string.companion_bought_all)
+        gone(R.string.companion_enough)
+        seen("Black King Bar")
+
+        compose.onNodeWithText("Black King Bar").performClick()
+        seen(R.string.companion_bought_all)
+        gone(R.string.companion_pick_enough)
     }
 
     @Test

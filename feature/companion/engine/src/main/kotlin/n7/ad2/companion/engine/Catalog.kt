@@ -1,5 +1,7 @@
 package n7.ad2.companion.engine
 
+import kotlinx.serialization.Serializable
+
 /** What the app knows about items and heroes, by the names Dota sends them with. */
 interface Catalog {
 
@@ -11,7 +13,14 @@ interface Catalog {
 
     /** Everything that can be picked as a goal by hand, by name. */
     val goals: List<Item>
+
+    /** What can be crafted for free of the stones of the jungle, the best is the last. */
+    val neutrals: List<NeutralTier>
 }
+
+/** @property start seconds of the match */
+@Serializable
+data class NeutralTier(val start: Int, val items: Set<String>)
 
 /**
  * @property key folder of the item in the assets of the app, null when the app has no such item and therefore no picture
