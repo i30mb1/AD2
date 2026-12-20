@@ -340,6 +340,21 @@ internal class MatchPageTest {
     }
 
     @Test
+    fun `a gravestone stands in the place of the hero until the hero is back and then stays a little smaller`() {
+        // 10:00, twenty seconds
+        val death = story.deaths.first().copy(at = 600, seconds = 20, place = MapShare(.5f, .5f))
+        assertThat(listOf(599f, 600f, 619f, 620f).map(death::isLyingAt)).containsExactly(false, true, true, false).inOrder()
+        val sizes = listOf(null, 599f, 610f, 700f).map(death::graveSize)
+        assertThat(sizes[0]).isEqualTo(1f)
+        assertThat(sizes[1]).isEqualTo(0f)
+        assertThat(sizes[2]).isEqualTo(1f)
+        assertThat(sizes[3]).isGreaterThan(0f)
+        assertThat(sizes[3]).isLessThan(1f)
+        // nobody knows where to put it: the hero stays
+        assertThat(death.copy(place = null).isLyingAt(610f)).isFalse()
+    }
+
+    @Test
     fun `deaths at one place are all seen on the map`() {
         val spot = Offset(.98f, .5f)
         val spread = spread(List(8) { spot } + null + Offset(.2f, .2f), distance = .08f, edge = .05f)

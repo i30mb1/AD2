@@ -176,7 +176,7 @@ private fun Deaths(summary: MatchSummary, story: MatchStory, onShow: ((StoryDeat
 private fun DeathRow(number: Int, death: StoryDeath, onShow: (() -> Unit)?) {
     val tap = if (onShow != null) Modifier.tap(rowShape, stringResource(R.string.companion_replay_show), onShow) else Modifier.semantics(mergeDescendants = true) {}
     Row(tap.fillMaxWidth().padding(vertical = 10.dp), Arrangement.spacedBy(12.dp)) {
-        DeathNumber(number, Modifier.padding(top = 1.dp))
+        Grave(number)
         Number(clockText(death.at), 24, Modifier.widthIn(min = 62.dp))
         Column(Modifier.weight(1f)) {
             val cause = death.causes.firstOrNull()

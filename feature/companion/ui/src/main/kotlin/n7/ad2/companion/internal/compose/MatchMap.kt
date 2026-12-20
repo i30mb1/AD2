@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -51,7 +52,7 @@ import n7.ad2.companion.engine.StoryDeath
 import n7.ad2.feature.companion.ui.R
 
 /**
- * The minimap of the game with the numbers of the deaths on it.
+ * The minimap of the game with a numbered gravestone for every death.
  *
  * @param replay null - nobody knows more than the places of the deaths
  * @param playback the moment to show, with a [replay] only
@@ -77,19 +78,16 @@ internal fun MatchMap(story: MatchStory, replay: MatchReplay?, playback: Playbac
 
 @Composable
 private fun Deaths(deaths: List<StoryDeath>, playback: Playback?, side: Dp) {
-    val apart = NUMBER / side
+    val apart = GRAVE / side
     val places = remember(deaths, apart) { spread(deaths.map { death -> death.place?.let(::onPicture) }, apart * TOUCHING, apart / 2) }
     places.forEachIndexed { index, place ->
         if (place == null) return@forEachIndexed
         val isNow = Modifier.graphicsLayer {
-            val at = playback?.at
-            // in a replay they are smaller, the faces matter more
-            val scale = if (at == null) 1f else SMALL
+            val scale = deaths[index].graveSize(playback?.at)
             scaleX = scale
             scaleY = scale
-            alpha = if (at == null || deaths[index].at <= at) 1f else 0f
         }
-        DeathNumber(index + 1, Modifier.offset(side * place.x - NUMBER / 2, side * place.y - NUMBER / 2).then(isNow))
+        Grave(index + 1, Modifier.offset(side * place.x - GRAVE / 2, side * place.y - GRAVE / 2).then(isNow))
     }
 }
 
@@ -98,7 +96,7 @@ private fun Deaths(deaths: List<StoryDeath>, playback: Playback?, side: Dp) {
 private fun Ways(replay: MatchReplay, playback: Playback) {
     val player = replay.heroes.first()
     Spacer(
-        Modifier.fillMaxSize().drawWithCache {
+        Modifier.fillMaxSize().clipToBounds().drawWithCache {
             val whole = path(replay.way(player, replay.from.toFloat(), replay.until.toFloat()), size.width)
             val thin = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
             val thick = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
@@ -150,8 +148,9 @@ private fun Faces(replay: MatchReplay, deaths: List<StoryDeath>, playback: Playb
         val move = Modifier.graphicsLayer {
             val at = playback.at
             val place = at?.let { replay.place(row, it) }?.let(::onPicture)
-            val isDead = row.side == ReplaySide.PLAYER && at != null && deaths.any { at >= it.at && at < it.at + it.seconds }
-            alpha = if (place == null) 0f else if (isDead) DEAD else 1f
+            // the gravestone is there instead
+            val isDead = row.side == ReplaySide.PLAYER && at != null && deaths.any { it.isLyingAt(at) }
+            alpha = if (place == null || isDead) 0f else 1f
             if (place == null) return@graphicsLayer
             translationX = (side * place.x - size / 2).toPx()
             translationY = (side * place.y - size / 2).toPx()
@@ -179,9 +178,23 @@ internal fun spread(places: List<Offset?>, distance: Float, edge: Float): List<O
     return moved
 }
 
+/** The hero is dead at that moment and it is known where. */
+internal fun StoryDeath.isLyingAt(clock: Float) = place != null && clock >= at && clock < at + seconds
+
+/** @param clock null - the whole match is shown; when the hero is back the faces matter more than an old gravestone */
+internal fun StoryDeath.graveSize(clock: Float?): Float = when {
+    clock == null || isLyingAt(clock) -> 1f
+    clock < at -> 0f
+    else -> SMALL
+}
+
+/** The gravestone of the game with the number of the death. */
 @Composable
-internal fun DeathNumber(number: Int, modifier: Modifier = Modifier) {
-    Box(modifier.size(NUMBER).background(Palette.red, CircleShape).border(2.dp, Palette.ink, CircleShape), Alignment.Center) { Number("$number", 17) }
+internal fun Grave(number: Int, modifier: Modifier = Modifier) {
+    Box(modifier.size(GRAVE), Alignment.Center) {
+        Image(painterResource(R.drawable.companion_grave), null, Modifier.fillMaxSize())
+        Number("$number", if (number < 10) 17 else 14, color = Palette.base)
+    }
 }
 
 /** The picture is a little smaller than the map of the engine: build_map.py says by how much. */
@@ -195,10 +208,9 @@ private val quiet = ColorFilter.colorMatrix(
         timesAssign(ColorMatrix().apply { setToScale(.72f, .68f, .66f, 1f) })
     },
 )
-private val NUMBER = 28.dp
+private val GRAVE = 38.dp
 
-private const val SMALL = .7f
-private const val DEAD = .4f
+private const val SMALL = .75f
 
 /** Seconds of the way behind the player. */
 private const val TRAIL = 60f
