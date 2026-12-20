@@ -18,7 +18,7 @@ internal sealed interface CompanionState {
     /** The phone is looking for its address, it takes a moment. */
     data object Loading : CompanionState
 
-    /** The phone is in no local network. */
+    /** The phone is in no local network while it is being connected or a match has gone silent. */
     data object NoNetwork : CompanionState
 
     /**
@@ -44,6 +44,7 @@ internal sealed interface CompanionState {
      * @property justPlayed number of the match that has ended while the phone was watching: its page opens by itself, once
      * @property untold numbers of the matches whose recordings are still being read
      * @property replay of the match whose page is open
+     * @property isOffline the phone is in no local network: the played matches can be read, nothing new will come
      */
     data class Home(
         val matches: List<PlayedMatch>,
@@ -53,6 +54,7 @@ internal sealed interface CompanionState {
         val justPlayed: String? = null,
         val untold: Set<String> = emptySet(),
         val replay: OpenReplay? = null,
+        val isOffline: Boolean = false,
     ) : CompanionState
 
     data class Live(val live: LiveState, val reminders: Reminders) : CompanionState

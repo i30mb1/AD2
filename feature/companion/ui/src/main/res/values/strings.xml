@@ -41,6 +41,7 @@
     <string name="companion_ready_button">Go to my match</string>
 
     <string name="companion_home_waiting">Ready, waiting for the game</string>
+    <string name="companion_home_offline">The phone is not on\u00a0Wi\u2011Fi, a\u00a0new game will not come</string>
     <string name="companion_home_moved">The phone has a new address</string>
     <string name="companion_home_update">Update the file</string>
     <string name="companion_home_matches">Recent matches</string>

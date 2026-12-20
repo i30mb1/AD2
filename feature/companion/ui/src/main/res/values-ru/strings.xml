@@ -40,6 +40,7 @@
     <string name="companion_ready_button">К моему матчу</string>
 
     <string name="companion_home_waiting">Телефон готов, жду игру</string>
+    <string name="companion_home_offline">Телефон не\u00a0в\u00a0Wi\u2011Fi, новая игра не\u00a0придёт</string>
     <string name="companion_home_moved">Адрес телефона сменился</string>
     <string name="companion_home_update">Обновить файл</string>
     <string name="companion_home_matches">Последние матчи</string>

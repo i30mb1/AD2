@@ -639,6 +639,28 @@ class CompanionScreenTest {
     }
 
     @Test
+    fun `without a network the matches are there and the warning leads to its settings`() {
+        show(home(listOf(played(LEGION, "11/5/17", isWin = true, System.currentTimeMillis())), isOffline = true))
+
+        seen(R.string.companion_home_offline)
+        gone(R.string.companion_home_waiting)
+        seen("Legion Commander")
+        tap(R.string.companion_network_button)
+        assertThat(actions.calls).containsExactly("network")
+
+        // Wi-Fi often drops for a few seconds only: the phone on the table must not fall asleep before the game
+        assertThat(compose.activity.window.decorView.keepsScreenOn()).isTrue()
+    }
+
+    @Test
+    fun `without a network and without matches starting Dota is not enough`() {
+        show(home(isOffline = true))
+
+        seen(R.string.companion_home_offline)
+        gone(R.string.companion_home_empty)
+    }
+
+    @Test
     fun `after a quiet minute the screen is almost black, a touch brings it back`() {
         show(home())
         pass(59_000)

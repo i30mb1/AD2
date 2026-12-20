@@ -59,6 +59,16 @@ internal class CompanionStateTest {
     }
 
     @Test
+    fun `without a network the played matches stay, only a new setup or a lost match needs it`() {
+        val offline = connected.copy(address = null, isAddressKnown = true)
+        Truth.assertThat(state(offline, idle)).isEqualTo(CompanionState.Home(emptyList(), isAddressOld = false, isDotaAround = false, Reminders(), isOffline = true))
+        Truth.assertThat(state(offline.copy(setupStep = Step.PAGE), idle)).isEqualTo(CompanionState.NoNetwork)
+        Truth.assertThat(state(offline.copy(silence = 20_000), match.copy(link = Link.LOST))).isEqualTo(CompanionState.NoNetwork)
+        // the address is being looked for: a moment of nothing rather than a flash of the warning
+        Truth.assertThat(state(connected.copy(address = null), idle)).isEqualTo(CompanionState.Loading)
+    }
+
+    @Test
     fun `home knows when Dota sends to the old address`() {
         Truth.assertThat(state(connected.copy(silence = 15_000), idle)).isEqualTo(home(isAddressOld = false, isDotaAround = true))
         Truth.assertThat(state(connected.copy(address = "192.168.1.16:3000"))).isEqualTo(home(isAddressOld = true, isDotaAround = false))

@@ -184,7 +184,7 @@ internal class CompanionViewModelTest {
         assertThat((viewModel.state.value as CompanionState.Home).isAddressOld).isTrue()
         link.host = null
         advanceTimeBy(3_001)
-        assertThat(viewModel.state.value).isEqualTo(CompanionState.NoNetwork)
+        assertThat((viewModel.state.value as CompanionState.Home).isOffline).isTrue()
     }
 
     @Test

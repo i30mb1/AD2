@@ -89,7 +89,7 @@ internal fun HomeScreen(state: CompanionState.Home, actions: CompanionActions, c
     LaunchedEffect(match?.summary?.matchId) { match?.let { actions.onMatchOpened(it.summary.matchId) } }
     val touches = remember { Touches() }
     val isForgotten = rememberIsIdle(touches, WAIT_FOR_GAME)
-    // with an old address nothing will come, so there is nothing to wait for
+    // with an old address nothing will come, so there is nothing to wait for; a network that is gone often comes back in a few seconds
     KeepScreenOn(touches.isWatching || !state.isAddressOld && (state.isDotaAround || !isForgotten))
     BackHandler(enabled = isInSettings || match != null) { if (match != null) opened = null else isInSettings = false }
 
@@ -115,10 +115,10 @@ internal fun HomeScreen(state: CompanionState.Home, actions: CompanionActions, c
 private fun Matches(state: CompanionState.Home, actions: CompanionActions, catalog: Catalog, onSettings: () -> Unit, onOpen: (String) -> Unit) {
     Page(header = { PageHeader(stringResource(R.string.companion_title), actions::onBack) { SettingsButton(onSettings) } }) { bottom ->
         if (state.matches.isEmpty()) {
-            NoMatches(state.isAddressOld, actions, bottom)
+            NoMatches(state, actions, bottom)
         } else {
             LazyColumn(contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = bottom)) {
-                item { Waiting(state.isAddressOld, actions) }
+                item { Waiting(state, actions) }
                 item { Heading(stringResource(R.string.companion_home_matches), 24, Modifier.padding(top = 8.dp, bottom = 12.dp)) }
                 items(state.matches, key = { it.summary.matchId }) { match ->
                     HairLine()
@@ -130,27 +130,34 @@ private fun Matches(state: CompanionState.Home, actions: CompanionActions, catal
 }
 
 @Composable
-private fun Waiting(isAddressOld: Boolean, actions: CompanionActions) {
+private fun Waiting(state: CompanionState.Home, actions: CompanionActions) {
     Column(Modifier.padding(top = 22.dp, bottom = 20.dp), Arrangement.spacedBy(24.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
-            val color = if (isAddressOld) Palette.gold else Palette.green
+            val (color, text) = when {
+                state.isOffline -> Palette.red to R.string.companion_home_offline
+                state.isAddressOld -> Palette.gold to R.string.companion_home_moved
+                else -> Palette.green to R.string.companion_home_waiting
+            }
             Box(Modifier.size(20.dp).background(color.copy(alpha = .16f), CircleShape).padding(5.dp).background(color, CircleShape))
-            Body(stringResource(if (isAddressOld) R.string.companion_home_moved else R.string.companion_home_waiting), 18, weight = FontWeight.Medium)
+            Body(stringResource(text), 18, weight = FontWeight.Medium)
         }
-        if (isAddressOld) WideButton(stringResource(R.string.companion_home_update), actions::onConnect, icon = R.drawable.companion_ic_download)
+        when {
+            state.isOffline -> WideButton(stringResource(R.string.companion_network_button), actions::onOpenNetworkSettings, icon = R.drawable.companion_ic_wifi)
+            state.isAddressOld -> WideButton(stringResource(R.string.companion_home_update), actions::onConnect, icon = R.drawable.companion_ic_download)
+        }
     }
 }
 
 @Composable
-private fun ColumnScope.NoMatches(isAddressOld: Boolean, actions: CompanionActions, bottom: Dp) {
+private fun ColumnScope.NoMatches(state: CompanionState.Home, actions: CompanionActions, bottom: Dp) {
     BoxWithConstraints(Modifier.weight(1f)) {
         val isLow = maxHeight < 440.dp
         if (!isLow) Spacer(Modifier.matchParentSize().emptyArt())
         Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(horizontal = 24.dp)) {
-            Waiting(isAddressOld, actions)
+            Waiting(state, actions)
             Spacer(Modifier.weight(1f))
-            // with an old address starting Dota is not enough
-            if (!isAddressOld) {
+            // with an old address or without a network starting Dota is not enough
+            if (!state.isAddressOld && !state.isOffline) {
                 Heading(stringResource(R.string.companion_home_empty), 36, Modifier.padding(bottom = 12.dp))
                 Body(stringResource(R.string.companion_home_empty_text), 18, color = Palette.dim)
             }

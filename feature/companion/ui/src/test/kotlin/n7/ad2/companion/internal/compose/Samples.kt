@@ -92,8 +92,8 @@ internal fun played(hero: String, kda: String, isWin: Boolean?, playedAt: Long, 
     )
 }
 
-internal fun home(matches: List<PlayedMatch> = emptyList(), isAddressOld: Boolean = false, reminders: Reminders = Reminders(), justPlayed: String? = null, untold: Set<String> = emptySet(), replay: OpenReplay? = null) =
-    CompanionState.Home(matches, isAddressOld, isDotaAround = false, reminders, justPlayed, untold, replay)
+internal fun home(matches: List<PlayedMatch> = emptyList(), isAddressOld: Boolean = false, reminders: Reminders = Reminders(), justPlayed: String? = null, untold: Set<String> = emptySet(), replay: OpenReplay? = null, isOffline: Boolean = false) =
+    CompanionState.Home(matches, isAddressOld, isDotaAround = false, reminders, justPlayed, untold, replay, isOffline)
 
 /** Forty minutes of a walk from one corner to the other, a friend beside, an enemy seen in the second half only, one tower of each side falls. */
 internal val replay: MatchReplay = run {

@@ -43,14 +43,27 @@ internal fun companionState(connection: Connection, live: LiveState, matches: Li
     val isInMatch = live.match != null && (live.link == Link.LIVE || live.link == Link.FADING)
     val isSettingUp = connection.setupStep != null
     val isDotaAround = connection.silence != null && connection.silence < AROUND
+    val isLost = live.link == Link.LOST && connection.silence != null && connection.silence < LOST_SHOWN
+    val isOffline = connection.address == null
     return when {
         connection.isReadyShown -> CompanionState.Ready(isDotaAround)
         isInMatch && !isSettingUp -> CompanionState.Live(live, reminders)
         !isSettingUp && !connection.isConnectedBefore -> CompanionState.Intro
         !connection.hasPermission -> CompanionState.Allow(connection.isPermissionBlocked)
-        connection.address == null -> if (connection.isAddressKnown) CompanionState.NoNetwork else CompanionState.Loading
-        connection.setupStep != null -> CompanionState.Setup(connection.setupStep, connection.address, connection.isFileOld)
-        live.link == Link.LOST && connection.silence != null && connection.silence < LOST_SHOWN -> CompanionState.Lost
-        else -> CompanionState.Home(matches, isAddressOld = !isDotaAround && connection.sentAddress != connection.address, isDotaAround, reminders, connection.justPlayed, connection.untold, connection.replay)
+        isOffline && !connection.isAddressKnown -> CompanionState.Loading
+        // the played matches do not need a network, only connecting and a match that may come back do
+        isOffline && (isSettingUp || isLost) -> CompanionState.NoNetwork
+        connection.setupStep != null && connection.address != null -> CompanionState.Setup(connection.setupStep, connection.address, connection.isFileOld)
+        isLost -> CompanionState.Lost
+        else -> CompanionState.Home(
+            matches,
+            isAddressOld = !isOffline && !isDotaAround && connection.sentAddress != connection.address,
+            isDotaAround,
+            reminders,
+            connection.justPlayed,
+            connection.untold,
+            connection.replay,
+            isOffline,
+        )
     }
 }
