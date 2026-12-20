@@ -176,6 +176,8 @@ fun SegmentedTabs(
                     style = LocalTextStyle.current.copy(
                         color = if (isSelected) Color.White else AppTheme.color.textSecondaryColor,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        // a fixed one is too high for the segment at any font size
+                        lineHeight = TextUnit.Unspecified,
                     ),
                     maxLines = 1,
                     autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 14.sp),

@@ -51,6 +51,9 @@
         android:layout_height="match_parent"
         android:layout_gravity="end|center_vertical"
         android:background="?android:colorBackground"
+        android:clickable="true"
+        android:focusable="false"
+        android:importantForAccessibility="no"
         tools:scaleX="0.5"
         tools:scaleY="0.5"
         tools:translationX="100dp" />

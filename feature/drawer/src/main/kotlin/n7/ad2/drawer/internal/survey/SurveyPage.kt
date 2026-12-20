@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
@@ -96,7 +97,7 @@ internal fun SurveyPage(state: SurveyState, onVote: (VOMenuType, Vote, String) -
                             }
                         },
                     ) {
-                        Field(words.orEmpty(), { drafts += section.type to it }, stringResource(R.string.survey_redo_hint), "redo", isFocused = true)
+                        Field(words.orEmpty(), { drafts += section.type to it }, stringResource(R.string.survey_redo_hint), "redo", isFocusedAtFirst = true)
                         SendButton("send redo") {
                             drafts -= section.type
                             onVote(section.type, Vote.REDO, words.orEmpty())
@@ -151,13 +152,16 @@ private fun Idea(onIdea: (String) -> Unit) {
 }
 
 @Composable
-private fun Field(text: String, onChange: (String) -> Unit, hint: String, tag: String, isFocused: Boolean = false) {
+private fun Field(text: String, onChange: (String) -> Unit, hint: String, tag: String, isFocusedAtFirst: Boolean = false) {
     val focus = remember { FocusRequester() }
+    // a turn of the phone leaves the cursor where it was
+    var isFocused by rememberSaveable { mutableStateOf(isFocusedAtFirst) }
+    val shouldFocus = remember { isFocused }
     val style = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, color = AppTheme.color.textColor)
     BasicTextField(
         value = text,
         onValueChange = { onChange(it.take(Survey.LONGEST)) },
-        modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag(tag).semantics { contentDescription = hint },
+        modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { isFocused = it.isFocused }.testTag(tag).semantics { contentDescription = hint },
         textStyle = style,
         cursorBrush = SolidColor(AppTheme.color.primary),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -169,7 +173,7 @@ private fun Field(text: String, onChange: (String) -> Unit, hint: String, tag: S
             }
         },
     )
-    if (isFocused) LaunchedEffect(Unit) { focus.requestFocus() }
+    if (shouldFocus) LaunchedEffect(Unit) { focus.requestFocus() }
 }
 
 @Composable

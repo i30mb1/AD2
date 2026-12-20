@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
@@ -26,6 +27,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.drawer.internal.data.remote.model.VOMenuType
+import n7.ad2.feature.drawer.R
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -111,6 +113,27 @@ internal class SurveyPageTest {
         vote(VOMenuType.HEROES, "Отправить").performScrollTo().performClick()
         assertThat(votes).containsExactly(Triple(VOMenuType.HEROES, Vote.REDO, "быстрее"))
         vote(VOMenuType.GAMES, "Отправить").assertExists()
+    }
+
+    @Test
+    fun `a turn leaves the cursor where it was`() {
+        show()
+        vote(VOMenuType.HEROES, "Переделать").performClick()
+        vote(VOMenuType.GAMES, "Переделать").performScrollTo().performClick()
+        compose.onNodeWithTag("idea").performScrollTo().performTextInput("тише")
+        compose.onNodeWithTag("idea").assertIsFocused()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("idea").assertIsFocused()
+    }
+
+    @Test
+    @Config(qualifiers = "en-w360dp-h740dp")
+    fun `the title is whole in English`() {
+        show()
+        val layouts = mutableListOf<TextLayoutResult>()
+        val title = ApplicationProvider.getApplicationContext<Context>().getString(R.string.survey_title)
+        compose.onNodeWithText(title).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        assertThat(layouts.single().getLineEnd(0, visibleEnd = true)).isEqualTo(title.length)
     }
 
     @Test

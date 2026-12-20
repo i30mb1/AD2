@@ -21,7 +21,7 @@
     <string name="menu_jank">jank</string>
     <string name="menu_disabled">Temporarily unavailable</string>
     <string name="main_press_again_to_exit">press again to exit</string>
-    <string name="survey_title">What would you improve?</string>
+    <string name="survey_title">What to improve?</string>
     <string name="survey_text">Votes are anonymous. The author of the app reads them.</string>
     <string name="survey_remove">Remove</string>
     <string name="survey_redo">Rework</string>
