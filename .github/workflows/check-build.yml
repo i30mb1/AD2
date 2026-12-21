@@ -26,8 +26,10 @@ jobs:
           distribution: 'oracle'
           cache: gradle
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Install required Android SDK packages
+        run: |
+          JAVA_HOME="$JAVA_HOME_21_X64" "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            'platforms;android-37.0' 'build-tools;36.0.0' 'ndk;28.2.13676358' 'cmake;3.22.1'
 
       - name: Cache Gradle packages
         uses: actions/cache@v4
@@ -57,10 +59,14 @@ jobs:
           echo KEY_PASSWORD="$KEY_PASSWORD" >> local.properties
           echo STORE_PASSWORD="$STORE_PASSWORD" >> local.properties
           echo SIGNING_FILE=key.jks >> local.properties
-          cat local.properties
+
+      - name: Prepare signed catalog fixture for the installer test
+        run: |
+          python3 -B tools/catalog/test_catalog.py
+          python3 -B tools/catalog/fixture.py
 
       - name: Build with Gradle
-        run: ./gradlew build --no-daemon --no-configuration-cache
+        run: ./gradlew build --no-daemon --no-configuration-cache -PcatalogFixture=build/catalog-test
 
       - name: Copy APK
         uses: actions/upload-artifact@v4

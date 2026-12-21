@@ -49,8 +49,11 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
-      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK packages for the installer test
         if: steps.check.outputs.refresh == 'true'
+        run: |
+          JAVA_HOME="$JAVA_HOME_21_X64" "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            'platforms;android-37.0' 'build-tools;36.0.0'
       - name: Refresh both locales in an isolated checkout
         if: steps.check.outputs.refresh == 'true'
         env:
