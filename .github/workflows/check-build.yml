@@ -43,19 +43,11 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/master' }}
 
-      - name: Generate local.properties file
-        shell: bash
-        env:
-          IS_CI: ${{ secrets.IS_CI }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+      - name: Generate a temporary signing key for CI builds
         run: |
-          echo isCI="$IS_CI" > local.properties
-          echo KEY_ALIAS="$KEY_ALIAS" >> local.properties
-          echo KEY_PASSWORD="$KEY_PASSWORD" >> local.properties
-          echo STORE_PASSWORD="$STORE_PASSWORD" >> local.properties
-          echo SIGNING_FILE=key.jks >> local.properties
+          keytool -genkeypair -keystore "$RUNNER_TEMP/ci.keystore" -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 -validity 30 -dname "CN=AD2 CI" \
+            -storepass android -keypass android
 
       - name: Prepare signed catalog fixture for the installer test
         run: |
@@ -67,6 +59,10 @@ jobs:
         run: |
           set -o pipefail
           if ! ./gradlew build --no-daemon --no-configuration-cache --max-workers=3 \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/ci.keystore" \
+            -Pandroid.injected.signing.store.password=android \
+            -Pandroid.injected.signing.key.alias=androiddebugkey \
+            -Pandroid.injected.signing.key.password=android \
             --console=plain -PcatalogFixture=build/catalog-test 2>&1 | tee "$RUNNER_TEMP/gradle.log"; then
             # Surface the failing task on the PR even when the log is unavailable.
             sed -n '/^\* What went wrong:/,/^$/p' "$RUNNER_TEMP/gradle.log" |
