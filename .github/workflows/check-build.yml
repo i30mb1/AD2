@@ -6,9 +6,6 @@ on:
   pull_request:
     branches: [ master ]
 
-env:
-  GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx2g
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -66,7 +63,16 @@ jobs:
           python3 -B tools/catalog/fixture.py
 
       - name: Build with Gradle
-        run: ./gradlew build --no-daemon --no-configuration-cache -PcatalogFixture=build/catalog-test
+        shell: bash
+        run: |
+          set -o pipefail
+          if ! ./gradlew build --no-daemon --no-configuration-cache --max-workers=3 \
+            --console=plain -PcatalogFixture=build/catalog-test 2>&1 | tee "$RUNNER_TEMP/gradle.log"; then
+            # Surface the failing task on the PR even when the log is unavailable.
+            sed -n '/^\* What went wrong:/,/^$/p' "$RUNNER_TEMP/gradle.log" |
+              sed -n '2,7{ /^$/d; s/%/%25/g; s/^/::error::/p; }'
+            exit 1
+          fi
 
       - name: Copy APK
         uses: actions/upload-artifact@v4
