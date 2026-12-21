@@ -1,0 +1,14 @@
+<resources>
+    <string name="catalog_title">Игровая база</string>
+    <string name="catalog_patch">Патч %1$s · загрузка %2$s</string>
+    <string name="catalog_builtin">Встроенная база</string>
+    <string name="catalog_offline">В этой сборке доступна только встроенная база.</string>
+    <string name="catalog_checked">Последняя проверка %1$s</string>
+    <string name="catalog_restart">Изменения вступят в силу после полного перезапуска приложения.</string>
+    <string name="catalog_failed">Не удалось обновить базу. Проверьте подключение. Текущая версия доступна.</string>
+    <string name="catalog_auto">Обновлять автоматически</string>
+    <string name="catalog_wifi">Только по Wi-Fi</string>
+    <string name="catalog_check">Проверить обновления</string>
+    <string name="catalog_checking">Проверяем…</string>
+    <string name="catalog_restore">Вернуть встроенную базу и отключить обновления</string>
+</resources>

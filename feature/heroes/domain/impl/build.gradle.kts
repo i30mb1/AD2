@@ -9,6 +9,7 @@ android {
 }
 
 dependencies {
+    implementation(projects.core.gameData)
     api(projects.feature.heroes.domain.api)
 
     implementation(projects.core.commonJvm)

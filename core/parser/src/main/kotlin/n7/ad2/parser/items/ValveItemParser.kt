@@ -78,6 +78,7 @@ fun main() {
             val data = try {
                 ValveItems.itemData(item.id, language)
             } catch (e: Exception) {
+                if (System.getenv("CATALOG_REFRESH") == "true") throw e
                 println("  [$folder] ${language.folder}: $e")
                 continue
             }

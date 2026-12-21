@@ -1,0 +1,4 @@
+<resources>
+    <!-- Pin the deployment public key with tools/catalog/setup.sh before distributing AD2. -->
+    <string name="catalog_public_key" translatable="false"></string>
+</resources>

@@ -19,8 +19,7 @@ interface ItemsDomainComponent {
 fun ItemsDomainComponent(dependencies: ItemsDomainDependencies): ItemsDomainComponent = object : ItemsDomainComponent {
 
     private val itemDatabase = ItemsDatabase.getInstance(dependencies.application)
-    private val itemDao = itemDatabase.itemsDao
-    private val itemsRepository = ItemsRepositoryImpl(itemDao, dependencies.application)
+    private val itemsRepository = ItemsRepositoryImpl(itemDatabase, dependencies.application)
 
     override val filterItemsUseCase = FilterItemsUseCaseImpl(
         dependencies.dispatcher,

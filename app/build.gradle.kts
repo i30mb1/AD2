@@ -104,6 +104,8 @@ android {
 }
 
 dependencies {
+    implementation(projects.core.gameData)
+    implementation(libs.coil)
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar"))))
     implementation(libs.ticker)
     implementation(libs.viewPager2)

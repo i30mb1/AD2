@@ -3,7 +3,9 @@ package n7.ad2.parser
 import java.io.File
 
 internal fun saveFile(path: String, fileName: String, text: String): Boolean {
-    val pathFormatted = path.lowercase().replace(" ", "_")
+    val pathFormatted = if (path.startsWith(assetsDatabase)) {
+        assetsDatabase + path.removePrefix(assetsDatabase).lowercase().replace(" ", "_")
+    } else path
     val fileNameFormatted = fileName.lowercase()
     return saveFileInternal(pathFormatted, fileNameFormatted, text)
 }

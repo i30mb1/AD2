@@ -1,0 +1,107 @@
+name: Update game catalog
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: game-catalog
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.repository == 'i30mb1/AD2' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      publish: ${{ steps.package.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: check
+        name: Check Valve patch and previous publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if grep -q 'translatable="false"></string>' core/game-data/src/main/res/values/catalog.xml; then
+            echo "::warning::Run tools/catalog/setup.sh and commit the public key first."
+            exit 0
+          fi
+          patch=$(python3 tools/catalog/catalog.py patch)
+          echo "patch=$patch" >> "$GITHUB_OUTPUT"
+          if gh release view catalog-v1 --json assets --jq '.assets[].name' | grep -Fx manifest.json; then
+            gh release download catalog-v1 -p manifest.json -O - | jq -r .payload | base64 -d > "$RUNNER_TEMP/previous.json"
+            # Also catch hotfixes with no new patch number once a day.
+            if [[ "$GITHUB_EVENT_NAME" == schedule && "$(date -u +%H)" != 00 && "$(jq -r .patch "$RUNNER_TEMP/previous.json")" == "$patch" ]]; then
+              exit 0
+            fi
+          fi
+          echo "refresh=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v4
+        if: steps.check.outputs.refresh == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - uses: android-actions/setup-android@v3
+        if: steps.check.outputs.refresh == 'true'
+      - name: Refresh both locales in an isolated checkout
+        if: steps.check.outputs.refresh == 'true'
+        env:
+          CATALOG_REFRESH: 'true'
+        run: |
+          set -euo pipefail
+          bash gradlew :core:parser:test
+          bash gradlew :core:parser:runItems -Pwiki=false
+          bash gradlew :core:parser:runHeroes -PtestMode=false
+      - name: Validate release and test Android installer
+        if: steps.check.outputs.refresh == 'true'
+        id: package
+        env:
+          PATCH: ${{ steps.check.outputs.patch }}
+        run: |
+          set -euo pipefail
+          test "$PATCH" = "$(python3 tools/catalog/catalog.py patch)"
+          python3 tools/catalog/test_catalog.py
+          python3 tools/catalog/fixture.py
+          bash gradlew :core:game-data:testReleaseUnitTest -PcatalogFixture=build/catalog-test
+          python3 tools/catalog/catalog.py build --patch "$PATCH"
+          if [[ -s "$RUNNER_TEMP/previous.json" ]] && diff -q <(jq -S 'del(.revision)' "$RUNNER_TEMP/previous.json") <(jq -S 'del(.revision)' build/catalog/payload.json); then
+            exit 0
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.package.outputs.changed == 'true'
+        with:
+          name: catalog
+          path: build/catalog/
+          retention-days: 1
+
+  publish:
+    needs: refresh
+    if: needs.refresh.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: catalog
+          path: build/catalog
+      - name: Sign manifest
+        env:
+          AD2_CATALOG_PRIVATE_KEY: ${{ secrets.AD2_CATALOG_PRIVATE_KEY }}
+        run: python3 tools/catalog/catalog.py sign
+      - name: Publish archives, then manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/catalog/publish.sh

@@ -1,6 +1,10 @@
 package n7.ad2.settings.internal.compose
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,7 +25,8 @@ import n7.ad2.core.ui.compose.AppTheme
 
 @Composable
 internal fun SettingsScreen(onAppReviewButtonClicked: () -> Unit, onTellFriendsButtonClicked: () -> Unit) {
-    Column {
+    Column(Modifier.fillMaxSize().background(AppTheme.color.background).systemBarsPadding().verticalScroll(rememberScrollState())) {
+        CatalogSettings()
         SimpleItem(stringResource(R.string.setting_review_app), onAppReviewButtonClicked)
         SimpleItem(stringResource(R.string.setting_tell_friend_about_this_app), onTellFriendsButtonClicked)
     }

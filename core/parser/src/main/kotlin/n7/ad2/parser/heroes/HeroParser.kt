@@ -16,8 +16,12 @@ import n7.ad2.parser.saveFile
 import n7.ad2.parser.wikiText
 import org.json.simple.JSONArray
 import org.json.simple.JSONObject
+import org.json.simple.parser.JSONParser
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
+
+// Scheduled builds refresh the game data without depending on live community wiki access.
+private val catalogRefresh = System.getenv("CATALOG_REFRESH") == "true"
 
 // Configuration — override via env vars or JVM args:
 //   TEST_MODE=false  or  -Dparser.testMode=false   → parse all heroes
@@ -98,9 +102,9 @@ fun main() {
             val data = LocaleHeroes.entries.associateWith { locale -> ValveApi.heroData(hero.id, locale) }
             // icons first, the description refers to the files that really exist
             loadAbilityImages(data.getValue(LocaleHeroes.EN))
-            data.forEach { (locale, heroData) -> loadHero(hero, locale, heroData, loadWiki(hero, locale)) }
+            data.forEach { (locale, heroData) -> loadHero(hero, locale, heroData, if (catalogRefresh) null else loadWiki(hero, locale)) }
             // a new hero has no voice lines yet, the wiki of a language may have none at all
-            LocaleHeroes.entries
+            if (!catalogRefresh) LocaleHeroes.entries
                 .filter { locale -> PARSE_RESPONSES || !File(assetsDatabaseHeroes, "${hero.folderName}/${locale.folder}/responses.json").exists() }
                 .forEach { locale ->
                     try {
@@ -115,6 +119,8 @@ fun main() {
             println("  ERROR ${hero.name}: ${e.message}")
         }
     }
+
+    if (catalogRefresh) check(errors.isEmpty() && successCount == heroes.size) { "Incomplete hero refresh" }
 
     // the heroes screen lists only heroes whose page has data
     val listed = heroes.filter { File(assetsDatabaseHeroes, "${it.folderName}/${LocaleHeroes.EN.folder}/description.json").exists() }
@@ -162,27 +168,41 @@ private fun loadWiki(hero: ValveApi.HeroListItem, locale: LocaleHeroes): WikiDat
 }
 
 /** [wiki] is the wiki of the same language, blocks it does not have are left out. */
-private fun loadHero(hero: ValveApi.HeroListItem, locale: LocaleHeroes, data: JSONObject, wiki: WikiData) {
+private fun loadHero(hero: ValveApi.HeroListItem, locale: LocaleHeroes, data: JSONObject, wiki: WikiData?) {
     val result = ValveHeroParser.parse(data, ::abilityImagePath)
 
-    result["trivia"] = JSONArray().apply { addAll(wiki.trivia) }
-    result["wiki"] = WikiJson.build(wiki.pages)
-    @Suppress("UNCHECKED_CAST")
-    (result["abilities"] as List<JSONObject>).forEach { ability ->
-        WikiJson.abilityNotes((ability["name"] as String).lowercase(), wiki.pages)?.let { ability["wikiNotes"] = it }
+    val path = "$assetsDatabaseHeroes/${hero.folderName}/${locale.folder}"
+    if (wiki == null) {
+        val existing = File(path, "description.json")
+        if (existing.isFile) keepEditorialContent(JSONParser().parse(existing.readText()) as JSONObject, result)
+    } else {
+        result["trivia"] = JSONArray().apply { addAll(wiki.trivia) }
+        result["wiki"] = WikiJson.build(wiki.pages)
+        @Suppress("UNCHECKED_CAST")
+        (result["abilities"] as List<JSONObject>).forEach { ability ->
+            WikiJson.abilityNotes((ability["name"] as String).lowercase(), wiki.pages)?.let { ability["wikiNotes"] = it }
+        }
     }
 
     val abilityNames = ValveHeroParser.abilityNamesById(data)
     result["changes"] = try {
         ValvePatchNotes.collect(hero.id, abilityNames, ValveHeroParser.values(data), locale)
     } catch (e: Exception) {
+        if (catalogRefresh) throw e
         println("  WARNING: patch notes (${locale.folder}): ${e.message}")
         JSONArray()
     }
 
-    val path = "$assetsDatabaseHeroes/${hero.folderName}/${locale.folder}"
     val isSaved = saveFile(path, "description.json", result.toJSONString())
     println(if (isSaved) "  ✓ ${locale.folder}: saved" else "  - ${locale.folder}: no changes")
+}
+
+internal fun keepEditorialContent(previous: JSONObject, result: JSONObject) {
+    for (field in listOf("wiki", "trivia")) previous[field]?.let { result[field] = it }
+    val old = (previous["abilities"] as? JSONArray).orEmpty().filterIsInstance<JSONObject>().associateBy { it["key"] }
+    (result["abilities"] as JSONArray).filterIsInstance<JSONObject>().forEach { ability ->
+        old[ability["key"]]?.get("wikiNotes")?.let { ability["wikiNotes"] = it }
+    }
 }
 
 /** A page without a single line with a sound gives no file: the app tells there are no voice lines instead of empty categories. */

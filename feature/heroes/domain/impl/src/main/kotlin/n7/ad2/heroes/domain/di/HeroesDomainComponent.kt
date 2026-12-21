@@ -1,9 +1,10 @@
 package n7.ad2.heroes.domain.di
 
+import n7.ad2.catalog.GameData
 import n7.ad2.heroes.domain.internal.data.HeroesRepositoryImpl
+import n7.ad2.heroes.domain.internal.data.db.HeroesDatabase
 import n7.ad2.heroes.domain.internal.data.heroNamesByKey
 import n7.ad2.heroes.domain.internal.data.parseHeroList
-import n7.ad2.heroes.domain.internal.data.db.HeroesDatabase
 import n7.ad2.heroes.domain.internal.usecase.GetGuideForHeroUseCaseImpl
 import n7.ad2.heroes.domain.internal.usecase.GetHeroByNameUseCaseImpl
 import n7.ad2.heroes.domain.internal.usecase.GetHeroDescriptionUseCaseImpl
@@ -30,7 +31,7 @@ interface HeroesDomainComponent {
 fun HeroesDomainComponent(dependencies: HeroesDomainDependencies): HeroesDomainComponent = object : HeroesDomainComponent {
 
     private val database = HeroesDatabase.getInstance(dependencies.application)
-    private val readHeroList = { dependencies.application.assets.open("heroes/list.json").bufferedReader().use { it.readText() } }
+    private val readHeroList = { GameData.open(dependencies.application, "heroes/list.json").bufferedReader().use { it.readText() } }
     private val heroesRepository = HeroesRepositoryImpl(database, readHeroList)
 
     override val getHeroesUseCase = GetHeroesUseCaseImpl(heroesRepository)

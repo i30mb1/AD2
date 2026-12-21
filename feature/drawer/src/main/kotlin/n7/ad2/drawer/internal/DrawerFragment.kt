@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import n7.ad2.android.DrawerPercentListener
+import n7.ad2.android.getMainFragmentNavigator
 import n7.ad2.android.SplashScreen
 import n7.ad2.android.TouchEvent
 import n7.ad2.android.findDependencies
@@ -112,11 +113,10 @@ internal class DrawerFragment :
     }
 
     private fun setupSettings() {
-        val animation = binding.ivSettings.animate()
-        binding.ivSettings.setOnClickListener { view ->
-            val intent = requireContext().packageManager.getLaunchIntentForPackage("by.mev")
-            if (intent != null) startActivity(intent)
-            view.isSelected = !view.isSelected
+        binding.ivSettings.setOnClickListener {
+            getMainFragmentNavigator?.setMainFragment(navigator.settingsApi.getFragment()) {
+                addToBackStack(null)
+            }
         }
     }
 

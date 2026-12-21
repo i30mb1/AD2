@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.serialization.json.Json
 import n7.ad2.AppInformation
+import n7.ad2.catalog.GameData
 import n7.ad2.coroutines.DispatchersProvider
 import n7.ad2.heroes.domain.internal.data.model.AbilityJson
 import n7.ad2.heroes.domain.internal.data.model.HeroDescriptionJson
@@ -49,8 +50,7 @@ internal class GetHeroDescriptionUseCaseImpl(
     override fun invoke(name: String): Flow<HeroDescription> = flow {
         val key = name.lowercase().replace(" ", "_")
         val locale = appInformation.appLocale.value
-        val text = application.assets
-            .open("heroes/$key/$locale/description.json")
+        val text = GameData.open(application, "heroes/$key/$locale/description.json")
             .bufferedReader()
             .use { reader -> reader.readText() }
         emit(json.decodeFromString<HeroDescriptionJson>(text).toHeroDescription())

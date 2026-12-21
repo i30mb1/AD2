@@ -4,6 +4,7 @@ plugins {
 }
 
 dependencies {
+    implementation(projects.core.gameData)
     implementation(projects.core.commonJvm)
     implementation(projects.core.commonAndroid)
     implementation(projects.core.dagger)

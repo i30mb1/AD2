@@ -1,0 +1,14 @@
+<resources>
+    <string name="catalog_title">Game data</string>
+    <string name="catalog_patch">Patch %1$s · %2$s download</string>
+    <string name="catalog_builtin">Built-in catalog</string>
+    <string name="catalog_offline">This build only uses the built-in catalog.</string>
+    <string name="catalog_checked">Last checked %1$s</string>
+    <string name="catalog_restart">Changes will apply after a full app restart.</string>
+    <string name="catalog_failed">Could not update. Check your connection. The current catalog is still available.</string>
+    <string name="catalog_auto">Automatic updates</string>
+    <string name="catalog_wifi">Wi-Fi only</string>
+    <string name="catalog_check">Check for updates</string>
+    <string name="catalog_checking">Checking…</string>
+    <string name="catalog_restore">Restore built-in data and turn off updates</string>
+</resources>

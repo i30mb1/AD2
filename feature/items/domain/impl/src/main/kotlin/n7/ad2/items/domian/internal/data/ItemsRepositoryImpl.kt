@@ -1,60 +1,46 @@
 package n7.ad2.items.domian.internal.data
 
 import android.app.Application
+import androidx.room.withTransaction
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import n7.ad2.catalog.GameData
 import n7.ad2.items.domain.model.Item
 import n7.ad2.items.domian.internal.ItemsRepository
 import n7.ad2.items.domian.internal.data.db.ItemDatabase
-import n7.ad2.items.domian.internal.data.db.dao.ItemsDao
+import n7.ad2.items.domian.internal.data.db.ItemsDatabase
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal class ItemsRepositoryImpl(private val itemsDao: ItemsDao, private val application: Application) : ItemsRepository {
-
-    private val mapper by lazy { ItemDatabaseToItemMapper(loadTitles()) }
+internal class ItemsRepositoryImpl(private val database: ItemsDatabase, private val application: Application) : ItemsRepository {
+    private val itemsDao = database.itemsDao
 
     override fun getAllItems(): Flow<List<Item>> = flow {
-        syncWithAssets()
-        emitAll(itemsDao.getAllItems().map { localHeroList -> localHeroList.map(mapper) })
+        val names = JSONObject(readAsset("items/names.json"))
+        val titles = names.keys().asSequence().associateWith { key -> names.getString(key) }
+        val mapper = ItemDatabaseToItemMapper(titles)
+        // The APK lists only overrides to the original DB. Downloads give every item's section.
+        val list = JSONArray(readAsset("items/list.json"))
+        val sections = (0 until list.length()).map(list::getJSONObject).associate { it.getString("name") to it.getString("type") }
+        database.withTransaction {
+            val known = itemsDao.getAllNames().toSet()
+            val added = sections.filterKeys { it !in known && it in titles }
+                .map { (name, type) -> ItemDatabase(name = name, type = type, viewedByUser = false) }
+            if (added.isNotEmpty()) itemsDao.insertAll(added)
+        }
+        // Keep user flags even when an item rotates out. Never use an old row to resurrect it.
+        emitAll(itemsDao.getAllItems().map { rows ->
+            rows.filter { it.name in titles }.distinctBy { it.name }.map { row ->
+                mapper(row.copy(type = sections[row.name] ?: row.type))
+            }
+        })
     }
 
     override fun updateItemViewedForUser(name: String) {
         itemsDao.updateItemViewedByUserField(name)
     }
 
-    /**
-     * The prepackaged items.db is from 2023. `items/removed.json` (core/parser) lists items that left the game,
-     * `items/list.json` gives the section of items added since then and of items that moved (e.g. into the neutral pool).
-     * Existing rows keep their `viewedByUser` flag.
-     */
-    private fun syncWithAssets() = runCatching {
-        val removed = readArray("items/removed.json").let { array -> (0 until array.length()).map(array::getString) }
-        if (removed.isNotEmpty()) itemsDao.deleteByNames(removed)
-
-        val known = itemsDao.getAllTypes().associate { it.name to it.type }
-        val list = readArray("items/list.json").let { array -> (0 until array.length()).map(array::getJSONObject) }
-        val new = mutableListOf<ItemDatabase>()
-        for (entry in list) {
-            val name = entry.getString("name")
-            val type = entry.getString("type")
-            when (known[name]) {
-                null -> new += ItemDatabase(name = name, type = type, viewedByUser = false)
-                type -> Unit
-                else -> itemsDao.updateType(name, type)
-            }
-        }
-        if (new.isNotEmpty()) itemsDao.insertAll(new)
-    }
-
-    private fun readArray(path: String): JSONArray = runCatching { JSONArray(readAsset(path)) }.getOrDefault(JSONArray())
-
-    private fun loadTitles(): Map<String, String> = runCatching {
-        val json = JSONObject(readAsset("items/names.json"))
-        json.keys().asSequence().associateWith { key -> json.getString(key) }
-    }.getOrDefault(emptyMap())
-
-    private fun readAsset(path: String): String = application.assets.open(path).bufferedReader().use { it.readText() }
+    private fun readAsset(path: String): String = GameData.open(application, path).bufferedReader().use { it.readText() }
 }

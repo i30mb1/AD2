@@ -4,6 +4,7 @@ plugins {
 }
 
 dependencies {
+    implementation(projects.core.gameData)
     api(projects.feature.items.domain.api)
 
     implementation(projects.core.commonJvm)

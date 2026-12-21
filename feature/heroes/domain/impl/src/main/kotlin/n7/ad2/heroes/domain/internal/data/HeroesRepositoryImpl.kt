@@ -16,8 +16,10 @@ internal class HeroesRepositoryImpl(private val database: HeroesDatabase, privat
     private val heroesDao = database.heroesDao
 
     override fun getAllHeroes(): Flow<List<Hero>> = flow {
-        syncWithAssets()
-        emitAll(heroesDao.getAllHeroes().map { localHeroList -> localHeroList.map(HeroDatabaseToHeroMapper) })
+        val listed = syncWithAssets()
+        emitAll(heroesDao.getAllHeroes().map { rows ->
+            rows.filter { listed == null || it.name in listed }.map(HeroDatabaseToHeroMapper)
+        })
     }
 
     override fun updateViewedByUserFieldForName(name: String) {
@@ -31,8 +33,8 @@ internal class HeroesRepositoryImpl(private val database: HeroesDatabase, privat
      * the sync is one transaction, Room runs the transactions of the database one after another, so a new hero is added
      * once. Heroes added twice by the first builds with the sync (2026-11-08) are left once.
      */
-    private suspend fun syncWithAssets() {
-        val listed = runCatching { parseHeroList(readHeroList()) }.getOrNull() ?: return
+    private suspend fun syncWithAssets(): Set<String>? {
+        val listed = runCatching { parseHeroList(readHeroList()) }.getOrNull() ?: return null
         database.withTransaction {
             heroesDao.deleteDuplicates()
             val changes = heroListChanges(heroesDao.getAllAttributes().associate { it.name to it.mainAttr }, listed)
@@ -41,5 +43,6 @@ internal class HeroesRepositoryImpl(private val database: HeroesDatabase, privat
             }
             changes.moved.forEach { heroesDao.updateAttribute(it.name, it.attribute) }
         }
+        return listed.mapTo(mutableSetOf()) { it.name }
     }
 }

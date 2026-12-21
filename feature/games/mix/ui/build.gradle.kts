@@ -5,6 +5,7 @@ plugins {
 }
 
 dependencies {
+    implementation(projects.core.gameData)
     implementation(libs.palette)
 
     implementation(projects.core.commonAndroid)
