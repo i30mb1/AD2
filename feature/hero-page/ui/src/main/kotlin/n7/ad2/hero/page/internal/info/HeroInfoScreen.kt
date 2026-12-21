@@ -51,6 +51,8 @@ import kotlinx.coroutines.launch
 import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.core.ui.compose.view.ErrorScreen
 import n7.ad2.core.ui.compose.view.LoadingAnimation
+import n7.ad2.core.ui.compose.view.SectionTitle
+import n7.ad2.core.ui.compose.view.StyleKit
 import n7.ad2.feature.hero.page.ui.R
 import n7.ad2.hero.page.internal.guides.MatchupColumn
 import n7.ad2.hero.page.internal.guides.domain.vo.VOGuide
@@ -141,8 +143,8 @@ internal fun HeroInfoContent(info: VOHeroInfo, guide: VOGuide?) {
 
     ModalBottomSheetLayout(
         sheetState = sheetState,
-        sheetShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
-        sheetBackgroundColor = AppTheme.color.surface,
+        sheetShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        sheetBackgroundColor = StyleKit.tile,
         scrimColor = Color.Black.copy(alpha = 0.6f),
         sheetContent = {
             // the rows share one sheet, each of them opens it from its title
@@ -201,7 +203,7 @@ private fun InfoPage(
             .fillMaxSize()
             .foldsHeroBanner()
             .verticalScroll(rememberScrollState())
-            .padding(top = 14.dp, bottom = bottomInset + 16.dp),
+            .padding(top = 6.dp, bottom = bottomInset + 16.dp),
     ) {
         HeroNumbersCard(description, level, onLevelChange)
 
@@ -246,13 +248,7 @@ private fun List<PatchChange>.of(ability: Ability): List<Pair<PatchChange, List<
 
 @Composable
 private fun Heading(text: String, source: String? = null) {
-    Row(
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 12.dp),
-        verticalAlignment = Alignment.Bottom,
-    ) {
-        Text(text = text, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = AppTheme.color.textColor, modifier = Modifier.weight(1f))
-        if (source != null) Text(source, fontSize = 11.sp, color = AppTheme.color.textSecondaryColor)
-    }
+    SectionTitle(text, Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 12.dp), trailing = source)
 }
 
 @Composable
@@ -301,10 +297,10 @@ private fun RowContent(row: InfoRow, info: VOHeroInfo, guide: VOGuide?) {
                     MatchupColumn(stringResource(R.string.hard_to_win_heroes), guide.hardToWin, consColor, Modifier.weight(1f))
                 }
             }
-            if (description.wiki.counters.isNotEmpty()) CountersSection(description.wiki.counters)
+            if (description.wiki.counters.isNotEmpty()) CountersSection(description.wiki)
         }
-        InfoRow.ITEMS -> ItemsSection(description.wiki.recommendedItems)
-        InfoRow.TIPS -> StrategySection(description.wiki.playstyle, description.wiki.tips)
+        InfoRow.ITEMS -> ItemsSection(description.wiki)
+        InfoRow.TIPS -> StrategySection(description.wiki)
         InfoRow.CHANGES -> ChangesSection(description.changes)
         InfoRow.LORE -> LoreSection(description.bio, description.trivia)
     }

@@ -102,7 +102,7 @@ def build(out, patch, revision):
                 files[path] = encode(obj)
     require(needed <= images.keys(), f'Missing images {needed - images.keys()}')
     out.mkdir(parents=True, exist_ok=True)
-    return dict(format=1, revision=revision, patch=patch, minAppVersion=1021,
+    return dict(format=1, revision=revision, patch=patch, minAppVersion=1022,
                 data=archive(out, files), images=archive(out, images))
 
 

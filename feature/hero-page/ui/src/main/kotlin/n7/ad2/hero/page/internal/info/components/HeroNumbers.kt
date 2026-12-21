@@ -4,18 +4,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -23,17 +19,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.floor
 import n7.ad2.core.ui.compose.AppTheme
+import n7.ad2.core.ui.compose.view.NumberText
+import n7.ad2.core.ui.compose.view.StyleKit
 import n7.ad2.feature.hero.page.ui.R
 import n7.ad2.hero.page.internal.info.domain.vo.STAT_LEVELS
 import n7.ad2.hero.page.internal.info.domain.vo.statsAt
@@ -42,11 +43,13 @@ import n7.ad2.heroes.domain.model.HeroDescription
 import n7.ad2.heroes.domain.model.HeroRole
 import n7.ad2.heroes.domain.model.HeroStats
 
-private val healthBar = Color(0xFF2E7D32)
+private val healthBar = Color(0xFF1E7A3C)
+private val healthBarEnd = Color(0xFF2FA457)
 private val healthText = Color(0xFFE8F5E9)
-private val manaBar = Color(0xFF1565C0)
+private val manaBar = Color(0xFF1F56B8)
+private val manaBarEnd = Color(0xFF3B7BE8)
 private val manaText = Color(0xFFE3F2FD)
-private val emptyDot = Color(0xFF55585F)
+private val emptyDot = Color(0x24FFFFFF)
 private const val MAX_ROLE_LEVEL = 3
 
 /**
@@ -58,59 +61,47 @@ internal fun HeroNumbersCard(description: HeroDescription, level: Int, onLevelCh
     val stats = remember(description, level) { description.statsAt(level) }
     Column(
         modifier = Modifier
-            .padding(horizontal = 16.dp)
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(AppTheme.color.surface)
-            .padding(14.dp),
+            .padding(horizontal = 12.dp)
+            .fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (description.short.isNotEmpty()) {
-            Text(description.short, fontSize = 13.sp, lineHeight = 18.sp, color = AppTheme.color.textSecondaryColor)
-        }
+        // no card around the numbers: the bars and the table are the shape of this block
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Caption(stringResource(R.string.info_hero_level), Modifier.weight(1f))
+            Text(
+                text = description.short,
+                fontSize = 14.sp,
+                lineHeight = 19.sp,
+                color = AppTheme.color.textColor.copy(alpha = 0.86f),
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 4.dp, end = 10.dp),
+            )
+            Caption(stringResource(R.string.info_hero_level), Modifier.padding(end = 8.dp))
             LevelPicker(level, onLevelChange)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            ResourceBar(stringResource(R.string.stat_health), stats.health, stats.healthRegen, healthBar, healthText, Modifier.weight(1f))
-            ResourceBar(stringResource(R.string.stat_mana), stats.mana, stats.manaRegen, manaBar, manaText, Modifier.weight(1f))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ResourceBar(stringResource(R.string.stat_health), stats.health, stats.healthRegen, healthBar, healthBarEnd, healthText, Modifier.weight(1f))
+            ResourceBar(stringResource(R.string.stat_mana), stats.mana, stats.manaRegen, manaBar, manaBarEnd, manaText, Modifier.weight(1f))
         }
         StatsTable(stats, description.attackType)
-        if (description.roles.isNotEmpty()) {
-            InfoDivider()
-            Roles(description.roles)
-        }
+        if (description.roles.isNotEmpty()) Roles(description.roles)
     }
 }
 
 @Composable
 private fun LevelPicker(level: Int, onLevelChange: (Int) -> Unit) {
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(AppTheme.color.background)
-            .padding(2.dp)
-            .selectableGroup(),
-    ) {
+    Row(modifier = Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         STAT_LEVELS.forEach { option ->
             val isSelected = option == level
             Box(
                 modifier = Modifier
-                    .height(32.dp)
-                    .widthIn(min = 44.dp)
+                    .size(width = 44.dp, height = 32.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(if (isSelected) AppTheme.color.primary else Color.Transparent)
-                    .selectable(selected = isSelected, interactionSource = null, indication = null, role = Role.RadioButton) { onLevelChange(option) }
-                    .padding(horizontal = 10.dp),
+                    .background(if (isSelected) AppTheme.color.primary else StyleKit.tile)
+                    .selectable(selected = isSelected, interactionSource = null, indication = null, role = Role.RadioButton) { onLevelChange(option) },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = option.toString(),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isSelected) Color.White else AppTheme.color.textSecondaryColor,
-                )
+                NumberText(option.toString(), fontSize = 18.sp, color = if (isSelected) Color.White else AppTheme.color.textSecondaryColor)
             }
         }
     }
@@ -118,20 +109,20 @@ private fun LevelPicker(level: Int, onLevelChange: (Int) -> Unit) {
 
 /** Health or mana as the game's bar: the amount on the left, the regeneration on the right. */
 @Composable
-private fun ResourceBar(label: String, value: Double, regen: Double, color: Color, textColor: Color, modifier: Modifier) {
+private fun ResourceBar(label: String, value: Double, regen: Double, color: Color, lighter: Color, textColor: Color, modifier: Modifier) {
     val amount = floor(value).toInt().toString()
     val regenText = stringResource(R.string.stat_regen, regen.format())
     Row(
         modifier = modifier
-            .height(24.dp)
-            .clip(RoundedCornerShape(6.dp))
-            .background(color)
+            .height(38.dp)
+            .clip(StyleKit.tileShape)
+            .background(Brush.horizontalGradient(listOf(color, lighter)))
             .clearAndSetSemantics { contentDescription = "$label $amount, $regenText" }
-            .padding(horizontal = 9.dp),
+            .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(amount, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.weight(1f))
-        Text(regenText, fontSize = 12.sp, color = textColor, maxLines = 1)
+        NumberText(amount, fontSize = 26.sp, color = Color.White, modifier = Modifier.weight(1f))
+        NumberText(regenText, fontSize = 16.sp, color = textColor)
     }
 }
 
@@ -148,9 +139,9 @@ private fun StatsTable(stats: HeroStats, attackType: AttackType) {
         add(R.string.stat_turn_rate to stats.turnRate.format())
         add(R.string.stat_vision to "${stats.visionDay.format()}/${stats.visionNight.format()}")
     }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.padding(horizontal = 4.dp)) {
         rows.chunked(2).forEach { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 pair.forEach { (label, value) -> StatLine(stringResource(label), value, Modifier.weight(1f)) }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
@@ -160,49 +151,55 @@ private fun StatsTable(stats: HeroStats, attackType: AttackType) {
 
 @Composable
 private fun StatLine(label: String, value: String, modifier: Modifier) {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = modifier
+            .height(30.dp)
+            .drawBehind { drawLine(StyleKit.hairline, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
             text = label,
-            fontSize = 13.sp,
+            fontSize = 14.sp,
             color = AppTheme.color.textSecondaryColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         HSpace(8.dp)
-        Text(value, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AppTheme.color.textColor, maxLines = 1)
+        NumberText(value, fontSize = 19.sp)
     }
 }
 
-/** Every role with its strength in dots, the strongest first. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Every role with its strength as three bars, the strongest first: a row of gauges instead of chips with dots. */
 @Composable
 private fun Roles(roles: List<HeroRole>) {
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+    val rolesLabel = stringResource(R.string.info_roles)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 4.dp, end = 4.dp, top = 2.dp)
+            .semantics { contentDescription = rolesLabel },
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Caption(stringResource(R.string.info_roles), Modifier.align(Alignment.CenterVertically).padding(end = 4.dp))
         roles.sortedByDescending { it.level }.forEach { role ->
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(InfoColors.chip)
-                    .padding(horizontal = 9.dp, vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            val name = stringResource(role.role.label)
+            Column(
+                Modifier
+                    .weight(1f)
+                    .clearAndSetSemantics { contentDescription = "$name ${role.level}/$MAX_ROLE_LEVEL" },
             ) {
-                Text(stringResource(role.role.label), fontSize = 12.sp, color = AppTheme.color.textColor)
-                HSpace(6.dp)
-                repeat(MAX_ROLE_LEVEL) { index ->
-                    Box(
-                        Modifier
-                            .padding(start = if (index > 0) 2.dp else 0.dp)
-                            .size(5.dp)
-                            .clip(CircleShape)
-                            .background(if (index < role.level) Color.White else emptyDot),
-                    )
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    repeat(MAX_ROLE_LEVEL) { index ->
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(if (index < role.level) AppTheme.color.primary else emptyDot),
+                        )
+                    }
                 }
+                Text(name, fontSize = 11.sp, color = AppTheme.color.textColor.copy(alpha = 0.86f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 5.dp))
             }
         }
     }

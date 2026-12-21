@@ -29,10 +29,10 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import n7.ad2.android.DrawerPercentListener
-import n7.ad2.android.getMainFragmentNavigator
 import n7.ad2.android.SplashScreen
 import n7.ad2.android.TouchEvent
 import n7.ad2.android.findDependencies
+import n7.ad2.android.getMainFragmentNavigator
 import n7.ad2.app.logger.Logger
 import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.core.ui.frameCounter.JankStatsFrameCounter
@@ -44,6 +44,7 @@ import n7.ad2.drawer.internal.adapter.LoggerAdapter
 import n7.ad2.drawer.internal.data.remote.model.VOMenuType
 import n7.ad2.drawer.internal.di.DaggerDrawerComponent
 import n7.ad2.drawer.internal.domain.vo.VOMenu
+import n7.ad2.drawer.internal.survey.SurveyFragment
 import n7.ad2.feature.drawer.R
 import n7.ad2.feature.drawer.databinding.FragmentDrawerBinding
 import n7.ad2.ktx.lazyUnsafe
@@ -67,14 +68,18 @@ internal class DrawerFragment :
     @Inject lateinit var navigator: Navigator
 
     private var _binding: FragmentDrawerBinding? = null
+    private var isPageOpening = false
     private val binding: FragmentDrawerBinding get() = _binding!!
     private val loggerAdapter: LoggerAdapter by lazyUnsafe { LoggerAdapter(layoutInflater) }
     private val viewModel: DrawerViewModel by viewModel { drawerViewModel.create() }
     private val onMenuItemClick: (menuItem: VOMenu) -> Unit = { menuItem: VOMenu ->
-        if (!menuItem.isEnable || menuItem.type == VOMenuType.UNKNOWN) {
-            Snackbar.make(binding.root, getString(R.string.item_disabled), Snackbar.LENGTH_SHORT).show()
-        } else {
-            viewModel.updateMenu(menuItem)
+        when {
+            !menuItem.isEnable || menuItem.type == VOMenuType.UNKNOWN -> Snackbar.make(binding.root, getString(R.string.item_disabled), Snackbar.LENGTH_SHORT).show()
+            menuItem.type == VOMenuType.COMPANION -> {
+                viewModel.onCompanionOpened()
+                openOverMenu(navigator.companionApi.getFragment())
+            }
+            else -> viewModel.updateMenu(menuItem)
         }
     }
 
@@ -86,6 +91,7 @@ internal class DrawerFragment :
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentDrawerBinding.bind(view)
+        isPageOpening = false
         lifecycle.addObserver(binding.fingerCoordinator)
 
         setupMenu()
@@ -94,6 +100,11 @@ internal class DrawerFragment :
         setupInsets()
         setupOnBackPressed()
         setupSettings()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        viewModel.sendAnswers()
     }
 
     override fun onDestroyView() {
@@ -113,11 +124,7 @@ internal class DrawerFragment :
     }
 
     private fun setupSettings() {
-        binding.ivSettings.setOnClickListener {
-            getMainFragmentNavigator?.setMainFragment(navigator.settingsApi.getFragment()) {
-                addToBackStack(null)
-            }
-        }
+        binding.ivSettings.setOnClickListener { openOverMenu(SurveyFragment()) }
     }
 
     private fun setupOnBackPressed() {
@@ -174,6 +181,13 @@ internal class DrawerFragment :
         }
     }
 
+    /** The second of two quick taps would open it twice, and the hidden one would listen to Dota instead of the visible one. */
+    private fun openOverMenu(page: Fragment) {
+        if (isPageOpening) return
+        isPageOpening = true
+        getMainFragmentNavigator?.setMainFragment(page) { addToBackStack(null) }
+    }
+
     private fun setupMenu() {
         val performanceFlow = Poller(requireContext(), viewLifecycleOwner.lifecycle).usage.map(PerformanceMapper::map)
         val jankFlow = MutableStateFlow<Boolean?>(null)
@@ -185,7 +199,14 @@ internal class DrawerFragment :
                 val menu by viewModel.menu.collectAsStateWithLifecycle()
                 val performance by performanceFlow.collectAsStateWithLifecycle(emptyList())
                 val isJank by jankFlow.collectAsStateWithLifecycle()
-                DrawerMenu(menu = menu, performance = performance, isJank = isJank, version = "v$version", onMenuClicked = onMenuItemClick)
+                DrawerMenu(
+                    menu = menu,
+                    performance = performance,
+                    isJank = isJank,
+                    version = "v$version",
+                    onMenuClicked = onMenuItemClick,
+                    onCatalogClicked = { openOverMenu(navigator.settingsApi.getFragment()) },
+                )
             }
         }
         viewModel.menu.flowWithLifecycle(viewLifecycleOwner.lifecycle, Lifecycle.State.STARTED)

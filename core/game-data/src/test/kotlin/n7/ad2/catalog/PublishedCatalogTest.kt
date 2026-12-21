@@ -17,9 +17,9 @@ class PublishedCatalogTest {
         assumeTrue("Run with -PcatalogFixture=build/catalog-test", path != null)
         val distribution = File(path!!)
         val key = KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(distribution.resolve("test-public.der").readBytes()))
-        val store = CatalogStore(folder.root, key, 1021)
+        val store = CatalogStore(folder.root, key, 1022)
         val installed = store.update { distribution.resolve(it).inputStream() }
-        val reopened = CatalogStore(folder.root, key, 1021).current()!!
+        val reopened = CatalogStore(folder.root, key, 1022).current()!!
         assertEquals(installed, reopened)
         assertTrue(reopened.data.resolve("heroes").listFiles()!!.count { it.isDirectory } >= 120)
         assertTrue(reopened.data.resolve("items").listFiles()!!.count { it.isDirectory } >= 180)

@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="menu_catalog">Игровая база</string>
+    <string name="companion">Мой матч</string>
     <string name="heroes">Герои</string>
     <string name="tournaments">Турниры</string>
     <string name="items">Предметы</string>
     <string name="news">Новости</string>
     <string name="streams">Стримы</string>
     <string name="games">Игры</string>
+    <string name="companion_subtitle">Подсказки в игре</string>
+    <string name="menu_new">новое</string>
     <string name="heroes_subtitle">Способности и гайды</string>
     <string name="items_subtitle">Сборки и рецепты</string>
     <string name="news_subtitle">Патчи и события</string>
@@ -18,6 +22,18 @@
     <string name="menu_jank">рывки</string>
     <string name="menu_disabled">Временно недоступно</string>
     <string name="main_press_again_to_exit">нажмите снова для выхода</string>
+    <string name="survey_title">Что сделать лучше?</string>
+    <string name="survey_text">Голоса без имени, их читает автор приложения.</string>
+    <string name="survey_remove">Убрать</string>
+    <string name="survey_redo">Переделать</string>
+    <string name="survey_keep">Оставить</string>
+    <string name="survey_redo_hint">Что переделать? Можно не писать</string>
+    <string name="survey_send">Отправить</string>
+    <string name="survey_idea">Чего не хватает?</string>
+    <string name="survey_idea_hint">Любая идея для приложения</string>
+    <string name="survey_thanks">Спасибо!</string>
+    <string name="survey_closed">Опрос сейчас закрыт.</string>
+    <string name="survey_back">Назад</string>
     <string name="item_disabled">Этот пункт меню временно отключен!</string>
 
     <plurals name="menu_heroes_count">

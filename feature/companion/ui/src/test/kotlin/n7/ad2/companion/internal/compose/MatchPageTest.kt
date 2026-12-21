@@ -1,0 +1,385 @@
+package n7.ad2.companion.internal.compose
+
+import androidx.activity.ComponentActivity
+import androidx.annotation.StringRes
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.dp
+import com.google.common.truth.Truth.assertThat
+import n7.ad2.companion.engine.DeathCause
+import n7.ad2.companion.engine.MapShare
+import n7.ad2.companion.engine.MatchReplay
+import n7.ad2.companion.engine.MatchStory
+import n7.ad2.companion.engine.ReplayHero
+import n7.ad2.companion.engine.ReplaySide
+import n7.ad2.companion.engine.StoryDeath
+import n7.ad2.companion.engine.StoryPurchase
+import n7.ad2.companion.internal.CompanionState
+import n7.ad2.companion.internal.OpenReplay
+import n7.ad2.feature.companion.ui.R
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "w390dp-h844dp-xhdpi")
+internal class MatchPageTest {
+
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val now = System.currentTimeMillis()
+    private var state: CompanionState by mutableStateOf(CompanionState.Intro)
+
+    private val actions = RecordedActions()
+
+    private fun show(story: MatchStory?, score: String = "11/4/17", isWin: Boolean? = true, justPlayed: Boolean = true, isBeingRead: Boolean = false, hero: String = LEGION, replay: MatchReplay? = null, isAddressOld: Boolean = false) {
+        val match = played(hero, score, isWin, now, listOf("blink", "phase_boots"), story)
+        val id = match.summary.matchId
+        state = home(listOf(match), isAddressOld, justPlayed = id.takeIf { justPlayed }, untold = if (isBeingRead) setOf(id) else emptySet(), replay = OpenReplay(id, replay))
+        compose.setContent { CompanionScreen(state, actions, catalog) }
+        compose.waitForIdle()
+    }
+
+    private fun text(@StringRes id: Int, vararg args: Any) = compose.activity.getString(id, *args)
+    private fun seen(text: String) = compose.onNodeWithText(text, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+    private fun seen(@StringRes id: Int, vararg args: Any) = seen(text(id, *args))
+    private fun gone(@StringRes id: Int, vararg args: Any) = compose.onNodeWithText(text(id, *args), useUnmergedTree = true).assertDoesNotExist()
+
+    @Test
+    fun `a match of the list opens and back leads to the list`() {
+        show(story, justPlayed = false)
+        gone(R.string.companion_match_title)
+        compose.onNodeWithText("Legion Commander").performClick()
+        compose.onNodeWithText(text(R.string.companion_match_title)).assertIsDisplayed()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        compose.onNodeWithText(text(R.string.companion_home_matches)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the match that has just ended opens by itself once`() {
+        show(story)
+        compose.onNodeWithText(text(R.string.companion_match_title)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(text(R.string.companion_back)).performClick()
+        assertThat(actions.calls).containsExactly("shown", "open ${(state as CompanionState.Home).matches.single().summary.matchId}")
+        // the view model has forgotten it, the screen was away for a moment
+        val home = (state as CompanionState.Home).copy(justPlayed = null)
+        state = CompanionState.NoNetwork
+        compose.waitForIdle()
+        state = home
+        compose.waitForIdle()
+        gone(R.string.companion_match_title)
+    }
+
+    @Test
+    fun `the next match begins - its screen is there by itself`() {
+        show(story)
+        state = live()
+        compose.waitForIdle()
+        gone(R.string.companion_match_title)
+    }
+
+    @Test
+    fun `the advice, the deaths and the purchases`() {
+        show(story)
+        seen(R.string.companion_advice_missing)
+        seen(compose.activity.resources.getQuantityString(R.plurals.companion_advice_times, 2, 2, 4))
+        seen("14:03")
+        seen(R.string.companion_death_gold, "1,240")
+        assertThat(compose.onAllNodesWithText(text(R.string.companion_death_missing), useUnmergedTree = true).fetchSemanticsNodes()).hasSize(2)
+        seen(R.string.companion_death_away, 71)
+        compose.onNodeWithContentDescription(text(R.string.companion_death_map)).performScrollTo().assertIsDisplayed()
+        seen("Black King Bar")
+        seen("26:10")
+        seen(R.string.companion_own_base)
+        // it was bought while the phone was away
+        seen("Overwhelming Blink")
+        gone(R.string.companion_deaths_seen, 4, 4)
+    }
+
+    @Test
+    fun `a lost match where the buyback was spent`() {
+        val spent = StoryDeath(2700, MapShare(.5f, .5f), 95, 600, listOf(DeathCause.NO_BUYBACK))
+        show(story.copy(deaths = story.deaths + spent, until = 2760), isWin = false)
+        seen(R.string.companion_advice_buyback)
+        seen(R.string.companion_death_buyback)
+    }
+
+    @Test
+    fun `purchases go by their time, the time is first`() {
+        val usual = catalog.hero(LEGION)!!.builds.minutes
+        fun at(valve: String, late: Int) = StoryPurchase(valve, (usual.getValue(valve) + late) * 60 + 59)
+        show(story.copy(deaths = emptyList(), purchases = listOf(at("phase_boots", 0), at("blink", 3), at("black_king_bar", -2))), score = "3/0/9")
+        seen(R.string.companion_purchase_same)
+        seen(R.string.companion_purchase_later, 3)
+        seen(R.string.companion_purchase_sooner, 2)
+        fun left(text: String) = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.left
+        assertThat(left("${usual.getValue("blink") + 3}:59")).isLessThan(left("Blink Dagger"))
+    }
+
+    @Test
+    fun `in Turbo nothing is compared`() {
+        show(story.copy(isTurbo = true))
+        seen("Black King Bar")
+        compose.onNodeWithText("pros", substring = true, useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a place of the game is at the same place of the picture`() {
+        assertThat(onPicture(MapShare(.5f, .5f))).isEqualTo(Offset(.5f, .5f))
+        // the first tower of Radiant in the middle lane: where it stood in a real match and where the lane is on the picture
+        val tower = onPicture(MapShare(.4308f, .5681f))
+        assertThat(tower.x).isWithin(.002f).of(385f / 904)
+        assertThat(tower.y).isWithin(.002f).of(518f / 904)
+    }
+
+    @Test
+    fun `a big item that came late`() {
+        val usual = catalog.hero(LEGION)!!.builds.minutes.getValue("blink")
+        show(story.copy(deaths = emptyList(), purchases = listOf(StoryPurchase("blink", (usual + 6) * 60))), score = "3/0/9")
+        seen(R.string.companion_advice_sooner, "Blink Dagger")
+        seen(R.string.companion_advice_sooner_text, usual + 6, usual)
+        seen(R.string.companion_deaths_none)
+    }
+
+    private fun timeLine() = compose.onNodeWithContentDescription(text(R.string.companion_replay_position))
+
+    private fun goTo(clock: Int) {
+        timeLine().performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(clock.toFloat()) }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun `the line of time goes back and forth`() {
+        show(story, replay = replay)
+        seen(R.string.companion_replay_title)
+        seen(R.string.companion_replay_hint)
+        goTo(605)
+        seen("10:05")
+        seen(R.string.companion_replay_tower_own)
+        goTo(1310)
+        seen(R.string.companion_replay_tower_enemy)
+        goTo(705)
+        seen("11:45")
+        seen(R.string.companion_replay_kill)
+        goTo(1160)
+        seen(text(R.string.companion_replay_bought, "Blink Dagger"))
+        goTo(845)
+        seen(R.string.companion_replay_death)
+        // nothing new for a minute
+        goTo(1000)
+        seen("16:40")
+        gone(R.string.companion_replay_death)
+        gone(R.string.companion_replay_hint)
+    }
+
+    @Test
+    fun `a finger on the line moves the match`() {
+        show(story, replay = replay)
+        timeLine().performScrollTo().performTouchInput { swipe(Offset(width * .1f, centerY), Offset(width * .5f, centerY)) }
+        compose.waitForIdle()
+        seen("20:00")
+    }
+
+    @Test
+    fun `it plays to the end and shows the whole match again`() {
+        show(story, replay = replay)
+        compose.onNodeWithContentDescription(text(R.string.companion_replay_play)).performScrollTo()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithContentDescription(text(R.string.companion_replay_play)).performClick()
+        compose.mainClock.advanceTimeBy(10_100)
+        compose.onNodeWithText("3:2", substring = true, useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription(text(R.string.companion_replay_pause)).performClick()
+        compose.mainClock.advanceTimeBy(5_000)
+        compose.onNodeWithText("3:2", substring = true, useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription(text(R.string.companion_replay_play)).performClick()
+        compose.mainClock.advanceTimeBy(112_000)
+        compose.mainClock.autoAdvance = true
+        seen(R.string.companion_replay_hint)
+    }
+
+    @Test
+    fun `a tap on a death shows how it came`() {
+        show(story, replay = replay)
+        compose.onNodeWithText("24:50").performScrollTo()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("24:50").performClick()
+        compose.mainClock.advanceTimeBy(1_100)
+        compose.onNodeWithText("24:3", substring = true, useUnmergedTree = true).assertExists()
+        compose.mainClock.advanceTimeBy(8_000)
+        // it stops right after the death
+        compose.onNodeWithText("24:52", useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription(text(R.string.companion_replay_play)).assertExists()
+    }
+
+    @Test
+    fun `the screen does not go dark while a long match is played`() {
+        val long = MatchReplay(0, listOf(ReplayHero(LEGION, ReplaySide.PLAYER, IntArray(2500) { 500_000 })), emptyList(), emptyList())
+        show(story, replay = long)
+        val play = compose.onNodeWithContentDescription(text(R.string.companion_replay_play)).performScrollTo()
+        compose.mainClock.autoAdvance = false
+        play.performClick()
+        compose.mainClock.advanceTimeBy(200_000)
+        compose.onNodeWithContentDescription(text(R.string.companion_replay_pause)).assertExists()
+        gone(R.string.companion_home_dark)
+        // it has ended, and the time without a touch begins from here
+        compose.mainClock.advanceTimeBy(100_000)
+        compose.onNodeWithContentDescription(text(R.string.companion_replay_play)).assertExists()
+        gone(R.string.companion_home_dark)
+        compose.mainClock.advanceTimeBy(140_000)
+        compose.onNodeWithText(text(R.string.companion_home_dark), useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `the phone does not fall asleep while a match is played, with an old address too`() {
+        show(story, replay = replay, isAddressOld = true)
+        val play = compose.onNodeWithContentDescription(text(R.string.companion_replay_play)).performScrollTo()
+        assertThat(compose.activity.window.decorView.keepsScreenOn()).isFalse()
+        compose.mainClock.autoAdvance = false
+        play.performClick()
+        compose.mainClock.advanceTimeBy(500)
+        assertThat(compose.activity.window.decorView.keepsScreenOn()).isTrue()
+    }
+
+    private fun bounds(description: Int) = compose.onNodeWithContentDescription(text(description)).getUnclippedBoundsInRoot()
+
+    @Test
+    @Config(qualifiers = "w780dp-h340dp-xhdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the map and the time fit a low screen together`() {
+        show(story, replay = replay)
+        compose.onNodeWithText("24:50").performScrollTo()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("24:50").performClick()
+        compose.mainClock.advanceTimeBy(9_000)
+        val clock = compose.onNodeWithText("24:52", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertThat(bounds(R.string.companion_death_map).top).isAtLeast(bounds(R.string.companion_back).bottom)
+        assertThat(clock.bottom).isAtMost(340.dp)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h740dp-xhdpi", fontScale = 2f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `the words about the moment do not move the deaths`() {
+        show(story, replay = replay)
+        fun room() = compose.onNodeWithText(text(R.string.companion_deaths), useUnmergedTree = true).getUnclippedBoundsInRoot().top - timeLine().getUnclippedBoundsInRoot().top
+        val rooms = listOf(1160, 1000, 605).map { goTo(it); room().value }
+        rooms.forEach { assertThat(it).isWithin(.5f).of(rooms.first()) }
+    }
+
+    @Test
+    fun `a building that fell while the phone was away is not told about`() {
+        val tower = replay.buildings.first()
+        show(story, replay = MatchReplay(replay.from, replay.heroes, listOf(tower.copy(isFallSeen = false)), emptyList()))
+        goTo(605)
+        gone(R.string.companion_replay_tower_own)
+    }
+
+    @Test
+    fun `without a replay there is the map of the deaths only`() {
+        show(story)
+        compose.onNodeWithContentDescription(text(R.string.companion_death_map)).assertExists()
+        timeLine().assertDoesNotExist()
+        gone(R.string.companion_replay_hint)
+    }
+
+    @Test
+    fun `no mistakes - no advice`() {
+        show(story.copy(deaths = story.deaths.takeLast(1), purchases = story.purchases.take(1)), score = "3/1/9")
+        gone(R.string.companion_next_match)
+        seen(R.string.companion_deaths)
+    }
+
+    @Test
+    fun `half of the match was not seen`() {
+        show(story.copy(isWhole = false), score = "11/6/17")
+        seen(R.string.companion_part_story)
+        seen(R.string.companion_deaths_seen, 4, 6)
+        gone(R.string.companion_next_match)
+    }
+
+    @Test
+    fun `an old match without a recording`() {
+        show(null)
+        seen(R.string.companion_no_story)
+        seen(R.string.companion_final_items)
+        compose.onNodeWithContentDescription("Blink Dagger").assertIsDisplayed()
+        gone(R.string.companion_deaths)
+    }
+
+    @Test
+    fun `the recording is still being read`() {
+        show(null, isBeingRead = true)
+        seen(R.string.companion_story_soon)
+        gone(R.string.companion_no_story)
+    }
+
+    @Test
+    fun `the end was not seen - no praise and no advice`() {
+        show(story.copy(deaths = emptyList()), score = "3/0/9", isWin = null)
+        seen(R.string.companion_part_story)
+        gone(R.string.companion_deaths_none)
+        gone(R.string.companion_next_match)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    // without it every letter is one pixel wide
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `a long name is not torn by the score`() {
+        show(null, score = "12/10/25", hero = "npc_dota_hero_broodmother", justPlayed = false)
+        fun bounds(text: String) = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertThat(bounds("12/10/25").top).isAtLeast(bounds("Broodmother").bottom)
+    }
+
+    @Test
+    fun `a gravestone stands in the place of the hero until the hero is back and then stays a little smaller`() {
+        // 10:00, twenty seconds
+        val death = story.deaths.first().copy(at = 600, seconds = 20, place = MapShare(.5f, .5f))
+        assertThat(listOf(599f, 600f, 619f, 620f).map(death::isLyingAt)).containsExactly(false, true, true, false).inOrder()
+        val sizes = listOf(null, 599f, 610f, 700f).map(death::graveSize)
+        assertThat(sizes[0]).isEqualTo(1f)
+        assertThat(sizes[1]).isEqualTo(0f)
+        assertThat(sizes[2]).isEqualTo(1f)
+        assertThat(sizes[3]).isGreaterThan(0f)
+        assertThat(sizes[3]).isLessThan(1f)
+        // nobody knows where to put it: the hero stays
+        assertThat(death.copy(place = null).isLyingAt(610f)).isFalse()
+    }
+
+    @Test
+    fun `deaths at one place are all seen on the map`() {
+        val spot = Offset(.98f, .5f)
+        val spread = spread(List(8) { spot } + null + Offset(.2f, .2f), distance = .08f, edge = .05f)
+        assertThat(spread[8]).isNull()
+        assertThat(spread[9]).isEqualTo(Offset(.2f, .2f))
+        val marks = spread.take(8).filterNotNull()
+        assertThat(marks.all { it.x in .05f..<.951f && it.y in .05f..<.951f }).isTrue()
+        marks.forEachIndexed { i, one -> marks.drop(i + 1).forEach { assertThat((it - one).getDistance()).isGreaterThan(.06f) } }
+    }
+
+    @Test
+    @Config(qualifiers = "w844dp-h390dp-xhdpi")
+    fun `two columns on a wide screen`() {
+        show(story)
+        fun left(text: String) = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.left
+        assertThat(left(text(R.string.companion_purchases))).isGreaterThan(left(text(R.string.companion_deaths)) + 400)
+    }
+}

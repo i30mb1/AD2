@@ -1,5 +1,6 @@
 package n7.ad2
 
+import n7.ad2.companion.api.CompanionProvider
 import n7.ad2.drawer.api.DrawerProvider
 import n7.ad2.games.api.GamesProvider
 import n7.ad2.hero.page.api.HeroPageProvider
@@ -7,6 +8,7 @@ import n7.ad2.feature.heroes.ui.api.HeroesProvider
 import n7.ad2.itempage.api.ItemPageProvider
 import n7.ad2.items.api.ItemsProvider
 import n7.ad2.navigator.Navigator
+import n7.ad2.navigator.api.CompanionApi
 import n7.ad2.navigator.api.DrawerApi
 import n7.ad2.navigator.api.GamesApi
 import n7.ad2.navigator.api.HeroPageApi
@@ -31,5 +33,6 @@ object AD2Navigator : Navigator {
     override val drawerApi: DrawerApi = DrawerProvider()
     override val heroPageApi: HeroPageApi = HeroPageProvider()
     override val itemPageApi: ItemPageApi = ItemPageProvider()
+    override val companionApi: CompanionApi = CompanionProvider()
     override val settingsApi: SettingsApi = SettingsProvider()
 }

@@ -31,9 +31,10 @@ import java.text.DateFormat
 import java.util.Date
 import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.feature.hero.page.ui.R
+import n7.ad2.heroes.domain.model.HeroWiki
 import n7.ad2.heroes.domain.model.PatchChange
 import n7.ad2.heroes.domain.model.PatchNote
-import n7.ad2.heroes.domain.model.Playstyle
+import n7.ad2.heroes.domain.model.WikiBlock
 import n7.ad2.heroes.domain.model.WikiEntry
 import n7.ad2.heroes.domain.model.WikiNote
 import n7.ad2.heroes.domain.model.WikiSection
@@ -41,10 +42,10 @@ import n7.ad2.heroes.domain.model.WikiSection
 private val prosColor = Color(0xFF6CC56A)
 private val consColor = Color(0xFFE5655A)
 
-/** Where the block comes from: the wiki lags behind the game, unlike the rest of the screen. */
+/** Where the block comes from: the wiki lags behind the game, unlike the rest of the screen, unless a person checked it. */
 @Composable
-internal fun WikiSourceLabel(modifier: Modifier = Modifier) {
-    Caption(stringResource(R.string.info_wiki_source), modifier)
+private fun SourceLabel(isVerified: Boolean) {
+    if (isVerified) Caption(stringResource(R.string.info_checked), color = prosColor) else Caption(stringResource(R.string.info_wiki_source))
 }
 
 // ===== patch changes =====
@@ -102,10 +103,10 @@ internal fun ChangesSection(changes: List<PatchChange>) {
 // ===== recommended items =====
 
 @Composable
-internal fun ItemsSection(sections: List<WikiSection>) {
+internal fun ItemsSection(wiki: HeroWiki) {
     SectionBody {
-        WikiSourceLabel()
-        sections.forEach { phase ->
+        SourceLabel(WikiBlock.ITEMS in wiki.verified)
+        wiki.recommendedItems.forEach { phase ->
             SubSection(
                 title = phase.title,
                 count = null,
@@ -119,14 +120,14 @@ internal fun ItemsSection(sections: List<WikiSection>) {
 // ===== counters =====
 
 @Composable
-internal fun CountersSection(sections: List<WikiSection>) {
+internal fun CountersSection(wiki: HeroWiki) {
     // "Bad against" with its "Others" and "Items" parts form one group
-    val groups = sections.fold(mutableListOf<MutableList<WikiSection>>()) { acc, section ->
+    val groups = wiki.counters.fold(mutableListOf<MutableList<WikiSection>>()) { acc, section ->
         if (section.level <= 2 || acc.isEmpty()) acc.add(mutableListOf(section)) else acc.last().add(section)
         acc
     }
     SectionBody {
-        WikiSourceLabel()
+        SourceLabel(WikiBlock.COUNTERS in wiki.verified)
         groups.forEach { group ->
             val main = group.first()
             SubSection(
@@ -184,10 +185,13 @@ private fun EntryRow(entry: WikiEntry, iconSize: Int) {
 // ===== strategy =====
 
 @Composable
-internal fun StrategySection(playstyle: Playstyle?, tips: List<WikiSection>) {
+internal fun StrategySection(wiki: HeroWiki) {
+    val playstyle = wiki.playstyle
+    val isPlaystyleVerified = WikiBlock.PLAYSTYLE in wiki.verified
+    val areTipsVerified = WikiBlock.TIPS in wiki.verified
     SectionBody {
         if (playstyle != null) {
-            WikiSourceLabel()
+            SourceLabel(isPlaystyleVerified)
             VSpace(8.dp)
             RichText(playstyle.text)
             if (playstyle.pros.isNotEmpty() || playstyle.cons.isNotEmpty()) {
@@ -198,10 +202,10 @@ internal fun StrategySection(playstyle: Playstyle?, tips: List<WikiSection>) {
                 }
             }
         }
-        if (tips.isNotEmpty()) {
+        if (wiki.tips.isNotEmpty()) {
             VSpace(8.dp)
-            if (playstyle == null) WikiSourceLabel()
-            tips.forEach { section ->
+            if (playstyle == null || isPlaystyleVerified != areTipsVerified) SourceLabel(areTipsVerified)
+            wiki.tips.forEach { section ->
                 val lines = section.entries.flatMap { it.lines }
                 SubSection(section.title, lines.size) {
                     lines.forEach { line -> BulletText(line) }
@@ -224,7 +228,7 @@ private fun ProsCons(title: String, sign: String, items: List<String>, color: Co
             Row(Modifier.padding(top = 6.dp)) {
                 Text(sign, style = AppTheme.style.H5, fontWeight = FontWeight.Bold, color = color)
                 HSpace(6.dp)
-                Text(item, style = AppTheme.style.body.copy(lineHeight = 16.sp), color = AppTheme.color.textColor)
+                RichText(item, style = AppTheme.style.body)
             }
         }
     }
@@ -234,8 +238,12 @@ private fun ProsCons(title: String, sign: String, items: List<String>, color: Co
 
 /** Wiki notes of the selected ability: mechanics, interactions, upgrade details. */
 @Composable
-internal fun AbilityWikiNotes(notes: List<WikiNote>) {
-    Text(stringResource(R.string.info_wiki_hint), style = AppTheme.style.body, color = AppTheme.color.textSecondaryColor.copy(alpha = 0.7f))
+internal fun AbilityWikiNotes(notes: List<WikiNote>, isVerified: Boolean) {
+    if (isVerified) {
+        SourceLabel(isVerified = true)
+    } else {
+        Text(stringResource(R.string.info_wiki_hint), style = AppTheme.style.body, color = AppTheme.color.textSecondaryColor.copy(alpha = 0.7f))
+    }
     VSpace(6.dp)
     notes.forEach { note ->
         Column(Modifier.padding(start = (note.indent * 16).dp)) {

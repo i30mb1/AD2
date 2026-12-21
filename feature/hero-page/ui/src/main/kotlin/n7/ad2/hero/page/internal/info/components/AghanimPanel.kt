@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import n7.ad2.core.ui.compose.AppTheme
+import n7.ad2.core.ui.compose.view.StyleKit
 import n7.ad2.feature.hero.page.ui.R
 import n7.ad2.hero.page.internal.info.domain.vo.VOAghanim
 import n7.ad2.hero.page.internal.info.domain.vo.VOUpgrade
@@ -44,39 +46,52 @@ private val badgeText = Color(0xFF0E1A24)
 @Composable
 internal fun AghanimPanel(aghanim: VOAghanim, hotkeys: Map<String, String>) {
     Column(
-        Modifier
-            .padding(horizontal = 16.dp)
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(AppTheme.color.surface),
+        modifier = Modifier
+            .padding(horizontal = 12.dp)
+            .fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         UpgradeSection(SCEPTER_ITEM, stringResource(R.string.aghanim_scepter), aghanim.scepter, hotkeys)
-        InfoDivider(Modifier.padding(horizontal = 14.dp))
         UpgradeSection(SHARD_ITEM, stringResource(R.string.aghanim_shard), aghanim.shard, hotkeys)
     }
 }
 
 @Composable
 private fun UpgradeSection(itemImage: String, title: String, upgrades: List<VOUpgrade>, hotkeys: Map<String, String>) {
+    // a card per item, the item named on a strip of its blue
     Column(
-        modifier = Modifier.padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier
+            .fillMaxWidth()
+            .clip(StyleKit.cardShape)
+            .background(StyleKit.tile),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(40.dp)
+                .background(InfoColors.aghanim.copy(alpha = 0.12f))
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             AsyncImage(
                 model = itemImage,
                 contentDescription = null,
                 modifier = Modifier
-                    .size(width = 32.dp, height = 24.dp)
+                    .size(width = 33.dp, height = 24.dp)
                     .clip(RoundedCornerShape(4.dp)),
             )
-            HSpace(8.dp)
+            HSpace(10.dp)
             Caption(title, color = InfoColors.aghanim)
         }
-        if (upgrades.isEmpty()) {
-            Text(stringResource(R.string.aghanim_none), fontSize = 13.sp, color = AppTheme.color.textSecondaryColor)
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (upgrades.isEmpty()) {
+                Text(stringResource(R.string.aghanim_none), fontSize = 13.sp, color = AppTheme.color.textSecondaryColor)
+            }
+            upgrades.forEach { upgrade -> Upgrade(upgrade, hotkeys[upgrade.ability.name]) }
         }
-        upgrades.forEach { upgrade -> Upgrade(upgrade, hotkeys[upgrade.ability.name]) }
     }
 }
 

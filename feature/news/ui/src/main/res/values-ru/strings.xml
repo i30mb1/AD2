@@ -8,4 +8,5 @@
     <string name="news_open_original">Открыть оригинал</string>
     <string name="news_article_error">Не получилось загрузить статью</string>
     <string name="news_retry">Повторить</string>
+    <string name="news_title">Новости</string>
 </resources>

@@ -1,4 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="search_item">Поиск предмета</string>
+    <string name="search_item">Поиск</string>
+    <string name="items_title">Предметы</string>
+    <string name="items_all">Все</string>
+    <string name="items_section_consumables">Расходуемые</string>
+    <string name="items_section_attributes">Атрибуты</string>
+    <string name="items_section_equipment">Снаряжение</string>
+    <string name="items_section_miscellaneous">Разное</string>
+    <string name="items_section_secret">Потайная лавка</string>
+    <string name="items_section_accessories">Аксессуары</string>
+    <string name="items_section_support">Поддержка</string>
+    <string name="items_section_magical">Магия</string>
+    <string name="items_section_armor">Броня</string>
+    <string name="items_section_weapons">Оружие</string>
+    <string name="items_section_artifacts">Артефакты</string>
+    <string name="items_section_boss_rewards">Награды с боссов</string>
+    <string name="items_section_neutral_1">Нейтральные · уровень 1</string>
+    <string name="items_section_neutral_2">Нейтральные · уровень 2</string>
+    <string name="items_section_neutral_3">Нейтральные · уровень 3</string>
+    <string name="items_section_neutral_4">Нейтральные · уровень 4</string>
+    <string name="items_section_neutral_5">Нейтральные · уровень 5</string>
 </resources>

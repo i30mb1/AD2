@@ -22,6 +22,8 @@ internal data class HeroDescriptionJson(
     @SerialName("trivia") val trivia: List<String> = emptyList(),
     @SerialName("wiki") val wiki: WikiJson = WikiJson(),
     @SerialName("changes") val changes: List<PatchChangeJson> = emptyList(),
+    /** Paths of the texts a person checked in the editor panel, e.g. `guide` or `ability/<key>/wikiNotes`. */
+    @SerialName("verified") val verified: List<String> = emptyList(),
 )
 
 @Serializable

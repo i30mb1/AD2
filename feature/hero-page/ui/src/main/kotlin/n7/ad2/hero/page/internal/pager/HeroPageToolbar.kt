@@ -3,25 +3,20 @@ package n7.ad2.hero.page.internal.pager
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.Icon
-import androidx.compose.material.IconButton
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,9 +28,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -44,6 +37,9 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import n7.ad2.core.ui.compose.AppTheme
+import n7.ad2.core.ui.compose.view.NumberText
+import n7.ad2.core.ui.compose.view.SegmentedTabs
+import n7.ad2.core.ui.compose.view.TileButton
 import n7.ad2.feature.hero.page.ui.R
 import n7.ad2.hero.page.internal.info.components.AttributeIcon
 import n7.ad2.hero.page.internal.info.components.InfoColors
@@ -56,7 +52,7 @@ import n7.ad2.heroes.domain.model.HeroDescription
 import n7.ad2.heroes.domain.model.HeroRole
 import n7.ad2.heroes.domain.model.Role as HeroRoleType
 
-internal val BANNER_HEIGHT = 156.dp
+internal val BANNER_HEIGHT = 172.dp
 internal val TOOLBAR_HEIGHT = 56.dp
 private const val ROLES_IN_BANNER = 2
 
@@ -89,20 +85,27 @@ internal fun HeroBanner(
             contentScale = ContentScale.Crop,
             alignment = Alignment.TopCenter,
             modifier = Modifier
-                .align(Alignment.TopEnd)
-                .offset(x = 20.dp)
-                .width(280.dp)
+                .fillMaxWidth()
                 .height(BANNER_HEIGHT)
                 .alpha(1f - collapse),
         )
+        // the art fills the banner: dark on the left under the text, and fading into the page at the bottom
         Box(
             Modifier
                 .fillMaxSize()
                 .background(
                     Brush.horizontalGradient(
-                        0.38f to AppTheme.color.background,
-                        0.7f to AppTheme.color.background.copy(alpha = 0.55f),
-                        1f to AppTheme.color.background.copy(alpha = 0.1f),
+                        0f to AppTheme.color.background.copy(alpha = 0.92f),
+                        0.45f to AppTheme.color.background.copy(alpha = 0.55f),
+                        0.8f to Color.Transparent,
+                    ),
+                )
+                .background(
+                    Brush.verticalGradient(
+                        0f to AppTheme.color.background.copy(alpha = 0.35f),
+                        0.35f to Color.Transparent,
+                        0.75f to AppTheme.color.background.copy(alpha = 0.75f),
+                        1f to AppTheme.color.background,
                     ),
                 ),
         )
@@ -110,30 +113,30 @@ internal fun HeroBanner(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(TOOLBAR_HEIGHT)
-                .padding(start = 4.dp, end = 16.dp),
+                .padding(start = 10.dp, end = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = { backDispatcher?.onBackPressed() }) {
-                Icon(
-                    imageVector = Icons.Default.KeyboardArrowLeft,
-                    contentDescription = stringResource(R.string.hero_back),
-                    tint = AppTheme.color.textColor,
-                )
-            }
+            TileButton(
+                icon = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = stringResource(R.string.hero_back),
+                onClick = { backDispatcher?.onBackPressed() },
+                background = Color.Black.copy(alpha = 0.4f * (1f - collapse)),
+            )
             AsyncImage(
                 model = artUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
+                    .padding(start = 8.dp)
                     .alpha(toolbarAlpha)
                     .size(32.dp)
-                    .clip(CircleShape)
+                    .clip(RoundedCornerShape(9.dp))
                     .background(AppTheme.color.surface),
             )
             Text(
                 text = heroName,
-                style = AppTheme.style.H4,
-                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Black,
                 color = AppTheme.color.textColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -146,20 +149,21 @@ internal fun HeroBanner(
         }
         Column(
             modifier = Modifier
-                .padding(start = 16.dp, top = 52.dp)
-                .width(240.dp)
+                .padding(start = 16.dp, top = 58.dp)
+                .width(300.dp)
                 .graphicsLayer { alpha = detailsAlpha },
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (description != null) {
-                    AttributeIcon(description.primaryAttribute, Modifier.size(18.dp))
+                    AttributeIcon(description.primaryAttribute, Modifier.size(22.dp))
                     Box(Modifier.width(6.dp))
                 }
                 Text(
                     text = heroName,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = (-0.4).sp,
                     color = AppTheme.color.textColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -169,7 +173,7 @@ internal fun HeroBanner(
                 Text(
                     text = facts(description),
                     style = AppTheme.style.body,
-                    color = AppTheme.color.textSecondaryColor,
+                    color = AppTheme.color.textColor.copy(alpha = 0.86f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -196,7 +200,7 @@ private fun facts(description: HeroDescription): String {
 @Composable
 private fun Attributes(attributes: HeroAttributes, primary: HeroAttribute) {
     val isUniversal = primary == HeroAttribute.UNIVERSAL
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Attribute(R.drawable.strength, attributes.strength, attributes.strengthGain, InfoColors.strength, isUniversal || primary == HeroAttribute.STRENGTH)
         Attribute(R.drawable.agility, attributes.agility, attributes.agilityGain, InfoColors.agility, isUniversal || primary == HeroAttribute.AGILITY)
         Attribute(R.drawable.intelligence, attributes.intelligence, attributes.intelligenceGain, InfoColors.intelligence, isUniversal || primary == HeroAttribute.INTELLIGENCE)
@@ -208,59 +212,22 @@ private fun Attributes(attributes: HeroAttributes, primary: HeroAttribute) {
 private fun Attribute(icon: Int, base: Double, gain: Double, color: Color, isPrimary: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Image(painterResource(icon), contentDescription = null, modifier = Modifier.size(14.dp))
-        Text(
-            text = base.format(),
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            color = if (isPrimary) color else AppTheme.color.textColor,
-            modifier = Modifier.padding(start = 4.dp),
-        )
-        Text(text = "+${gain.format()}", fontSize = 13.sp, color = color, modifier = Modifier.padding(start = 3.dp))
+        NumberText(base.format(), fontSize = 22.sp, color = if (isPrimary) color else AppTheme.color.textColor, modifier = Modifier.padding(start = 5.dp))
+        NumberText("+${gain.format()}", fontSize = 16.sp, color = color, modifier = Modifier.padding(start = 4.dp))
     }
 }
 
-/** Tabs in the style of the main menu: the selected one is white with a line under it. */
+/** The tabs of the page as one tile, the open one is filled with the accent color like every picked thing in the app. */
 @Composable
 internal fun HeroPageTabs(titles: List<String>, selected: Int, onSelect: (index: Int) -> Unit) {
-    Box(modifier = Modifier.fillMaxWidth()) {
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(AppTheme.color.surface),
-        )
-        Row(modifier = Modifier.fillMaxWidth()) {
-            titles.forEachIndexed { index, title ->
-                val isSelected = index == selected
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(44.dp)
-                        .clickable(role = Role.Tab) { onSelect(index) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = title.uppercase(),
-                        style = AppTheme.style.H5,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                        color = if (isSelected) AppTheme.color.textColor else AppTheme.color.textSecondaryColor.copy(alpha = 0.7f),
-                    )
-                    if (isSelected) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .padding(horizontal = 24.dp)
-                                .fillMaxWidth()
-                                .height(2.dp)
-                                .background(AppTheme.color.primary),
-                        )
-                    }
-                }
-            }
-        }
-    }
+    SegmentedTabs(
+        titles = titles,
+        selected = selected,
+        onSelect = onSelect,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+    )
 }
 
 @Preview

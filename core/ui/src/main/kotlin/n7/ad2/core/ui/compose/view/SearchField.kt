@@ -40,8 +40,8 @@ fun SearchField(query: String, onQueryChange: (query: String) -> Unit, hint: Str
         modifier = modifier
             .fillMaxWidth()
             .height(44.dp),
-        shape = AppTheme.shape.small,
-        color = AppTheme.color.surface,
+        shape = StyleKit.tileShape,
+        color = StyleKit.tile,
     ) {
         Row(
             modifier = Modifier.padding(start = 12.dp, end = 4.dp),

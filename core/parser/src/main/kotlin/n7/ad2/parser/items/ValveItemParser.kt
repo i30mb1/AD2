@@ -119,15 +119,21 @@ private fun ValveItems.ListItem.isInGame(meta: ItemMeta?, neutralTiers: Map<Stri
 }
 
 /** `scripts/npc/neutral_items.txt`: valve name → tier (1-based) of the current neutral pool. */
-private fun loadNeutralTiers(): Map<String, Int> {
-    val root = parseKeyValues(ValveItems.download("$GAME_SCRIPTS/npc/neutral_items.txt"))
-    val tiers = ((root["neutral_items"] as? Map<*, *>)?.get("neutral_tiers") as? Map<*, *>) ?: error("unexpected neutral_items.txt format")
-    return tiers.flatMap { (tier, block) ->
-        val items = (block as? Map<*, *>)?.get("items") as? Map<*, *> ?: return@flatMap emptyList()
-        val number = (tier as String).toIntOrNull() ?: return@flatMap emptyList()
-        items.keys.map { (it as String) to number }
+private fun loadNeutralTiers(): Map<String, Int> = neutralTiers(ValveItems.download("$GAME_SCRIPTS/npc/neutral_items.txt"))
+
+/** Since 7.42 the items of a tier lie in `item_pools/<pool>/items`. A tier without items means the format has changed again. */
+internal fun neutralTiers(text: String): Map<String, Int> {
+    val tiers = parseKeyValues(text).block("neutral_items")?.block("neutral_tiers") ?: error("unexpected neutral_items.txt format")
+    return tiers.keys.flatMap { tier ->
+        val pools = tiers.block(tier)?.block("item_pools")
+        val items = pools?.keys.orEmpty().flatMap { pool -> pools?.block(pool)?.block("items")?.keys.orEmpty() }
+        check(items.isNotEmpty()) { "no items in the neutral tier $tier, unexpected neutral_items.txt format" }
+        items.map { it to tier.toInt() }
     }.toMap()
 }
+
+@Suppress("UNCHECKED_CAST")
+private fun Map<String, Any>.block(key: String) = this[key] as? Map<String, Any>
 
 /**
  * Hero pages show item icons by path (`items/<key>/full.webp`), so the icon of a removed item stays while any hero
@@ -328,7 +334,8 @@ private fun buildItemJson(data: JSONObject, language: Language, components: List
         put("properties", itemProperties(data, meta, language).takeIf { it.isNotEmpty() }?.toJsonArray())
         put("abilities", JSONArray().apply { abilities.forEach { add(it.json) } })
         val valveInformation = notes.takeIf { abilities.isEmpty() && it.isNotEmpty() }
-        put("additionalInformation", valveInformation?.toJsonArray() ?: wikiList("additionalInformation", wiki?.additionalInformation))
+        val wikiInformation = wikiList("additionalInformation", wiki?.additionalInformation)?.let { freshInformation(it.filterIsInstance<String>(), bonuses) }
+        put("additionalInformation", (valveInformation ?: wikiInformation?.takeIf { it.isNotEmpty() })?.toJsonArray())
         put("tips", wikiList("tips", wiki?.tips))
         put("trivia", wikiList("trivia", wiki?.trivia))
         put("recommendedFor", wikiList("recommendedFor", wiki?.recommendedFor))
@@ -343,6 +350,43 @@ private fun JSONArray.dedupe(): JSONArray {
     val lines = filterIsInstance<String>().map { it.trim() }.filter { it.isNotEmpty() }
     return lines.filterIndexed { index, line -> lines.take(index).none { it != line && it.contains(line) } && lines.indexOf(line) == index }.toJsonArray()
 }
+
+/**
+ * The wiki lists what the attributes of an item give ("440 health...") and lags behind the game: the block goes when its numbers
+ * are not those of the current [bonuses]. A heading at the end has lost its list and goes too.
+ */
+internal fun freshInformation(lines: List<String>, bonuses: List<String>): List<String> {
+    val head = lines.indexOfFirst(attributesHead::containsMatchIn)
+    if (head == -1) return lines.dropLastWhile { it.endsWith(":") }
+    val written = lines.drop(head + 1).takeWhile { it.first().isDigit() }
+    val count = written.map(::withHealthOfToday)
+    val isFresh = attributeGains.all { (attribute, gain) ->
+        val given = count.firstNotNullOfOrNull { gain.first.find(it)?.groupValues?.get(1)?.toInt() }
+        val current = bonuses.filter { attribute.containsMatchIn(it) }.map { it.drop(1).substringBefore(' ').toDoubleOrNull() }
+        given == null || null in current || kotlin.math.abs(current.sumOf { it ?: 0.0 } * gain.second - given) <= 1
+    }
+    val rest = lines.drop(head + 1 + count.size)
+    return (if (isFresh) lines.take(head + 1) + count + rest else lines.take(head) + rest).dropLastWhile { it.endsWith(":") }
+}
+
+private val attributesHead = Regex("following (additional )?bonuses:|следующие (дополнительные )?бонусы:")
+
+private val health = Regex("\\d+(?= (?:health|здоровья))")
+private const val HEALTH_OF_STRENGTH = 20
+private const val HEALTH_OF_STRENGTH_BEFORE = 22
+
+/** The wiki still counts by the old health of a point of strength: "880 health" are 800 in the game. */
+private fun withHealthOfToday(line: String): String = health.replace(line) { number ->
+    val before = number.value.toInt()
+    if (before % HEALTH_OF_STRENGTH_BEFORE == 0) "${before / HEALTH_OF_STRENGTH_BEFORE * HEALTH_OF_STRENGTH}" else number.value
+}
+
+/** Attribute in the bonuses → what the wiki counts from it and how much one point gives. */
+private val attributeGains = listOf(
+    Regex("Strength|All Attributes|к силе|ко всем атрибутам") to (Regex("(\\d+) (?:health|здоровья)") to HEALTH_OF_STRENGTH),
+    Regex("Agility|All Attributes|к ловкости|ко всем атрибутам") to (Regex("(\\d+) (?:attack speed|скорости атаки)") to 1),
+    Regex("Intelligence|All Attributes|к интеллекту|ко всем атрибутам") to (Regex("(\\d+) (?:mana|маны)") to 12),
+)
 
 private fun Language.pick(english: String, russian: String) = if (this == Language.EN) english else russian
 
@@ -485,7 +529,7 @@ private fun JSONObject.toBonus(language: Language): String? {
     return "$sign$value $label"
 }
 
-private fun tokenLabel(token: String, language: Language): String {
+internal fun tokenLabel(token: String, language: Language): String {
     val labels = mapOf(
         "str" to ("Strength" to "к силе"),
         "agi" to ("Agility" to "к ловкости"),
@@ -511,6 +555,9 @@ private fun tokenLabel(token: String, language: Language): String {
         "status_resist" to ("Status Resistance" to "к сопротивлению эффектам"),
         "cast_range" to ("Cast Range" to "к дальности применения"),
         "attack_range" to ("Attack Range" to "к дальности атаки"),
+        "attack_range_melee" to ("Attack Range (Melee Only)" to "к дальности атаки (в ближнем бою)"),
+        "restoration_amp" to ("Health Restoration" to "к пополнению здоровья"),
+        "aoe_bonus" to ("Area of Effect" to "к радиусу заклинаний"),
         "base_attack_time" to ("Base Attack Time" to "к базовому времени атаки"),
         "manacost_reduction" to ("Mana Cost Reduction" to "к снижению затрат маны"),
         "cooldown_reduction" to ("Cooldown Reduction" to "к снижению перезарядки"),

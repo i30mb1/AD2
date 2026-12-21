@@ -14,6 +14,8 @@ internal data class VOItemPage(
     val properties: List<VOFact>,
     val recommendations: List<VORecommendation>,
     val sections: List<VOSection>,
+    /** The other items of the same shop section, empty when the shop does not list the item. */
+    val related: List<VOItemLink> = emptyList(),
 )
 
 /** "+10" and "к силе", [value] is empty when the bonus has no number in front. */

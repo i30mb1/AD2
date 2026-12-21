@@ -1,8 +1,11 @@
 package n7.ad2.tournaments.internal.match
 
+import java.util.Base64
 import n7.ad2.tournaments.internal.data.MatchStatus
 import org.json.JSONArray
 import org.json.JSONObject
+import org.jsoup.Jsoup
+import org.jsoup.nodes.Document
 
 /**
  * The match page of dota2.ru embeds all its data as `window.matchData = {...}`; reading it is much more
@@ -12,9 +15,10 @@ internal object MatchDetailsParser {
 
     private const val BASE_URL = "https://dota2.ru"
     private const val MARKER = "window.matchData = "
+    private val twitchChannelRegex = Regex("""twitch\.tv/.*[?&]channel=([A-Za-z0-9_]+)""")
 
     fun parse(url: String, html: String, nowSeconds: Long = System.currentTimeMillis() / 1000): MatchDetails =
-        parseJson(url, JSONObject(extractJson(html)).getJSONObject("match"), nowSeconds)
+        parseJson(url, JSONObject(extractJson(html)).getJSONObject("match"), html, nowSeconds)
 
     /** Cuts the object literal out of the page: braces are matched with strings and escapes taken into account. */
     fun extractJson(html: String): String {
@@ -44,15 +48,34 @@ internal object MatchDetailsParser {
         error("match data is cut off")
     }
 
-    private fun parseJson(url: String, match: JSONObject, nowSeconds: Long): MatchDetails {
-        val radiant = match.getJSONObject("radiant")
-        val dire = match.getJSONObject("dire")
+    /**
+     * A match that is being played comes short: `radiant`, `dire`, `tournament` and the score are missing, only the
+     * games are there. Then the teams are taken from the first game, their order and the tournament from the markup.
+     */
+    private fun parseJson(url: String, match: JSONObject, html: String, nowSeconds: Long): MatchDetails {
+        val isShort = match.optJSONObject("radiant") == null || match.optJSONObject("dire") == null
+        val page = if (isShort) Jsoup.parse(html) else null
+        val firstGame = match.optJSONArray("maps").objects().minByOrNull { it.optInt("gameNumber") }
+        val (radiant, dire) = if (isShort) {
+            val one = firstGame?.optJSONObject("radiant") ?: error("no teams in the match data")
+            val two = firstGame.optJSONObject("dire") ?: error("no teams in the match data")
+            // the site lists the teams in the order of the title, the side in the game says nothing about it
+            val title = page?.selectFirst("h1.title-global")?.text().orEmpty()
+            val oneAt = title.indexOf(one.str("title").orEmpty())
+            val twoAt = title.indexOf(two.str("title").orEmpty())
+            val isSwapped = twoAt >= 0 && (oneAt < 0 || twoAt < oneAt)
+            if (isSwapped) two to one else one to two
+        } else {
+            match.getJSONObject("radiant") to match.getJSONObject("dire")
+        }
         val leftId = radiant.optInt("id")
         val tournament = match.optJSONObject("tournament")
         val streams = match.optJSONArray("streams").objects()
         val twitch = streams.firstOrNull { it.str("service") == "twitch" }
         val maps = match.optJSONArray("maps").objects().map { parseMap(it, leftId) }.sortedBy { it.number }
-        val start = match.optLong("dateStart")
+        val start = match.optLong("dateStart").takeIf { it > 0 } ?: firstGame?.optLong("dateStart") ?: 0
+        val embedded = page?.let(::embeddedPlayer)
+        val slide = page?.selectFirst("a.matches__slide__tournament-wrap[data-match=${match.optInt("matchId")}]")
         val status = when {
             match.optLong("dateEnd") > 0 || match.str("stage") == "finished" -> MatchStatus.FINISHED
             maps.isNotEmpty() || start <= nowSeconds -> MatchStatus.LIVE
@@ -60,31 +83,29 @@ internal object MatchDetailsParser {
         }
         return MatchDetails(
             url = url,
-            tournament = tournament?.str("tournament_title").orEmpty(),
-            tournamentLogoUrl = tournament?.let { "$BASE_URL/img/esport/tournament_mini/${it.optInt("tournament_id")}.webp?${it.optLong("tournament_logo_mini")}" }.orEmpty(),
+            tournament = tournament?.str("tournament_title") ?: page?.selectFirst("h1.title-global small")?.text().orEmpty(),
+            tournamentLogoUrl = tournament?.let { "$BASE_URL/img/esport/tournament_mini/${it.optInt("tournament_id")}.webp?${it.optLong("tournament_logo_mini")}" }
+                ?: slide?.parent()?.selectFirst("a.matches__slide-dota img")?.attr("src")?.takeIf { it.isNotEmpty() }?.let { BASE_URL + it }.orEmpty(),
             prize = tournament?.str("tournament_prize"),
             stage = match.str("grid"),
             startSeconds = start,
             bestOf = match.optInt("matchBO"),
             status = status,
-            left = parseTeam(radiant, match.optJSONObject("players")),
-            right = parseTeam(dire, match.optJSONObject("players")),
-            scoreLeft = match.optInt("radiantTeamScore"),
-            scoreRight = match.optInt("direTeamScore"),
+            left = parseTeam(radiant, match.optJSONObject("players"), firstGame),
+            right = parseTeam(dire, match.optJSONObject("players"), firstGame),
+            scoreLeft = if (isShort) maps.count { it.winnerIsLeft == true } else match.optInt("radiantTeamScore"),
+            scoreRight = if (isShort) maps.count { it.winnerIsLeft == false } else match.optInt("direTeamScore"),
             maps = maps,
             headToHead = match.optJSONObject("lastGames")?.optJSONObject("togetherGames")?.optJSONArray("matches").objects().map(::parsePast),
             forecast = parseForecast(match.optJSONObject("forecast")),
-            twitchChannel = twitch?.str("serviceId"),
-            streamUrl = (twitch ?: streams.firstOrNull())?.str("link"),
+            twitchChannel = twitch?.str("serviceId") ?: embedded?.let { twitchChannelRegex.find(it)?.groupValues?.get(1) },
+            streamUrl = (twitch ?: streams.firstOrNull())?.str("link") ?: embedded,
         )
     }
 
-    private fun parseTeam(team: JSONObject, playerStats: JSONObject?): DetailsTeam = DetailsTeam(
-        name = team.str("title").orEmpty(),
-        logoUrl = teamLogo(team),
-        rating = team.intOrNull("rating"),
-        position = team.intOrNull("position"),
-        players = team.optJSONArray("players").objects().map { player ->
+    /** A team without its own list of players (a match being played) gets the players of [game]. */
+    private fun parseTeam(team: JSONObject, playerStats: JSONObject?, game: JSONObject?): DetailsTeam {
+        val listed = team.optJSONArray("players").objects().map { player ->
             DetailsPlayer(
                 nick = player.str("nickname").orEmpty(),
                 flagUrl = player.optJSONObject("flag")?.str("abbr")?.let { "$BASE_URL/img/flags/$it.png" },
@@ -92,8 +113,27 @@ internal object MatchDetailsParser {
                 isCaptain = player.optInt("status") == 1,
                 kda = playerStats?.optJSONObject(player.optInt("id").toString())?.optJSONObject("stats")?.optDouble("kda")?.takeIf { !it.isNaN() },
             )
-        },
-    )
+        }
+        val playing = game?.optJSONArray("players").objects()
+            .mapNotNull { it.optJSONObject("player") }
+            .filter { it.optInt("player_team_id") == team.optInt("id") }
+            .map { player ->
+                DetailsPlayer(
+                    nick = player.str("player_nick").orEmpty(),
+                    flagUrl = player.optJSONObject("flag")?.str("abbr")?.let { "$BASE_URL/img/flags/$it.png" },
+                    leaderboard = player.intOrNull("player_leaderboard"),
+                    isCaptain = false,
+                    kda = null,
+                )
+            }
+        return DetailsTeam(
+            name = team.str("title").orEmpty(),
+            logoUrl = teamLogo(team),
+            rating = team.intOrNull("rating"),
+            position = team.intOrNull("position"),
+            players = listed.ifEmpty { playing },
+        )
+    }
 
     private fun parseMap(map: JSONObject, leftId: Int): GameMap {
         val radiantId = map.optJSONObject("radiant")?.optInt("id")
@@ -158,6 +198,19 @@ internal object MatchDetailsParser {
         val right = forecast.optJSONObject("teamRight")?.optInt("proc") ?: return null
         val draw = forecast.optJSONObject("draw")?.optInt("proc") ?: 0
         return Forecast(left, draw, right).takeIf { left + right + draw > 0 }
+    }
+
+    /** The player of a live match is in the page as a base64 `<iframe>`; its address, with the scheme the page leaves out. */
+    private fun embeddedPlayer(page: Document): String? {
+        val encoded = page.selectFirst(".js-esport-match-view-stream-player")?.text()?.trim().orEmpty()
+        if (encoded.isEmpty()) return null
+        val iframe = runCatching { String(Base64.getDecoder().decode(encoded)) }.getOrNull() ?: return null
+        val src = Jsoup.parse(iframe).selectFirst("iframe")?.attr("src").orEmpty()
+        return when {
+            src.isEmpty() -> null
+            src.startsWith("//") -> "https:$src"
+            else -> src
+        }
     }
 
     private fun teamLogo(team: JSONObject) = "$BASE_URL/img/esport/team/${team.optInt("id")}.webp?${team.optLong("logo")}"

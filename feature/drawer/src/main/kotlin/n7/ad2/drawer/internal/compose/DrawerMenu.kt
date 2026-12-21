@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -17,7 +16,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -46,6 +47,7 @@ import n7.ad2.feature.drawer.R
 
 internal val icelandFont = FontFamily(Font(R.font.iceland_normal))
 internal val dimColor = Color(0xFF8E9297)
+private val newMarkColor = Color(0xFFD32F2F)
 private val cardShape = RoundedCornerShape(10.dp)
 private val iconShape = RoundedCornerShape(8.dp)
 
@@ -60,6 +62,7 @@ internal fun DrawerMenu(
     isJank: Boolean?,
     version: String,
     onMenuClicked: (VOMenu) -> Unit,
+    onCatalogClicked: () -> Unit,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -79,22 +82,41 @@ internal fun DrawerMenu(
                     color = dimColor,
                 )
             }
-            Spacer(modifier = Modifier.weight(1f))
-            Column(modifier = Modifier.width(186.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                menu.forEach { item -> MenuCard(item, onClick = { onMenuClicked(item) }) }
+            Box(modifier = Modifier.weight(1f).padding(vertical = 12.dp), contentAlignment = Alignment.CenterStart) {
+                Column(
+                    modifier = Modifier
+                        .width(186.dp)
+                        .clip(cardShape)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    menu.forEach { item -> MenuCard(item, onClick = { onMenuClicked(item) }) }
+                }
             }
-            Spacer(modifier = Modifier.weight(1f).heightIn(min = 12.dp))
             if (performance.isNotEmpty()) DeviceTile(performance, isJank, modifier = Modifier.width(186.dp))
         }
-        Text(
-            text = version,
-            fontSize = 11.sp,
-            color = dimColor,
+        Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .navigationBarsPadding()
-                .padding(start = 64.dp, bottom = 29.dp),
-        )
+                .padding(start = 60.dp, bottom = 12.dp)
+                .width(138.dp)
+                .heightIn(min = 48.dp)
+                .clip(iconShape)
+                .clickable(role = Role.Button, onClick = onCatalogClicked)
+                .padding(horizontal = 6.dp),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                text = stringResource(R.string.menu_catalog),
+                color = AppTheme.color.primary,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(text = version, fontSize = 11.sp, color = dimColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
@@ -130,15 +152,19 @@ private fun MenuCard(item: VOMenu, onClick: () -> Unit) {
             }
         }
         Column(modifier = Modifier.padding(start = 10.dp)) {
-            Text(
-                text = item.title,
-                fontSize = 15.sp,
-                letterSpacing = 0.sp,
-                fontWeight = if (item.isSelected) FontWeight.Bold else FontWeight.Normal,
-                color = if (item.isSelected) AppTheme.color.textColor else Color(0xFFDCDDDE),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = item.title,
+                    fontSize = 15.sp,
+                    letterSpacing = 0.sp,
+                    fontWeight = if (item.isSelected) FontWeight.Bold else FontWeight.Normal,
+                    color = if (item.isSelected) AppTheme.color.textColor else Color(0xFFDCDDDE),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (item.isNew) NewMark(Modifier.padding(start = 8.dp))
+            }
             val info = item.info
             Text(
                 text = if (info != null) infoText(info) else stringResource(item.subtitle),
@@ -150,6 +176,23 @@ private fun MenuCard(item: VOMenu, onClick: () -> Unit) {
             )
         }
     }
+}
+
+@Composable
+private fun NewMark(modifier: Modifier = Modifier) {
+    Text(
+        text = stringResource(R.string.menu_new),
+        fontSize = 11.sp,
+        lineHeight = 14.sp,
+        letterSpacing = 0.sp,
+        fontWeight = FontWeight.Bold,
+        color = Color.White,
+        maxLines = 1,
+        modifier = modifier
+            .clip(RoundedCornerShape(5.dp))
+            .background(newMarkColor)
+            .padding(horizontal = 6.dp, vertical = 1.dp),
+    )
 }
 
 @Composable
@@ -169,6 +212,7 @@ private val VOMenuInfo.isHighlighted: Boolean
     get() = this is VOMenuInfo.LiveMatches || this is VOMenuInfo.Viewers || this is VOMenuInfo.News
 
 private fun VOMenuType.icon(): Int? = when (this) {
+    VOMenuType.COMPANION -> R.drawable.ic_menu_companion
     VOMenuType.HEROES -> R.drawable.ic_menu_heroes
     VOMenuType.ITEMS -> R.drawable.ic_menu_items
     VOMenuType.NEWS -> R.drawable.ic_menu_news

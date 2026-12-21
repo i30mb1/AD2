@@ -8,7 +8,7 @@ import catalog
 
 out = catalog.ROOT / 'build/catalog-test'
 out.mkdir(parents=True, exist_ok=True)
-package = catalog.build(out, '7.41f', 1)
+package = catalog.build(out, '7.42a', 1)
 (out / 'payload.json').write_bytes(catalog.encode(package))
 private = subprocess.check_output(['openssl', 'ecparam', '-name', 'prime256v1', '-genkey', '-noout'])
 public = subprocess.run(['openssl', 'pkey', '-pubout', '-outform', 'DER'], input=private,

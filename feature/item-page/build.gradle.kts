@@ -19,7 +19,13 @@ dependencies {
     implementation(projects.core.logger.appLogger)
     implementation(projects.core.navigator)
 
+    implementation(projects.feature.items.domain.api)
+
     ksp(libs.daggerAnnotation)
 
     testImplementation(libs.test.junit)
+    testImplementation(libs.test.robolectric)
+    testImplementation(libs.composeUITest)
+    testImplementation(libs.composeUITestManifest)
+    testImplementation(libs.test.runner)
 }

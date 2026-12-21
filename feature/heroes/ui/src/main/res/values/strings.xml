@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="search_hero">Search hero</string>
+    <string name="search_hero">Search</string>
+    <string name="heroes_title">Heroes</string>
+    <string name="heroes_all">All</string>
     <string name="heroes_strength">Strength</string>
     <string name="heroes_agility">Agility</string>
     <string name="heroes_intelligence">Intelligence</string>

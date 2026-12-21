@@ -14,3 +14,6 @@ task.txt
 play-service-account.json
 
 .scratch/
+
+# Hero editor: drafts and access keys of people
+.hero-editor/

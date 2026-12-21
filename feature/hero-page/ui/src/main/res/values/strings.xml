@@ -96,6 +96,7 @@
 
     <!-- hero info: wiki and patches -->
     <string name="info_wiki_source" translatable="false">Dota 2 Wiki</string>
+    <string name="info_checked">Checked by a person</string>
     <string name="info_wiki_hint">Community data, may lag behind the current patch</string>
     <string name="info_items">Recommended items</string>
     <string name="info_counters">Matchups</string>
@@ -160,7 +161,7 @@
     <string name="info_hero_level">Hero level</string>
     <string name="info_roles">Roles</string>
     <string name="ability_innate_short">Innate</string>
-    <string name="aghanim_tab">Scepter, shard</string>
+    <string name="aghanim_tab">Aghanim</string>
     <string name="aghanim_new_ability">New ability</string>
     <string name="aghanim_change">Upgrade</string>
     <string name="aghanim_none">Changes no abilities</string>

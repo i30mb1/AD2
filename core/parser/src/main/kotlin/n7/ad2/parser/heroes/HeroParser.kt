@@ -7,6 +7,8 @@ import n7.ad2.parser.LocaleHeroes
 import n7.ad2.parser.assetsDatabase
 import n7.ad2.parser.assetsDatabaseHeroes
 import n7.ad2.parser.connectToWiki
+import n7.ad2.parser.editor.EditorStore
+import n7.ad2.parser.editor.copy
 import n7.ad2.parser.heroes.valve.ValveApi
 import n7.ad2.parser.heroes.valve.ValveHeroParser
 import n7.ad2.parser.heroes.valve.ValvePatchNotes
@@ -16,7 +18,6 @@ import n7.ad2.parser.saveFile
 import n7.ad2.parser.wikiText
 import org.json.simple.JSONArray
 import org.json.simple.JSONObject
-import org.json.simple.parser.JSONParser
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 
@@ -134,6 +135,9 @@ fun main() {
 
 // ===== PRIVATE ORCHESTRATION =====
 
+/** Texts people wrote in the panel lie over the data of every run. */
+private val editorStore by lazy { EditorStore(File(System.getProperty("user.dir"))) }
+
 private fun loadAbilityImages(data: JSONObject) {
     ValveHeroParser.abilityKeys(data).forEach { key ->
         try {
@@ -173,8 +177,8 @@ private fun loadHero(hero: ValveApi.HeroListItem, locale: LocaleHeroes, data: JS
 
     val path = "$assetsDatabaseHeroes/${hero.folderName}/${locale.folder}"
     if (wiki == null) {
-        val existing = File(path, "description.json")
-        if (existing.isFile) keepEditorialContent(JSONParser().parse(existing.readText()) as JSONObject, result)
+        // Start from the unedited wiki so a later revert still restores the original text.
+        if (File(path, "description.json").isFile) keepEditorialContent(editorStore.source(hero.folderName, locale.folder), result)
     } else {
         result["trivia"] = JSONArray().apply { addAll(wiki.trivia) }
         result["wiki"] = WikiJson.build(wiki.pages)
@@ -193,7 +197,8 @@ private fun loadHero(hero: ValveApi.HeroListItem, locale: LocaleHeroes, data: JS
         JSONArray()
     }
 
-    val isSaved = saveFile(path, "description.json", result.toJSONString())
+    val description = editorStore.withVerified(hero.folderName, locale.folder, result.copy())
+    val isSaved = saveFile(path, "description.json", description.toJSONString())
     println(if (isSaved) "  ✓ ${locale.folder}: saved" else "  - ${locale.folder}: no changes")
 }
 

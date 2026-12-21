@@ -4,6 +4,7 @@ import dagger.Component
 import n7.ad2.drawer.api.DrawerDependencies
 import n7.ad2.drawer.internal.DrawerFragment
 import n7.ad2.drawer.internal.DrawerViewModel
+import n7.ad2.drawer.internal.survey.SurveyFragment
 
 @Component(
     dependencies = [
@@ -21,6 +22,7 @@ internal interface DrawerComponent {
     }
 
     fun inject(drawerFragment: DrawerFragment)
+    fun inject(surveyFragment: SurveyFragment)
 
     val drawerViewModel: DrawerViewModel.Factory
 }

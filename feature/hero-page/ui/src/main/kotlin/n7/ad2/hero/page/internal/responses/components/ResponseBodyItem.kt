@@ -2,11 +2,8 @@ package n7.ad2.hero.page.internal.responses.components
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,9 +28,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import n7.ad2.core.ui.compose.AppTheme
+import n7.ad2.core.ui.compose.view.TileButton
 import n7.ad2.feature.hero.page.ui.R
 import n7.ad2.hero.page.internal.responses.domain.vo.VOResponse
 
@@ -54,7 +53,7 @@ internal fun ResponseBodyItem(
             .fillMaxWidth()
             .heightIn(min = 52.dp)
             .combinedClickable(onClick = onPlayClick, onLongClick = onMoreClick)
-            .padding(start = 12.dp, end = 4.dp),
+            .padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PlayButton(isPlaying = isPlaying, onClick = onPlayClick)
@@ -66,18 +65,19 @@ internal fun ResponseBodyItem(
         ) {
             Text(
                 text = item.title,
-                style = AppTheme.style.H5,
-                color = if (isPlaying) AppTheme.color.textColor else AppTheme.color.textColor.copy(alpha = 0.9f),
+                fontSize = 15.sp,
+                fontWeight = if (isPlaying) FontWeight.Bold else FontWeight.Normal,
+                color = AppTheme.color.textColor,
             )
             if (isPlaying) {
                 LinearProgressIndicator(
                     progress = progress,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(2.dp)
+                        .height(3.dp)
                         .clip(CircleShape),
                     color = AppTheme.color.primary,
-                    backgroundColor = AppTheme.color.surface,
+                    backgroundColor = Color.White.copy(alpha = 0.12f),
                 )
             }
         }
@@ -120,22 +120,17 @@ internal fun ResponseBodyItem(
     }
 }
 
+/** A tile like the other buttons of the app: dark with a red triangle, filled red while the line plays. */
 @Composable
-internal fun PlayButton(isPlaying: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, size: Int = 36) {
-    Box(
-        modifier = modifier
-            .size(size.dp)
-            .clip(CircleShape)
-            .background(if (isPlaying) AppTheme.color.primary else Color.Transparent)
-            .border(1.5.dp, AppTheme.color.primary, CircleShape)
-            .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-            contentDescription = stringResource(if (isPlaying) R.string.response_pause else R.string.response_play),
-            tint = if (isPlaying) Color.White else AppTheme.color.primary,
-            modifier = Modifier.size((size / 2).dp),
-        )
-    }
+internal fun PlayButton(isPlaying: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, size: Int = 40) {
+    TileButton(
+        icon = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+        contentDescription = stringResource(if (isPlaying) R.string.response_pause else R.string.response_play),
+        onClick = onClick,
+        modifier = modifier,
+        size = size.dp,
+        isFilled = isPlaying,
+        background = AppTheme.color.surface,
+        tint = AppTheme.color.primary,
+    )
 }

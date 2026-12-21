@@ -41,7 +41,7 @@
         android:layout_height="48dp"
         android:layout_gravity="bottom|start"
         android:layout_margin="12dp"
-        android:contentDescription="@string/desc_settings"
+        android:contentDescription="@string/survey_title"
         android:padding="12dp"
         android:src="@drawable/ic_setting" />
 
@@ -51,6 +51,9 @@
         android:layout_height="match_parent"
         android:layout_gravity="end|center_vertical"
         android:background="?android:colorBackground"
+        android:clickable="true"
+        android:focusable="false"
+        android:importantForAccessibility="no"
         tools:scaleX="0.5"
         tools:scaleY="0.5"
         tools:translationX="100dp" />

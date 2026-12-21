@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
@@ -52,6 +52,7 @@ import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.core.ui.compose.view.ErrorScreen
 import n7.ad2.core.ui.compose.view.FilterChip
 import n7.ad2.core.ui.compose.view.LoadingAnimation
+import n7.ad2.core.ui.compose.view.ScreenTitle
 import n7.ad2.core.ui.compose.view.ScrollToTopFab
 import n7.ad2.feature.streams.R
 import n7.ad2.streams.internal.common.rememberNowMillis
@@ -140,10 +141,13 @@ internal fun StreamsScreen(
 
 @Composable
 private fun Filters(selected: StreamsLanguage, onSelect: (StreamsLanguage) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        FilterChip(stringResource(R.string.streams_filter_all), selected == StreamsLanguage.ALL, onClick = { onSelect(StreamsLanguage.ALL) })
-        FilterChip(stringResource(R.string.streams_filter_russian), selected == StreamsLanguage.RUSSIAN, onClick = { onSelect(StreamsLanguage.RUSSIAN) })
-        FilterChip(stringResource(R.string.streams_filter_english), selected == StreamsLanguage.ENGLISH, onClick = { onSelect(StreamsLanguage.ENGLISH) })
+    Column {
+        ScreenTitle(stringResource(R.string.streams_title), Modifier.padding(start = 2.dp, bottom = 10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilterChip(stringResource(R.string.streams_filter_all), selected == StreamsLanguage.ALL, onClick = { onSelect(StreamsLanguage.ALL) })
+            FilterChip(stringResource(R.string.streams_filter_russian), selected == StreamsLanguage.RUSSIAN, onClick = { onSelect(StreamsLanguage.RUSSIAN) })
+            FilterChip(stringResource(R.string.streams_filter_english), selected == StreamsLanguage.ENGLISH, onClick = { onSelect(StreamsLanguage.ENGLISH) })
+        }
     }
 }
 

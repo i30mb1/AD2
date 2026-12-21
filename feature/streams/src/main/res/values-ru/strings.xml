@@ -16,4 +16,5 @@
     <string name="streams_quality_auto">Авто</string>
     <string name="desc_back">Назад</string>
     <string name="desc_picture_in_picture">Картинка в картинке</string>
+    <string name="streams_title">Стримы</string>
 </resources>

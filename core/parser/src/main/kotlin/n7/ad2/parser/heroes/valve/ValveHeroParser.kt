@@ -132,14 +132,20 @@ internal object ValveHeroParser {
             ability.long("type") == 1L -> "ultimate"
             else -> "basic"
         }
+        // an ability the upgrade gives has no other values to show, the base ones may be zeros
+        val ownSource = when (kind) {
+            "scepter" -> ValueSource.SCEPTER
+            "shard" -> ValueSource.SHARD
+            else -> ValueSource.BASE
+        }
         return JSONObject().apply {
             put("key", ability.string("name"))
             put("name", ability.string("name_loc"))
             put("image", imagePath(ability.string("name"), isInnate))
             put("kind", kind)
-            put("description", ability.string("desc_loc").resolve(values, heroValues, ValueSource.BASE))
+            put("description", ability.string("desc_loc").resolve(values, heroValues, ownSource))
             // a note is a standalone fact, without its number it says nothing
-            put("notes", ability.array("notes_loc").map { (it as String).resolve(values, heroValues, ValueSource.BASE, unknown = MISSING) }.filter { it.isNotEmpty() && MISSING !in it }.toJsonArray())
+            put("notes", ability.array("notes_loc").map { (it as String).resolve(values, heroValues, ownSource, unknown = MISSING) }.filter { it.isNotEmpty() && MISSING !in it }.toJsonArray())
             // the datafeed keeps texts and values of upgrades the game no longer has, only the flags are current
             put("scepter", ability.string("scepter_loc").takeIf { hasScepter }?.resolve(values, heroValues, ValueSource.SCEPTER)?.ifEmpty { null })
             put("shard", ability.string("shard_loc").takeIf { hasShard }?.resolve(values, heroValues, ValueSource.SHARD)?.ifEmpty { null })
@@ -226,8 +232,10 @@ internal object ValveHeroParser {
                 .flatMap { value -> value.array("bonuses").objects().map { bonus -> value.string("name") to bonus } }
                 .filter { (_, bonus) -> bonus.string("name") == talentName }
                 .toList()
-            // the token usually repeats the value name, but not always (bonus_armor_removed → armor_per_attack)
+            // the token usually repeats the value name or its end (bonus_stun_duration → explosion_stun_duration),
+            // but not always (bonus_armor_removed → armor_per_attack)
             val bonus = talentBonuses.firstOrNull { (name, _) -> name == valueName }?.second
+                ?: talentBonuses.firstOrNull { (name, _) -> name.endsWith("_$valueName") }?.second
                 ?: talentBonuses.map { it.second }.distinctBy { it["value"] }.singleOrNull()
             bonus?.let { abs((it["value"] as Number).toDouble()).format() } ?: UNKNOWN_VALUE
         }.cleanText()
@@ -272,7 +280,7 @@ internal object ValveHeroParser {
 
     // what one point of an attribute gives, checked against dota2.com (Abaddon 49-59, Bane 55-61) and the wiki tables
     private const val UNIVERSAL_DAMAGE_PER_POINT = 0.45
-    private const val MAGIC_RESIST_PER_INTELLIGENCE = 0.1
+    private const val MAGIC_RESIST_PER_INTELLIGENCE = 0.125 // since 7.42
 
     private const val UNKNOWN_VALUE = "?"
     private const val MISSING = "\u0000"
