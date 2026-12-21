@@ -74,6 +74,8 @@ data class GsiPlayer(
     @SerialName("team_name") val team: String? = null,
     val gold: Int = 0,
     @SerialName("gpm") val goldPerMinute: Int = 0,
+    @SerialName("gold_reliable") val reliableGold: Int = 0,
+    @SerialName("gold_unreliable") val unreliableGold: Int = 0,
 )
 
 @Serializable

@@ -153,6 +153,14 @@ class PlateBuilderTest {
     }
 
     @Test
+    fun `everything is bought while the gold goes to the buyback - still nothing to buy`() {
+        val plate = plate("blade_mail", -1500, "broadsword", "splintmail", "recipe_blade_mail")
+
+        assertThat(plate.missingGold).isEqualTo(0)
+        assertThat(plate.isReady).isFalse()
+    }
+
+    @Test
     fun `every real item is bought whole for exactly its price`() {
         val catalog = ResourceCatalog()
         val wrong = catalog.goals.filter { goal ->

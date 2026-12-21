@@ -64,6 +64,7 @@
     <string name="companion_advice_missing">Three enemies missing? Back off</string>
     <string name="companion_advice_alone">Don\'t cross the river without your team</string>
     <string name="companion_advice_health">Low health? Heal at once</string>
+    <string name="companion_advice_buyback">Late in the game keep gold for the\u00a0buyback</string>
     <string name="companion_advice_gold">Spend your gold before a fight</string>
     <string name="companion_advice_sooner">Get %1$s sooner</string>
     <string name="companion_advice_sooner_text">You had it at minute %1$d, pros usually at minute %2$d.</string>
@@ -97,6 +98,7 @@
     <string name="companion_death_missing">Over the river with three enemies missing</string>
     <string name="companion_death_alone">Over the river without the team</string>
     <string name="companion_death_health">Long with almost no health</string>
+    <string name="companion_death_buyback">Spent the gold of the\u00a0buyback before the\u00a0death</string>
     <string name="companion_death_gold">%1$s gold was not spent</string>
     <string name="companion_purchases">Purchases</string>
     <string name="companion_purchase_sooner">%1$d\u00a0min before the pros</string>
@@ -152,6 +154,13 @@
     <string name="companion_recipe">Recipe</string>
     <string name="companion_for_item">for %1$s</string>
     <string name="companion_secret_shop">Secret shop</string>
+    <string name="companion_save_buyback">Save for buyback</string>
+    <string name="companion_late_clock">40\u00a0minutes: one fight decides</string>
+    <string name="companion_late_own">Your barracks fell: keep the\u00a0buyback</string>
+    <string name="companion_late_enemy">Enemy barracks fell: go only with a\u00a0buyback</string>
+    <string name="companion_buyback_kept">Buyback gold kept</string>
+    <string name="companion_buyback_left">The buyback stays</string>
+    <string name="companion_buyback_cooldown">Buyback in %1$s, the\u00a0gold goes to items</string>
     <string name="companion_until_buyback">To buyback</string>
     <string name="companion_has_buyback">Buyback is ready</string>
     <string name="companion_bought">%1$s bought</string>
@@ -165,6 +174,7 @@
     <string name="companion_pick_next">Next %1$s</string>
     <string name="companion_pick_next_recipe">Next the recipe</string>
     <string name="companion_pick_missing">%1$s more</string>
+    <string name="companion_pick_missing_buyback">%1$s more with buyback</string>
     <string name="companion_pick_enough">enough gold</string>
     <string name="companion_pick_others">Other options</string>
     <string name="companion_pick_build">Build %1$s</string>

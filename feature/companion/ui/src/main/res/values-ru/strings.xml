@@ -63,6 +63,7 @@
     <string name="companion_advice_missing">Не\u00a0видно троих? Отходи</string>
     <string name="companion_advice_alone">Не\u00a0ходи за\u00a0реку без команды</string>
     <string name="companion_advice_health">Мало здоровья? Сразу лечись</string>
+    <string name="companion_advice_buyback">В\u00a0конце игры держи золото на\u00a0выкуп</string>
     <string name="companion_advice_gold">Трать золото до\u00a0драки</string>
     <string name="companion_advice_sooner">Собери %1$s раньше</string>
     <string name="companion_advice_sooner_text">У\u00a0тебя на\u00a0%1$d-й минуте, у\u00a0профи обычно на\u00a0%2$d-й.</string>
@@ -98,6 +99,7 @@
     <string name="companion_death_missing">За\u00a0рекой, а\u00a0троих врагов не\u00a0было видно</string>
     <string name="companion_death_alone">Без команды за\u00a0рекой</string>
     <string name="companion_death_health">Долго почти без здоровья</string>
+    <string name="companion_death_buyback">Перед смертью потратил золото на\u00a0выкуп</string>
     <string name="companion_death_gold">На\u00a0руках было %1$s золота</string>
     <string name="companion_purchases">Покупки</string>
     <string name="companion_purchase_sooner">на\u00a0%1$d\u00a0мин раньше профи</string>
@@ -153,6 +155,13 @@
     <string name="companion_recipe">Рецепт</string>
     <string name="companion_for_item">для %1$s</string>
     <string name="companion_secret_shop">Секретная лавка</string>
+    <string name="companion_save_buyback">Копи на\u00a0выкуп</string>
+    <string name="companion_late_clock">40\u00a0минут: одна драка решает</string>
+    <string name="companion_late_own">Упал твой барак: держи выкуп</string>
+    <string name="companion_late_enemy">Упал барак врага: иди только с\u00a0выкупом</string>
+    <string name="companion_buyback_kept">Выкуп в\u00a0запасе</string>
+    <string name="companion_buyback_left">Выкуп останется</string>
+    <string name="companion_buyback_cooldown">Выкуп через %1$s, золото в\u00a0вещи</string>
     <string name="companion_until_buyback">До выкупа</string>
     <string name="companion_has_buyback">Выкуп есть</string>
     <string name="companion_bought">Куплен %1$s</string>
@@ -166,6 +175,7 @@
     <string name="companion_pick_next">Дальше %1$s</string>
     <string name="companion_pick_next_recipe">Дальше рецепт</string>
     <string name="companion_pick_missing">ещё %1$s</string>
+    <string name="companion_pick_missing_buyback">ещё %1$s с\u00a0выкупом</string>
     <string name="companion_pick_enough">хватает</string>
     <string name="companion_pick_others">Другие варианты</string>
     <string name="companion_pick_build">Собирать %1$s</string>

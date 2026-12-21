@@ -166,6 +166,55 @@ class StoryTellerTest {
     }
 
     @Test
+    fun `late in the match a purchase took the buyback and the death was long`() {
+        fun spend(long: Boolean = true, hasCooldown: Boolean = false, deaths: Int = 1) {
+            val cost = { me: GsiHero -> me.copy(buybackCost = 1000, buybackCooldown = if (hasCooldown) 300 else 0) }
+            send { packet(it, 3000, HOME, hero = cost, player = { me -> me.copy(deaths = deaths - 1) }) }
+            send { packet(it, 600, HOME, hero = cost, player = { me -> me.copy(deaths = deaths - 1) }) }
+            fight(listOf(100, 50), at = HOME, gold = 600, respawn = if (long) 50 else 30, deaths = deaths, hero = cost)
+        }
+        clock = 2400
+        spend()
+        spend(long = false, deaths = 2)
+        spend(hasCooldown = true, deaths = 3)
+        assertThat(story.deaths.map { it.causes }).containsExactly(listOf(DeathCause.NO_BUYBACK), emptyList<DeathCause>(), emptyList<DeathCause>()).inOrder()
+    }
+
+    @Test
+    fun `the gold that bought the buyback back is not a cause, nor is the gold kept for the buyback`() {
+        val cost = { me: GsiHero -> me.copy(buybackCost = 1000) }
+        clock = 2400
+        // bought, given back, and later a little was spent
+        send { packet(it, 3000, HOME, hero = cost) }
+        send { packet(it, 600, HOME, hero = cost) }
+        send { packet(it, 1100, HOME, hero = cost) }
+        send { packet(it, 900, HOME, hero = cost) }
+        fight(listOf(100, 50), at = HOME, gold = 900, respawn = 50, hero = cost)
+        // 4550 is more than the buyback and the dearest part, but not with what a death takes
+        val unreliable = { me: GsiPlayer -> me.copy(deaths = 1, reliableGold = 0, unreliableGold = 4550) }
+        send { packet(it, 4550, HOME, hero = cost, player = unreliable) }
+        fight(listOf(100, 50), at = HOME, gold = 4550, respawn = 50, deaths = 2, hero = cost)
+
+        assertThat(story.deaths.map { it.causes }).containsExactly(emptyList<DeathCause>(), emptyList<DeathCause>())
+    }
+
+    @Test
+    fun `before the late game, or long after the purchase, the buyback is not the cause`() {
+        val cost = { me: GsiHero -> me.copy(buybackCost = 1000) }
+        send { packet(it, 3000, HOME, hero = cost) }
+        send { packet(it, 600, HOME, hero = cost) }
+        fight(listOf(100, 50), at = HOME, gold = 600, respawn = 50, hero = cost)
+
+        clock = 2400
+        send { packet(it, 3000, HOME, hero = cost, player = { me -> me.copy(deaths = 1) }) }
+        send { packet(it, 600, HOME, hero = cost, player = { me -> me.copy(deaths = 1) }) }
+        repeat(121) { send { packet(it, 600, HOME, hero = cost, player = { me -> me.copy(deaths = 1) }) } }
+        fight(listOf(100, 50), at = HOME, gold = 600, respawn = 50, deaths = 2, hero = cost)
+
+        assertThat(story.deaths.map { it.causes }).containsExactly(emptyList<DeathCause>(), emptyList<DeathCause>())
+    }
+
+    @Test
     fun `Black King Bar was ready`() {
         val enemy = { _: Int -> listOf(ally(HOME + 100f), GsiMark("minimap_enemyicon", 3, "npc_dota_hero_1", HOME.x + 300f, HOME.y)) }
         fun bar(isReady: Boolean) = SCROLL + ("slot0" to GsiItem("item_black_king_bar", OWN_ID, isReady))

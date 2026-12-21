@@ -35,9 +35,10 @@ internal class PlateBuilder(private val catalog: Catalog) {
 
         val ordinary = purchases.flatten().filterNot(Purchase::isSecret)
         val isOrdinaryFirst = shop == SecretShop.LAST && whole.isSecret && ordinary.isNotEmpty()
-        val next = if (gold >= whole.cost && !isOrdinaryFirst) whole else choose(if (isOrdinaryFirst) ordinary else purchases.flatten(), gold, shown?.takeIf { it.item == goal })
+        // everything may be bought while the gold is below zero: it goes to the buyback
+        val next = if ((purchases.isEmpty() || gold >= whole.cost) && !isOrdinaryFirst) whole else choose(if (isOrdinaryFirst) ordinary else purchases.flatten(), gold, shown?.takeIf { it.item == goal })
 
-        val missingGold = maxOf(0, next.cost - gold)
+        val missingGold = if (missing.isEmpty()) 0 else maxOf(0, next.cost - gold)
         val isSecret = next.isSecret && shop != SecretShop.HERE
         return Plate.Goal(
             item = goal,

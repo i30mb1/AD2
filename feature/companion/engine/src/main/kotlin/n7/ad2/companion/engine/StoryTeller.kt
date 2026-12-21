@@ -8,6 +8,7 @@ class StoryTeller(private val catalog: Catalog) {
     private val purchases = Purchases(catalog)
     private val deathWatch = DeathWatch()
     private val enemies = EnemyWatch(catalog)
+    private val late = LateWatch()
 
     private val bought = LinkedHashMap<String, StoryPurchase>()
     private val deaths = mutableListOf<StoryDeath>()
@@ -26,6 +27,17 @@ class StoryTeller(private val catalog: Catalog) {
     private var isTurbo = false
     private var isWhole = true
 
+    /** The last packet of the life: the gold, what the buyback costs and when it is there again. */
+    private var aliveGold: Int? = null
+    private var buybackCost = 0
+    private var buybackCooldown = 0
+
+    /** Seconds on the clock when a purchase took the gold of the buyback. */
+    private var spentBuybackAt: Int? = null
+
+    /** The gold and the prices of everything the player has. */
+    private var worth = 0
+
     /** @param now wall time of the packet in milliseconds */
     fun add(packet: GsiPacket, now: Long) {
         val map = packet.map ?: return
@@ -42,6 +54,7 @@ class StoryTeller(private val catalog: Catalog) {
         clock = map.clock ?: clock
         isRadiant = packet.player?.team != "dire"
         packet.buildings[packet.player?.team]?.firstTower()?.let { isTurbo = it != TOWER_HEALTH }
+        if (map.state == "DOTA_GAMERULES_STATE_GAME_IN_PROGRESS") late.update(packet, isTurbo)
         val hero = packet.hero ?: return
         look(packet, hero, isAway, now)
         live(packet, hero, time)
@@ -59,6 +72,7 @@ class StoryTeller(private val catalog: Catalog) {
     private fun look(packet: GsiPacket, hero: GsiHero, isAway: Boolean, now: Long) {
         val items = packet.items ?: return
         val owned = purchases.update(items, packet.player?.gold ?: 0, isKept = hero.name == "npc_dota_hero_lone_druid", now = now, hasScepter = hero.hasScepter)
+        worth = (packet.player?.gold ?: 0) + owned.entries.sumOf { (name, count) -> catalog.price(name) * count }
         val known = hero.name?.let(catalog::hero)
         val isEaten = hero.hasScepter && SCEPTER in bought && SCEPTER !in owned
         val inside = listOfNotNull("aghanims_shard".takeIf { hero.hasShard }, "ultimate_scepter_2".takeIf { isEaten })
@@ -93,6 +107,15 @@ class StoryTeller(private val catalog: Catalog) {
     private fun live(packet: GsiPacket, hero: GsiHero, time: Int) {
         val isCounted = deathWatch.update(hero, packet.player?.deaths ?: 0) != null
         if (hero.isAlive) {
+            val gold = packet.player?.gold ?: 0
+            val before = aliveGold
+            val isSpent = before != null && hero.buybackCost > 0 && hero.buybackCooldown == 0 && before >= hero.buybackCost && gold < hero.buybackCost
+            if (isSpent && before - gold >= SPENT) spentBuybackAt = clock
+            // given back to the shop, or earned again
+            if (gold >= hero.buybackCost) spentBuybackAt = null
+            aliveGold = gold
+            buybackCost = hero.buybackCost
+            buybackCooldown = hero.buybackCooldown
             fallen?.let { if (isFallenListed) deaths += it.copy(seconds = clock - it.at) }
             fallen = null
             isFallenListed = false
@@ -104,6 +127,8 @@ class StoryTeller(private val catalog: Catalog) {
             fallen = fall(hero, time, moment(packet, hero, time).near)
             moments.clear()
         }
+        // the gold of the next life is counted from its first packet
+        aliveGold = null
         if (isCounted && fallen != null) isFallenListed = true
     }
 
@@ -120,13 +145,16 @@ class StoryTeller(private val catalog: Catalog) {
             time = time,
             health = hero.healthPercent,
             gold = gold,
-            freeGold = gold - if (hero.buybackCooldown == 0) hero.buybackCost else 0,
+            freeGold = gold - if (hero.buybackCooldown == 0) hero.buybackCost + lateLoss(packet, hero) else 0,
             near = near,
             missing = if (isOver && missing.size >= MANY && friends.count { it < NEAR } < 2) missing else emptySet(),
             isAlone = isOver && friends.isNotEmpty() && friends.none { it < HELP },
             isBarReady = canAct && near.isNotEmpty() && HERO_SLOTS.any { packet.items?.get(it)?.run { isReady && name == BAR } == true },
         )
     }
+
+    /** Late in the match the plate keeps what a death takes too: keeping it is no mistake. */
+    private fun lateLoss(packet: GsiPacket, hero: GsiHero) = if (late.why == null) 0 else deathLoss(hero.buybackCost, packet.player?.reliableGold ?: 0, worth)
 
     /** The river is not straight: in the side lanes it is closer to the enemies. */
     private fun isOverRiver(place: Point) = (if (isRadiant) 1 else -1) * (place.x + place.y) > OVER_RIVER + BEND * abs(place.x - place.y)
@@ -138,7 +166,8 @@ class StoryTeller(private val catalog: Catalog) {
         val start = fight.indexOfLast { it.health >= best - SCRATCH }
         // null: the packets were late and nobody saw how it began
         val before = fight.getOrNull(start)
-        val causes = if (before == null) {
+        val isBuybackSpent = isBuybackSpent(hero.respawnSeconds)
+        val causes = listOfNotNull(DeathCause.NO_BUYBACK.takeIf { isBuybackSpent }) + if (before == null) {
             emptyList()
         } else {
             val after = fight.drop(start + 1)
@@ -149,10 +178,18 @@ class StoryTeller(private val catalog: Catalog) {
                 DeathCause.ENEMIES_MISSING.takeIf { before.missing.any(came::contains) },
                 DeathCause.ALONE.takeIf { before.isAlone },
                 DeathCause.LOW_HEALTH.takeIf { hero.name != ALWAYS_WEAK && weak.longest { true } >= WEAK_LONG },
-                DeathCause.GOLD_UNSPENT.takeIf { before.freeGold >= MUCH_GOLD },
+                // the gold was spent in the fight, on the wrong thing
+                DeathCause.GOLD_UNSPENT.takeIf { before.freeGold >= MUCH_GOLD && !isBuybackSpent },
             )
         }
         return StoryDeath(clock, hero.place?.let { MapShare(it.shareX, it.shareY) }, 0, (before ?: moments.last()).gold, causes)
+    }
+
+    /** One fight decided the match, the death was long and a purchase shortly before it took the buyback. */
+    private fun isBuybackSpent(respawn: Int): Boolean {
+        val gold = aliveGold ?: return false
+        val spentAt = spentBuybackAt ?: return false
+        return late.why != null && respawn >= LONG_DEATH && buybackCooldown == 0 && gold < buybackCost && clock - spentAt <= SPENT_BEFORE
     }
 
     /** Seconds of the longest piece where it was so all the time. */
@@ -191,6 +228,15 @@ class StoryTeller(private val catalog: Catalog) {
 
         /** The dearest part, Sacred Relic, is 3400: the player is not waiting for it. */
         const val MUCH_GOLD = 3500
+
+        /** A purchase of so much gold took the buyback. */
+        const val SPENT = 500
+
+        /** Seconds between that purchase and the death. */
+        const val SPENT_BEFORE = 120
+
+        /** Seconds of the death: a short one is no reason to buy back. */
+        const val LONG_DEATH = 40
 
         /** Dota does not send a taunt, the longest one is a little shorter. */
         const val BAR_LONG = 5

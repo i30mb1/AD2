@@ -533,6 +533,124 @@ class MatchTrackerTest {
         assertThat(goal.isReady).isTrue()
     }
 
+    // one fight decides the match
+
+    private fun late(clock: Int, gold: Int, reliable: Int = gold, cooldown: Int = 0, items: Map<String, GsiItem> = SCROLL, minimap: List<GsiMark> = barracks(), towerHealth: Int = 1800) =
+        packet(clock, gold, items = items, minimap = minimap, towerHealth = towerHealth, player = { it.copy(reliableGold = reliable, unreliableGold = gold - reliable) }, hero = { it.copy(buybackCost = 800, buybackCooldown = cooldown) })
+
+    private fun barracks(radiant: Int = 6, dire: Int = 6) =
+        (1..radiant).map { GsiMark("minimap_racks45", 2, "npc_dota_goodguys_melee_rax_$it", 0f, 0f) } +
+            (1..dire).map { GsiMark("minimap_racks90", 3, "npc_dota_badguys_range_rax_$it", 0f, 0f) }
+
+    @Test
+    fun `from the fortieth minute the plate keeps the buyback`() {
+        play(late(2390, gold = 1700))
+        tracker.pickGoal("black_king_bar", now)
+        assertThat(goal.late).isNull()
+        assertThat(goal.isReady).isTrue()
+
+        send(late(2400, gold = 1700))
+        assertThat(goal.late).isEqualTo(LateBuyback(LateGame.CLOCK, saving = 0))
+        // the same part stays on the plate
+        assertThat(goal.buy?.valve).isEqualTo("mithril_hammer")
+        assertThat(goal.missingGold).isEqualTo(700)
+
+        // 500 of unreliable gold: a death takes 12 of it
+        send(late(2401, gold = 500, reliable = 0))
+        assertThat(goal.late).isEqualTo(LateBuyback(LateGame.CLOCK, saving = 312))
+
+        send(late(2402, gold = 2400))
+        assertThat(goal.late).isEqualTo(LateBuyback(LateGame.CLOCK, saving = 0))
+        assertThat(goal.isReady).isTrue()
+    }
+
+    @Test
+    fun `gold that a death takes is put aside too, unless it is reliable`() {
+        // the worth is 850 of gold and 2250 of Blink: a death takes 77 of the unreliable gold
+        play(late(2400, gold = 850, reliable = 100, items = SCROLL + slots("blink")))
+        tracker.pickGoal("black_king_bar", now)
+        assertThat(goal.late?.saving).isEqualTo(27)
+
+        send(late(2401, gold = 850, reliable = 850, items = SCROLL + slots("blink")))
+        assertThat(goal.late?.saving).isEqualTo(0)
+    }
+
+    @Test
+    fun `two deaths that took no gold - it is not feared any more`() {
+        fun die(clock: Int, deaths: Int) = repeat(3) {
+            send(late(clock + it, gold = 2100, reliable = 100).let { p -> p.copy(player = p.player!!.copy(deaths = deaths), hero = p.hero!!.dead(60)) })
+        }
+        play(late(2400, gold = 2100, reliable = 100))
+        tracker.pickGoal("black_king_bar", now)
+        die(2401, deaths = 1)
+        // 810 of gold: a death takes 20 of it
+        send(late(2404, gold = 810, reliable = 100))
+        assertThat(goal.late?.saving).isEqualTo(10)
+
+        send(late(2405, gold = 2100, reliable = 100).let { it.copy(player = it.player!!.copy(deaths = 1)) })
+        die(2406, deaths = 2)
+        send(late(2409, gold = 810, reliable = 100).let { it.copy(player = it.player!!.copy(deaths = 2)) })
+        assertThat(goal.late?.saving).isEqualTo(0)
+    }
+
+    @Test
+    fun `Aegis brings the hero back - no gold was lost, the plate does not change`() {
+        play(late(2400, gold = 810, reliable = 100))
+        tracker.pickGoal("black_king_bar", now)
+        send(late(2401, gold = 810, reliable = 100).let { it.copy(hero = it.hero!!.dead(5)) })
+
+        assertThat(goal.late?.saving).isEqualTo(10)
+    }
+
+    @Test
+    fun `six items late in the match - what a death takes is kept too`() {
+        val items = listOf("phase_boots", "blade_mail", "black_king_bar", "heavens_halberd", "assault", "desolator")
+        val worth = 700 + items.sumOf { FakeCatalog.get(it).cost }
+        play(late(2400, gold = 700, reliable = 100, items = six))
+
+        assertThat(tracker.state.match?.plate).isEqualTo(Plate.SaveForBuyback(800 + worth / 40 - 700))
+    }
+
+    @Test
+    fun `right after a buyback the gold goes to items`() {
+        play(late(2400, gold = 1700, cooldown = 400))
+        tracker.pickGoal("black_king_bar", now)
+        assertThat(goal.late).isEqualTo(LateBuyback(LateGame.CLOCK, saving = 0, cooldown = 400))
+        assertThat(goal.isReady).isTrue()
+
+        send(late(2401, gold = 1700, cooldown = 60))
+        assertThat(goal.late).isEqualTo(LateBuyback(LateGame.CLOCK, saving = 0))
+        assertThat(goal.isReady).isFalse()
+    }
+
+    @Test
+    fun `a fallen barracks decides it, in Turbo too, but not a mark missing for a moment`() {
+        play(late(1200, gold = 500, towerHealth = 1300))
+        tracker.pickGoal("black_king_bar", now)
+        send(late(2500, gold = 500, towerHealth = 1300))
+        send(late(2501, gold = 500, towerHealth = 1300, minimap = barracks(dire = 5)))
+        send(late(2502, gold = 500, towerHealth = 1300))
+        assertThat(goal.late).isNull()
+
+        repeat(3) { send(late(2503 + it, gold = 500, towerHealth = 1300, minimap = barracks(dire = 5))) }
+        assertThat(goal.late).isEqualTo(LateBuyback(LateGame.ENEMY_BARRACKS, saving = 312))
+        send(late(2506, gold = 500, towerHealth = 1300, minimap = emptyList()))
+        assertThat(goal.late?.why).isEqualTo(LateGame.ENEMY_BARRACKS)
+    }
+
+    @Test
+    fun `the own barracks, and never in trying a hero`() {
+        play(late(1200, gold = 500))
+        tracker.pickGoal("black_king_bar", now)
+        repeat(3) { send(late(1201 + it, gold = 500, minimap = barracks(radiant = 4))) }
+        assertThat(goal.late?.why).isEqualTo(LateGame.OWN_BARRACKS)
+
+        val demo = MatchTracker(FakeCatalog, PLACES)
+        val packet = late(2500, gold = 500).let { it.copy(map = it.map!!.copy(name = "hero_demo_main")) }
+        repeat(3) { demo.onPacket(packet, now + it * 1000L) }
+        assertThat((demo.pickGoal("black_king_bar", now + 3000).match?.plate as Plate.Goal).late).isNull()
+    }
+
     // the end and the next one
 
     private fun end(winner: String = "radiant", id: String = "77", player: (GsiPlayer) -> GsiPlayer = { it }) =

@@ -105,6 +105,14 @@ internal class TrackedMatch(private val id: String, private val catalog: Catalog
     private val baseExit = BaseExit()
     private val enemies = EnemyWatch(catalog)
     private val leftovers = Leftovers(catalog)
+    private val late = LateWatch()
+
+    /** Deaths of this match that took no unreliable gold, as in New Player Mode: after two of them it is not put aside for. */
+    private var freeDeaths = 0
+    private var unreliableAlive = 0
+
+    /** The least unreliable gold of the death that is going on. */
+    private var unreliableDead: Int? = null
 
     private var packet = GsiPacket()
     private var packetAt: Long? = null
@@ -267,6 +275,8 @@ internal class TrackedMatch(private val id: String, private val catalog: Catalog
         forgotten = if (map.isHeroDemo) null else packet.items?.let { leftovers.update(it, purchases::isOwn, knownHero, gameTime) }
         candidates.forget(purchases.undone)
         death = deaths.update(hero, player.deaths)
+        watchDeathLoss()
+        if (phase == Phase.PLAY) late.update(packet, isTurbo)
         val rivals = enemies.show(gameTime).map(Enemy::hero)
         against = rivals.flatMap { rival -> catalog.against.mapNotNull { (item, heroes) -> heroes[rival.valve]?.let { Triple(item, rival, it) } } }
             .sortedBy { (_, _, times) -> times }.associate { (item, rival) -> item to rival }
@@ -292,13 +302,42 @@ internal class TrackedMatch(private val id: String, private val catalog: Catalog
         if (goal != null) {
             val shown = plate as? Plate.Goal
             val canBuyBack = hero.buybackCooldown == 0 && hero.buybackCost in 1..player.gold
-            val next = if (canBuyBack && death?.isShort == false) planWithBuyback(goal, shown) else build(goal, player.gold, shown)
+            val reserve = late.why?.let(::reserve)
+            val next = when {
+                canBuyBack && death?.isShort == false -> planWithBuyback(goal, shown)
+                reserve != null -> build(goal, player.gold - reserve.second, shown).copy(late = reserve.first)
+                else -> build(goal, player.gold, shown)
+            }
             plate = if (now < unsureUntil) next.copy(isReady = false) else next
         } else if (isFull()) {
-            plate = Plate.SaveForBuyback(maxOf(0, hero.buybackCost - player.gold)).takeIf { hero.buybackCooldown == 0 }
+            val kept = late.why?.let(::reserve)?.second ?: hero.buybackCost
+            plate = Plate.SaveForBuyback(maxOf(0, kept - player.gold)).takeIf { hero.buybackCooldown == 0 }
         } else {
             // nothing to advise, but the player may have a plan
             plate = Plate.Question(emptyList(), null).takeIf { hero.name != null }
+        }
+    }
+
+    /** One fight decides the match: what the plate says about the buyback, and how much of the gold is not for items. */
+    private fun reserve(why: LateGame): Pair<LateBuyback, Int>? {
+        if (hero.buybackCooldown > SOON) return LateBuyback(why, saving = 0, cooldown = hero.buybackCooldown) to 0
+        val cost = hero.buybackCost.takeIf { it > 0 } ?: return null
+        // dead, it has been taken already; Aegis and Wraith King take nothing, but they are not counted deaths
+        val loss = if (death != null || freeDeaths >= FREE_DEATHS) 0 else deathLoss(cost, player.reliableGold, netWorth())
+        val kept = cost + loss
+        return LateBuyback(why, saving = maxOf(0, kept - player.gold)) to kept
+    }
+
+    private fun netWorth() = player.gold + owned.entries.sumOf { (name, count) -> catalog.price(name) * count }
+
+    /** Aegis and Wraith King are not deaths, so only the counted ones are looked at. */
+    private fun watchDeathLoss() {
+        if (hero.isAlive) {
+            unreliableDead?.let { least -> if (unreliableAlive >= NOTICED && least >= unreliableAlive - KEPT) freeDeaths++ }
+            unreliableDead = null
+            unreliableAlive = player.unreliableGold
+        } else if (death != null) {
+            unreliableDead = minOf(unreliableDead ?: player.unreliableGold, player.unreliableGold)
         }
     }
 
@@ -427,6 +466,15 @@ internal class TrackedMatch(private val id: String, private val catalog: Catalog
         /** The first tower of an ordinary game, in Turbo it has less. */
         const val TOWER_HEALTH = 1800
         const val AT_SHOP = 2000f
+        /** Seconds of the cooldown of the buyback: it will be there before the next fight. */
+        const val SOON = 60
+
+        /** A gold of the last moment may hide one loss. */
+        const val FREE_DEATHS = 2
+
+        /** Unreliable gold whose loss would be seen, and what may be gained in the same moment. */
+        const val NOTICED = 50
+        const val KEPT = 10
         const val TELEPORT_FROM = 180
         const val TELEPORT_PRICE = 100
         val HERO_SLOTS = 0..5

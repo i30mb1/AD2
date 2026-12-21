@@ -4,6 +4,13 @@ internal const val ITEM = "item_"
 internal const val RECIPE = "recipe_"
 internal const val EMPTY = "empty"
 
+/** What the shop takes for a thing of [Purchases.update], 0 when it is not known. */
+internal fun Catalog.price(name: String): Int = if (name.startsWith(RECIPE)) {
+    item(name.removePrefix(RECIPE))?.recipeCost ?: 0
+} else {
+    item(name)?.cost ?: 0
+}
+
 /** Keeps what the player has bought: on the hero, in the stash and, unseen, with the courier. */
 internal class Purchases(private val catalog: Catalog) {
 
@@ -75,11 +82,7 @@ internal class Purchases(private val catalog: Catalog) {
         return index >= 0
     }
 
-    private fun price(name: String): Int = if (name.startsWith(RECIPE)) {
-        catalog.item(name.removePrefix(RECIPE))?.recipeCost ?: 0
-    } else {
-        catalog.item(name)?.cost ?: 0
-    }
+    private fun price(name: String): Int = catalog.price(name)
 
     private companion object {
         val PLACES = (0..8).map { "slot$it" } + (0..5).map { "stash$it" }

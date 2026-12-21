@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import n7.ad2.companion.engine.Hero
 import n7.ad2.companion.engine.Item
+import n7.ad2.companion.engine.LateGame
 import n7.ad2.companion.engine.Part
 import n7.ad2.companion.engine.Plate
 import n7.ad2.companion.engine.StartItem
@@ -51,6 +52,9 @@ internal fun LivePlate(
 @Composable
 private fun GoalPlate(goal: Plate.Goal, enemy: Hero?, onOpen: (() -> Unit)?, modifier: Modifier, minHeight: Dp) {
     val isEnough = goal.missingGold == 0
+    val late = goal.late
+    val cooldown = late?.cooldown
+    val saving = late?.saving?.takeIf { cooldown == null && it > 0 }
     val ink = if (goal.isReady) Palette.dark else Palette.ink
     val quietInk = if (goal.isReady) Palette.darkDim else Palette.dim
     Column(
@@ -66,6 +70,7 @@ private fun GoalPlate(goal: Plate.Goal, enemy: Hero?, onOpen: (() -> Unit)?, mod
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 val label = when {
                     goal.isBought -> stringResource(R.string.companion_bought_all)
+                    saving != null -> stringResource(R.string.companion_save_buyback)
                     isEnough -> stringResource(R.string.companion_enough)
                     goal.buy == null -> stringResource(R.string.companion_until_recipe)
                     else -> stringResource(R.string.companion_until_item, itemName(goal.buy))
@@ -73,9 +78,14 @@ private fun GoalPlate(goal: Plate.Goal, enemy: Hero?, onOpen: (() -> Unit)?, mod
                 Body(label, 22, Modifier.weight(1f), ink, FontWeight.Medium, maxLines = 1)
                 if (onOpen != null) Glyph(R.drawable.companion_ic_next, 24.dp, Modifier.offset(5.dp), quietInk)
             }
-            if (isEnough) BigName(itemName(goal.buy), Modifier.padding(top = 12.dp), ink) else MissingGold(goal.missingGold)
+            if (isEnough) BigName(itemName(goal.buy), Modifier.padding(top = 12.dp), ink) else MissingGold(saving ?: goal.missingGold)
             val note = when {
+                // the number counts only the gold above the buyback: that is said first
+                late != null && saving != null -> stringResource(late.why.text)
+                late != null && cooldown == null && !isEnough -> stringResource(R.string.companion_buyback_kept)
                 goal.isSecretShop -> stringResource(R.string.companion_secret_shop)
+                cooldown != null -> stringResource(R.string.companion_buyback_cooldown, clockText(cooldown).text)
+                late != null -> stringResource(R.string.companion_buyback_left)
                 goal.buy == null -> stringResource(R.string.companion_for_item, goal.item.name)
                 enemy != null && !goal.isBought -> stringResource(R.string.companion_goal_against, goal.item.name, enemy.name)
                 else -> null
@@ -85,6 +95,13 @@ private fun GoalPlate(goal: Plate.Goal, enemy: Hero?, onOpen: (() -> Unit)?, mod
         Chain(goal, Modifier.padding(top = 4.dp))
     }
 }
+
+private val LateGame.text: Int
+    get() = when (this) {
+        LateGame.CLOCK -> R.string.companion_late_clock
+        LateGame.OWN_BARRACKS -> R.string.companion_late_own
+        LateGame.ENEMY_BARRACKS -> R.string.companion_late_enemy
+    }
 
 @Composable
 private fun MissingGold(gold: Int) {

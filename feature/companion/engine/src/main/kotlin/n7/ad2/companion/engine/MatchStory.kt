@@ -50,6 +50,9 @@ enum class DeathCause {
 
     /** The fight began with more gold than any part of an item costs. */
     GOLD_UNSPENT,
+
+    /** One fight decided the match, and a purchase shortly before a long death took the gold of the buyback. */
+    NO_BUYBACK,
 }
 
 /** One thing to do better in the next match. */
@@ -68,7 +71,10 @@ fun MatchStory.isWholeIn(summary: MatchSummary): Boolean = isWhole && summary.is
 /** null when nothing is sure: no advice is better than a made up one. */
 fun MatchStory.advice(summary: MatchSummary, hero: Hero?, catalog: Catalog): Advice? {
     if (!isWholeIn(summary)) return null
-    val (cause, times) = deaths.flatMap(StoryDeath::causes).groupingBy { it }.eachCount().toSortedMap().maxByOrNull { it.value }?.toPair() ?: return sooner(hero, catalog)
+    val counts = deaths.flatMap(StoryDeath::causes).groupingBy { it }.eachCount()
+    // a lost match may have been lost by the one buyback that was not there
+    counts[DeathCause.NO_BUYBACK]?.takeIf { summary.isWin == false }?.let { return Advice.Deaths(DeathCause.NO_BUYBACK, it, deaths.size) }
+    val (cause, times) = counts.toSortedMap().maxByOrNull { it.value }?.toPair() ?: return sooner(hero, catalog)
     return if (times >= HABIT) Advice.Deaths(cause, times, deaths.size) else sooner(hero, catalog)
 }
 

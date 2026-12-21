@@ -14,8 +14,9 @@ class AdviceTest {
         isTurbo: Boolean = false,
         isFinished: Boolean = true,
         until: Int = 2400,
+        isWin: Boolean = true,
     ): Advice? {
-        val summary = MatchSummary("1", LEGION, isFinished, true, 0, deaths.size, 0, durationSeconds = 2400, goldPerMinute = 0, lastHits = 0, items = emptyList(), isComplete = false)
+        val summary = MatchSummary("1", LEGION, isFinished, isWin, 0, deaths.size, 0, durationSeconds = 2400, goldPerMinute = 0, lastHits = 0, items = emptyList(), isComplete = false)
         val story = MatchStory(purchases, deaths.map { StoryDeath(600, null, 30, 0, it) }, isRadiant = true, isTurbo = isTurbo, isWhole = isWhole, until = until)
         return story.advice(summary, hero, FakeCatalog)
     }
@@ -36,6 +37,15 @@ class AdviceTest {
     fun `once is not a habit`() {
         assertThat(advice(listOf(DeathCause.ALONE), listOf(DeathCause.LOW_HEALTH))).isNull()
         assertThat(advice()).isNull()
+    }
+
+    @Test
+    fun `a lost match - once without the buyback is enough`() {
+        val alone = listOf(DeathCause.ALONE)
+        val spent = listOf(DeathCause.NO_BUYBACK)
+        assertThat(advice(alone, alone, spent, isWin = false)).isEqualTo(Advice.Deaths(DeathCause.NO_BUYBACK, times = 1, of = 3))
+        assertThat(advice(alone, alone, spent)).isEqualTo(Advice.Deaths(DeathCause.ALONE, times = 2, of = 3))
+        assertThat(advice(spent)).isNull()
     }
 
     @Test

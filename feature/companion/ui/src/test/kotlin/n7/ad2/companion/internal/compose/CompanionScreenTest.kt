@@ -35,6 +35,8 @@ import n7.ad2.companion.engine.Craft
 import n7.ad2.companion.engine.Death
 import n7.ad2.companion.engine.Enemy
 import n7.ad2.companion.engine.Forgotten
+import n7.ad2.companion.engine.LateBuyback
+import n7.ad2.companion.engine.LateGame
 import n7.ad2.companion.engine.LiveMatch
 import n7.ad2.companion.engine.MapShare
 import n7.ad2.companion.engine.Phase
@@ -229,6 +231,38 @@ class CompanionScreenTest {
         seen("700")
         state = live(playing.copy(plate = Plate.SaveForBuyback(0)))
         seen(R.string.companion_has_buyback)
+    }
+
+    @Test
+    fun `late in the match the plate keeps the buyback`() {
+        show(live(playing.copy(plate = needHammer.copy(late = LateBuyback(LateGame.CLOCK, saving = 640)))))
+        seen(R.string.companion_save_buyback)
+        seen("640")
+        seen(R.string.companion_late_clock)
+        gone("360")
+
+        state = live(playing.copy(plate = needHammer.copy(late = LateBuyback(LateGame.OWN_BARRACKS, saving = 0))))
+        seen(R.string.companion_until_item, "Mithril Hammer")
+        seen("360")
+        seen(R.string.companion_buyback_kept)
+
+        state = live(playing.copy(plate = hammerReady.copy(late = LateBuyback(LateGame.ENEMY_BARRACKS, saving = 0))))
+        seen(R.string.companion_buyback_left)
+
+        state = live(playing.copy(plate = needHammer.copy(late = LateBuyback(LateGame.ENEMY_BARRACKS, saving = 300))))
+        seen(R.string.companion_late_enemy)
+        state = live(playing.copy(plate = needHammer.copy(late = LateBuyback(LateGame.OWN_BARRACKS, saving = 300))))
+        seen(R.string.companion_late_own)
+
+        state = live(playing.copy(plate = needHammer.copy(late = LateBuyback(LateGame.CLOCK, saving = 0, cooldown = 400))))
+        seen(R.string.companion_buyback_cooldown, "6:40")
+
+        // the reason of the number is said before the shop
+        state = live(playing.copy(plate = needHammer.copy(isSecretShop = true, late = LateBuyback(LateGame.CLOCK, saving = 0))))
+        seen(R.string.companion_buyback_kept)
+        state = live(playing.copy(plate = needHammer.copy(late = LateBuyback(LateGame.CLOCK, saving = 0))))
+        openPick()
+        seen(R.string.companion_pick_missing_buyback, "360")
     }
 
     @Test

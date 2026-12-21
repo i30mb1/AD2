@@ -109,6 +109,8 @@ sealed interface Plate {
         val isSecretShop: Boolean = false,
         /** The gold is enough and there is nothing against buying right now: the golden plate. */
         val isReady: Boolean = false,
+        /** One fight decides the match: [missingGold] and [isReady] count only the gold above the buyback. */
+        val late: LateBuyback? = null,
     ) : Plate {
         /** Everything is paid for, the last things are on their way. */
         val isBought: Boolean get() = parts.isNotEmpty() && parts.all(Part::isOwned)
@@ -123,6 +125,15 @@ sealed interface Plate {
     /** All the places are taken by finished items: only the buyback is worth saving for. 0 - there is enough. */
     data class SaveForBuyback(val missingGold: Int) : Plate
 }
+
+/** Why one fight decides the match from now on. */
+enum class LateGame { CLOCK, OWN_BARRACKS, ENEMY_BARRACKS }
+
+/**
+ * @property saving gold to put aside before anything is bought, 0 - the buyback is kept
+ * @property cooldown seconds until the buyback is there again; while it is long, nothing is kept and the gold goes to items
+ */
+data class LateBuyback(val why: LateGame, val saving: Int, val cooldown: Int? = null)
 
 data class StartItem(val item: Item, val count: Int, val isOwned: Boolean)
 

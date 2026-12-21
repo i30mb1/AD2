@@ -194,6 +194,7 @@ private val DeathCause.advice: Int
         DeathCause.ALONE -> R.string.companion_advice_alone
         DeathCause.LOW_HEALTH -> R.string.companion_advice_health
         DeathCause.GOLD_UNSPENT -> R.string.companion_advice_gold
+        DeathCause.NO_BUYBACK -> R.string.companion_advice_buyback
     }
 
 @Composable
@@ -203,6 +204,7 @@ private fun DeathCause.text(death: StoryDeath): String = when (this) {
     DeathCause.ALONE -> stringResource(R.string.companion_death_alone)
     DeathCause.LOW_HEALTH -> stringResource(R.string.companion_death_health)
     DeathCause.GOLD_UNSPENT -> stringResource(R.string.companion_death_gold, goldText(death.gold))
+    DeathCause.NO_BUYBACK -> stringResource(R.string.companion_death_buyback)
 }
 
 // ---- purchases

@@ -20,11 +20,13 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
+import n7.ad2.companion.engine.DeathCause
 import n7.ad2.companion.engine.MapShare
 import n7.ad2.companion.engine.MatchReplay
 import n7.ad2.companion.engine.MatchStory
 import n7.ad2.companion.engine.ReplayHero
 import n7.ad2.companion.engine.ReplaySide
+import n7.ad2.companion.engine.StoryDeath
 import n7.ad2.companion.engine.StoryPurchase
 import n7.ad2.companion.internal.CompanionState
 import n7.ad2.companion.internal.OpenReplay
@@ -110,6 +112,14 @@ internal class MatchPageTest {
         // it was bought while the phone was away
         seen("Overwhelming Blink")
         gone(R.string.companion_deaths_seen, 4, 4)
+    }
+
+    @Test
+    fun `a lost match where the buyback was spent`() {
+        val spent = StoryDeath(2700, MapShare(.5f, .5f), 95, 600, listOf(DeathCause.NO_BUYBACK))
+        show(story.copy(deaths = story.deaths + spent, until = 2760), isWin = false)
+        seen(R.string.companion_advice_buyback)
+        seen(R.string.companion_death_buyback)
     }
 
     @Test

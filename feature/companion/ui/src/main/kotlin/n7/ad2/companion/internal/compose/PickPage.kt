@@ -113,7 +113,9 @@ private fun CurrentGoal(goal: Plate.Goal, enemy: Hero?) {
                 return@Row
             }
             val next = goal.buy?.let { stringResource(R.string.companion_pick_next, it.name) } ?: stringResource(R.string.companion_pick_next_recipe)
-            val gold = if (goal.missingGold > 0) stringResource(R.string.companion_pick_missing, goldText(goal.missingGold)) else stringResource(R.string.companion_pick_enough)
+            val isKeptForBuyback = goal.late?.cooldown == null && goal.late != null
+            val missing = if (isKeptForBuyback) R.string.companion_pick_missing_buyback else R.string.companion_pick_missing
+            val gold = if (goal.missingGold > 0) stringResource(missing, goldText(goal.missingGold)) else stringResource(R.string.companion_pick_enough)
             Body(next, 17, Modifier.weight(1f), weight = FontWeight.Medium)
             Body(gold, 17, color = Palette.gold, weight = FontWeight.SemiBold)
         }
