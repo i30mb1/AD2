@@ -5,9 +5,8 @@ plugins {
 }
 
 android {
-//    kotlin {
-//        explicitApi()
-//    }
+    // The library convention disables debug for this module.
+    testBuildType = "release"
 }
 
 dependencies {
