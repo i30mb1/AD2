@@ -6,9 +6,6 @@ on:
   pull_request:
     branches: [ master ]
 
-env:
-  GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx2g
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,47 +17,42 @@ jobs:
         uses: gradle/wrapper-validation-action@v1
 
       - name: set up Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           java-version: 17
-          distribution: 'oracle'
-          cache: gradle
+          distribution: temurin
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Cache Gradle packages
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
-          restore-keys: |
-            ${{ runner.os }}-gradle-
+      - name: Install required Android SDK packages
+        run: |
+          JAVA_HOME="$JAVA_HOME_21_X64" "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            'platforms;android-37.0' 'build-tools;36.0.0' 'ndk;28.2.13676358' 'cmake;3.22.1'
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/master' }}
 
-      - name: Generate local.properties file
-        shell: bash
-        env:
-          IS_CI: ${{ secrets.IS_CI }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+      - name: Generate a temporary signing key for CI builds
         run: |
-          echo isCI="$IS_CI" > local.properties
-          echo KEY_ALIAS="$KEY_ALIAS" >> local.properties
-          echo KEY_PASSWORD="$KEY_PASSWORD" >> local.properties
-          echo STORE_PASSWORD="$STORE_PASSWORD" >> local.properties
-          echo SIGNING_FILE=key.jks >> local.properties
-          cat local.properties
+          keytool -genkeypair -keystore "$RUNNER_TEMP/ci.keystore" -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 -validity 30 -dname "CN=AD2 CI" \
+            -storepass android -keypass android
 
       - name: Build with Gradle
-        run: ./gradlew build --no-daemon --no-configuration-cache
+        shell: bash
+        run: |
+          set -o pipefail
+          if ! ./gradlew build --no-daemon --no-configuration-cache --max-workers=2 \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/ci.keystore" \
+            -Pandroid.injected.signing.store.password=android \
+            -Pandroid.injected.signing.key.alias=androiddebugkey \
+            -Pandroid.injected.signing.key.password=android \
+            --console=plain 2>&1 | tee "$RUNNER_TEMP/gradle.log"; then
+            # Surface the failing task on the PR even when the log is unavailable.
+            awk '/^\* What went wrong:/ {report=1; next} /^$/ {report=0}
+                 report && !seen[$0]++ && n++ < 10 {gsub(/%/, "%25"); print "::error::" $0}' "$RUNNER_TEMP/gradle.log"
+            exit 1
+          fi
 
       - name: Copy APK
         uses: actions/upload-artifact@v4
