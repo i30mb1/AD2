@@ -1,4 +1,4 @@
-A new look for the whole app: heroes, items, tournaments, matches, news and streams.
-Items show their price and the neighbours of their shop section.
-A live match opens, refreshes by itself and links to its broadcast.
-Fixed a black screen after rotating the phone.
+New: My match. While you play Dota 2 on the computer, the phone shows what to buy next, which skill to take, runes, respawn and buyback.
+After the match: your purchases and deaths on the map with playback, and one advice for the next game.
+Items, prices and recipes of patch 7.42a.
+A survey behind the gear in the menu: say what to keep and what to change.
