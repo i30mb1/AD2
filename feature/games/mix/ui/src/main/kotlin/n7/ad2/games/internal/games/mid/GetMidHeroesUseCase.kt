@@ -5,6 +5,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import n7.ad2.coroutines.DispatchersProvider
+import n7.ad2.heroes.domain.model.AttackType
 import n7.ad2.heroes.domain.usecase.GetHeroByNameUseCase
 import n7.ad2.heroes.domain.usecase.GetHeroDescriptionUseCase
 
@@ -18,7 +19,8 @@ internal class GetMidHeroesUseCase @Inject constructor(
     suspend operator fun invoke(): List<MidHero> = withContext(dispatchers.IO) {
         MidRoster.attackPointsMs.map { (name, attackPointMs) ->
             val hero = getHeroByNameUseCase(name)
-            val stats = getHeroDescriptionUseCase(hero.name).first().stats
+            val description = getHeroDescriptionUseCase(hero.name).first()
+            val stats = description.stats
             MidHero(
                 key = name,
                 name = name,
@@ -26,7 +28,8 @@ internal class GetMidHeroesUseCase @Inject constructor(
                 damage = ((stats.damageMin + stats.damageMax) / 2).toInt(),
                 attackPointMs = attackPointMs,
                 attackRateMs = (stats.attackRate * 1000).roundToInt(),
-                projectileSpeed = stats.projectileSpeed.roundToInt(),
+                // the game data has a projectile speed for most melee heroes too
+                projectileSpeed = if (description.attackType == AttackType.RANGED) stats.projectileSpeed.roundToInt() else 0,
             )
         }
     }
