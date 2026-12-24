@@ -5,6 +5,7 @@ plugins {
 
 dependencies {
     api(projects.feature.items.domain.api)
+    implementation(projects.feature.items.domain.data)
 
     implementation(projects.core.commonJvm)
     implementation(projects.core.coroutines)

@@ -1,5 +1,6 @@
 package n7.ad2.items.domian.internal.data
 
+import android.app.Application
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.Dispatchers
@@ -7,14 +8,18 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import n7.ad2.items.domain.ItemsData
+import n7.ad2.items.domain.model.Item
 import n7.ad2.items.domian.internal.data.db.ItemDatabase
 import n7.ad2.items.domian.internal.data.db.ItemsDatabase
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 
 /**
  * Every use case of the items feature gets its own repository (the wiring is not a singleton), they share one database:
@@ -65,5 +70,22 @@ class ItemsRepositoryTest {
         val items = repository().getAllItems().first()
 
         assertEquals(listOf("bloodstone" to "Magical", "tango" to "Consumables", "balmhook" to "Neutral Items Tier 3"), items.map { it.name to it.type })
+    }
+
+    /** The iPhone has no database, it takes the list made by feature/items/tools/build_shop.py: run it when this fails. */
+    @Test
+    fun `right after the installation the database has the items of the shop of the iPhone in the same order`() = runBlocking(Dispatchers.IO) {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val assets = File("../../../../core/database/src/main/assets")
+        val installed = Room.databaseBuilder(context, ItemsDatabase::class.java, "installed.db").createFromFile(File("src/main/assets/items.db")).build()
+        val iPhone = ItemsData({ path -> (if (path == "items/shop.json") File("../data/src/iosMain/resources", path) else File(assets, path)).readText() }, Dispatchers.IO)
+        fun List<Item>.shown() = map { listOf(it.name, it.title, it.imageUrl, it.type, it.viewedByUser, it.cost) }
+
+        val fromDatabase = ItemsRepositoryImpl(installed) { path -> File(assets, path).readText() }.getAllItems().first()
+        val fromFiles = iPhone.getListedItems().first()
+        installed.close()
+
+        assertTrue("${fromFiles.size} items", fromFiles.size > 200)
+        assertEquals(fromDatabase.shown(), fromFiles.shown())
     }
 }

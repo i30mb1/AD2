@@ -6,26 +6,25 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import n7.ad2.items.domain.ItemFiles
+import n7.ad2.items.domain.ListedItem
 import n7.ad2.items.domain.model.Item
 import n7.ad2.items.domian.internal.ItemsRepository
 import n7.ad2.items.domian.internal.data.db.ItemDatabase
 import n7.ad2.items.domian.internal.data.db.ItemsDatabase
-import n7.ad2.items.domian.internal.data.db.dao.NameAndType
-import org.json.JSONArray
-import org.json.JSONObject
 
 /** [readAsset] gives the text of a file of the assets. */
-internal class ItemsRepositoryImpl(private val database: ItemsDatabase, private val readAsset: (path: String) -> String) : ItemsRepository {
+internal class ItemsRepositoryImpl(private val database: ItemsDatabase, readAsset: (path: String) -> String) : ItemsRepository {
 
     private val itemsDao = database.itemsDao
+    private val files = ItemFiles(readAsset)
 
     // 0 is "no price": the list is mapped again on every change of the table, the files are read once
     private val costs = ConcurrentHashMap<String, Int>()
-    private val mapper by lazy { ItemDatabaseToItemMapper(loadTitles(), ::cost) }
 
     override fun getAllItems(): Flow<List<Item>> = flow {
         syncWithAssets()
-        emitAll(itemsDao.getAllItems().map { localHeroList -> localHeroList.map(mapper) })
+        emitAll(itemsDao.getAllItems().map { rows -> rows.map { row -> files.toItem(ListedItem(row.name, row.type), row.viewedByUser, ::cost) } })
     }
 
     override fun updateItemViewedForUser(name: String) {
@@ -41,9 +40,8 @@ internal class ItemsRepositoryImpl(private val database: ItemsDatabase, private 
      * once. Items added twice before (up to 1.0.23) are left once: the list crashes on two rows with one key.
      */
     private suspend fun syncWithAssets() {
-        val removed = readArray("items/removed.json").let { array -> (0 until array.length()).map(array::getString) }
-        val list = readArray("items/list.json").let { array -> (0 until array.length()).map(array::getJSONObject) }
-            .map { entry -> NameAndType(entry.getString("name"), entry.getString("type")) }
+        val removed = files.readRemoved()
+        val list = files.readList()
         database.withTransaction {
             if (removed.isNotEmpty()) itemsDao.deleteByNames(removed)
             itemsDao.deleteDuplicates()
@@ -55,15 +53,5 @@ internal class ItemsRepositoryImpl(private val database: ItemsDatabase, private 
         }
     }
 
-    private fun readArray(path: String): JSONArray = runCatching { JSONArray(readAsset(path)) }.getOrDefault(JSONArray())
-
-    private fun loadTitles(): Map<String, String> = runCatching {
-        val json = JSONObject(readAsset("items/names.json"))
-        json.keys().asSequence().associateWith { key -> json.getString(key) }
-    }.getOrDefault(emptyMap())
-
-    /** The price is the same in every language, the English file is the one every item has. */
-    private fun cost(key: String): Int? = costs.getOrPut(key) {
-        runCatching { parseItemCost(readAsset("items/$key/en/description.json")) }.getOrNull() ?: 0
-    }.takeIf { it > 0 }
+    private fun cost(key: String): Int? = costs.getOrPut(key) { files.readCost(key) ?: 0 }.takeIf { it > 0 }
 }

@@ -1,4 +1,4 @@
-package n7.ad2.items.domian.internal.data
+package n7.ad2.items.domain
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

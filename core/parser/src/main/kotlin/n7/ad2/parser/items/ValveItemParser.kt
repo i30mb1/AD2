@@ -18,6 +18,7 @@ import org.json.simple.parser.JSONParser
  * The app shows only items that are in the game now: buyable ones, Roshan drops and the current neutral pool.
  * `list.json` gives the section of every item the prepackaged items.db (2023) lacks or files under a stale section,
  * `removed.json` lists app items that left the game; the app syncs its table with both on start.
+ * The iPhone has the result of that sync in a file: run feature/items/tools/build_shop.py after this.
  * Assets of a removed item are deleted unless a hero page still shows its icon, then only the icon is kept.
  *
  * Sources:
