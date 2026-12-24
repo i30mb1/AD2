@@ -1,6 +1,5 @@
 package n7.ad2.di
 
-import n7.ad2.companion.api.CompanionDependencies
 import n7.ad2.dagger.Dependencies
 import n7.ad2.dagger.DependenciesKey
 import n7.ad2.database_guides.api.DatabaseDependencies
@@ -66,9 +65,4 @@ interface ComponentDependenciesModule {
     @dagger.multibindings.IntoMap
     @DependenciesKey(ItemPageDependencies::class)
     fun provideItemPageDependencies(impl: ApplicationComponent): Dependencies
-
-    @dagger.Binds
-    @dagger.multibindings.IntoMap
-    @DependenciesKey(CompanionDependencies::class)
-    fun provideCompanionDependencies(impl: ApplicationComponent): Dependencies
 }

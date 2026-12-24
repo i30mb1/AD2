@@ -2,7 +2,6 @@ package n7.ad2.di
 
 import android.app.Application
 import n7.ad2.apppreference.AppPreferenceModule
-import n7.ad2.companion.api.CompanionDependencies
 import n7.ad2.coroutines.CoroutineModule
 import n7.ad2.dagger.ApplicationScope
 import n7.ad2.database_guides.api.DatabaseDependencies
@@ -51,7 +50,6 @@ interface ApplicationComponent :
     NewsDependencies,
     HeroPageDependencies,
     ItemsDependencies,
-    CompanionDependencies,
     DatabaseDependencies {
 
     fun inject(application: MyApplication)

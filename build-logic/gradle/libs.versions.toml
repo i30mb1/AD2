@@ -10,6 +10,8 @@ lint = "32.5.1" # androidGradlePlugin + 23
 kotlin = "2.4.21"
 ksp = "2.3.14" # with 2.3.13 build/generated/ksp/release disappears and compileReleaseKotlin can't find the Dagger components
 compose = "1.12.1"
+# Compose for the iPhone; on Android it brings the androidx one of the same 1.12
+composeMultiplatform = "1.12.2"
 media3 = "1.11.1"
 detekt = "1.23.8"
 spotless = "8.11.0"
@@ -94,6 +96,13 @@ kotlinSerialization = "org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0"
 kover = "org.jetbrains.kotlinx:kover-gradle-plugin:0.9.11"
 composeViewModel = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 composeCoil = "io.coil-kt:coil-compose:2.7.0"
+composeMultiplatformPlugin = { module = "org.jetbrains.compose:compose-gradle-plugin", version.ref = "composeMultiplatform" }
+cmpFoundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "composeMultiplatform" }
+cmpUi = { module = "org.jetbrains.compose.ui:ui", version.ref = "composeMultiplatform" }
+cmpResources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "composeMultiplatform" }
+cmpNavigationEvent = "org.jetbrains.androidx.navigationevent:navigationevent-compose:1.1.0"
+cmpViewModel = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+cmpLifecycle = { module = "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 composeLifecycle = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 composeFoundation = { module = "androidx.compose.foundation:foundation", version.ref = "compose" }
 composeLivedata = { module = "androidx.compose.runtime:runtime-livedata", version.ref = "compose" }
