@@ -1,16 +1,15 @@
 package n7.ad2.feature.heroes.ui.internal.domain.usecase
 
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
-import n7.ad2.coroutines.DispatchersProvider
 import n7.ad2.feature.heroes.ui.internal.domain.vo.VOHero
-import javax.inject.Inject
 
-internal class FilterHeroesUseCase @Inject constructor(private val dispatchers: DispatchersProvider) {
+internal class FilterHeroesUseCase(private val io: CoroutineDispatcher) {
 
     /**
      * Оставляет героев, чьё имя содержит [filter], и заголовки только тех атрибутов, в которых кто-то нашёлся
      */
-    suspend operator fun invoke(list: List<VOHero>, filter: String): List<VOHero> = withContext(dispatchers.IO) {
+    suspend operator fun invoke(list: List<VOHero>, filter: String): List<VOHero> = withContext(io) {
         if (filter.isBlank()) return@withContext list
         val query = filter.trim()
         buildList {

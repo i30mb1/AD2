@@ -4,10 +4,6 @@ plugins {
     id("n7.plugins.kotlin-ksp")
 }
 
-android {
-    testFixtures.enable = true
-}
-
 dependencies {
     api(projects.feature.heroes.domain.api)
     implementation(projects.feature.heroes.domain.data)
@@ -26,6 +22,4 @@ dependencies {
     testImplementation(libs.test.robolectric)
     testImplementation(libs.test.core)
     testImplementation(libs.kotlinSerialization)
-
-    testFixturesImplementation(libs.coroutines)
 }

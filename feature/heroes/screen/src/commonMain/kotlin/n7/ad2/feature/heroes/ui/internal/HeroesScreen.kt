@@ -7,16 +7,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -25,10 +20,8 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -40,25 +33,26 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
-import n7.ad2.android.DrawerPercentListener
+import n7.ad2.core.ui.Picture
 import n7.ad2.core.ui.compose.view.FilterChip
 import n7.ad2.core.ui.compose.view.ScreenTitle
 import n7.ad2.core.ui.compose.view.ScrollToTopFab
 import n7.ad2.core.ui.compose.view.SearchField
 import n7.ad2.core.ui.compose.view.SectionTitle
 import n7.ad2.core.ui.compose.view.StyleKit
-import n7.ad2.feature.heroes.ui.R
+import n7.ad2.core.ui.compose.view.rememberMenuPadding
 import n7.ad2.feature.heroes.ui.internal.domain.vo.VOHero
 import n7.ad2.heroes.domain.model.HeroAttribute
+import n7.ad2.heroes.resources.*
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 private const val JUMP_INDEX = 30
 private const val HERO_IMAGE_RATIO = 256f / 144f
@@ -71,16 +65,12 @@ internal fun HeroesScreen(
     query: String,
     onQueryChange: (query: String) -> Unit,
     onHeroClick: (hero: VOHero.Body) -> Unit,
-    drawerPercentListener: DrawerPercentListener?,
+    openPart: () -> Float,
 ) {
     val state = rememberLazyGridState()
     val scope = rememberCoroutineScope()
-    // без шторки (например в demo) экран всегда раскрыт, поэтому сразу отступаем от системных панелей
-    var drawerPercent by remember { mutableFloatStateOf(if (drawerPercentListener == null) 1f else 0f) }
     // null shows every attribute
     var picked by rememberSaveable { mutableStateOf<HeroAttribute?>(null) }
-    val insetsTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val insetsBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val isTopScrolledAway by remember { derivedStateOf { state.firstVisibleItemIndex > 0 } }
     val groups = remember(heroes) { heroGroups(heroes) }
     val shown = shownGroups(groups, picked)
@@ -89,12 +79,7 @@ internal fun HeroesScreen(
         LazyVerticalGrid(
             columns = GridCells.Fixed((maxWidth / MIN_TILE_WIDTH).toInt().coerceAtLeast(3)),
             state = state,
-            contentPadding = PaddingValues(
-                start = 4.dp,
-                end = 4.dp,
-                top = 6.dp + insetsTop * drawerPercent,
-                bottom = 6.dp + insetsBottom * drawerPercent,
-            ),
+            contentPadding = rememberMenuPadding(openPart),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -128,20 +113,14 @@ internal fun HeroesScreen(
             modifier = Modifier.align(Alignment.BottomStart),
         )
     }
-
-    DisposableEffect(drawerPercentListener) {
-        val listener: (Float) -> Unit = { percent -> drawerPercent = percent }
-        drawerPercentListener?.setDrawerPercentListener(listener)
-        onDispose { drawerPercentListener?.removeDrawerPercentListener(listener) }
-    }
 }
 
 @Composable
 private fun Top(query: String, onQueryChange: (query: String) -> Unit, groups: List<HeroGroup>, picked: HeroAttribute?, onPick: (attribute: HeroAttribute?) -> Unit) {
     Column {
         Row(modifier = Modifier.padding(start = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            ScreenTitle(stringResource(R.string.heroes_title), Modifier.padding(end = 12.dp))
-            SearchField(query = query, onQueryChange = onQueryChange, hint = stringResource(R.string.search_hero), modifier = Modifier.weight(1f))
+            ScreenTitle(stringResource(Res.string.heroes_title), Modifier.padding(end = 12.dp))
+            SearchField(query = query, onQueryChange = onQueryChange, hint = stringResource(Res.string.search_hero), modifier = Modifier.weight(1f))
         }
         Row(
             modifier = Modifier
@@ -150,7 +129,7 @@ private fun Top(query: String, onQueryChange: (query: String) -> Unit, groups: L
                 .padding(horizontal = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            FilterChip(stringResource(R.string.heroes_all), picked == null, onClick = { onPick(null) }, count = groups.sumOf { it.heroes.size })
+            FilterChip(stringResource(Res.string.heroes_all), picked == null, onClick = { onPick(null) }, count = groups.sumOf { it.heroes.size })
             groups.forEach { group ->
                 FilterChip(stringResource(group.attribute.title), picked == group.attribute, onClick = { onPick(group.attribute) }, count = group.heroes.size)
             }
@@ -158,12 +137,12 @@ private fun Top(query: String, onQueryChange: (query: String) -> Unit, groups: L
     }
 }
 
-private val HeroAttribute.title: Int
+private val HeroAttribute.title: StringResource
     get() = when (this) {
-        HeroAttribute.STRENGTH -> R.string.heroes_strength
-        HeroAttribute.AGILITY -> R.string.heroes_agility
-        HeroAttribute.INTELLIGENCE -> R.string.heroes_intelligence
-        HeroAttribute.UNIVERSAL -> R.string.heroes_universal
+        HeroAttribute.STRENGTH -> Res.string.heroes_strength
+        HeroAttribute.AGILITY -> Res.string.heroes_agility
+        HeroAttribute.INTELLIGENCE -> Res.string.heroes_intelligence
+        HeroAttribute.UNIVERSAL -> Res.string.heroes_universal
     }
 
 @Composable
@@ -176,12 +155,12 @@ private fun HeroCard(hero: VOHero.Body, onHeroClick: (hero: VOHero.Body) -> Unit
             .background(StyleKit.tile)
             .clickable(role = Role.Button) { onHeroClick(hero) },
     ) {
-        AsyncImage(
+        Picture(
             modifier = Modifier.fillMaxSize(),
-            model = hero.imageUrl,
+            source = hero.imageUrl,
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            placeholder = painterResource(R.drawable.stream_placeholder),
+            placeholder = painterResource(Res.drawable.hero_placeholder),
         )
         Text(
             modifier = Modifier

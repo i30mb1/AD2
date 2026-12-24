@@ -1,9 +1,11 @@
+package n7.ad2.heroes.ui.internal
+
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import n7.ad2.heroes.domain.model.Hero
 import n7.ad2.heroes.domain.usecase.GetHeroesUseCase
 
-public class GetHeroesUseCaseFake : GetHeroesUseCase {
+internal class GetHeroesUseCaseFake : GetHeroesUseCase {
 
     override fun invoke(): Flow<List<Hero>> = flowOf(
         listOf(

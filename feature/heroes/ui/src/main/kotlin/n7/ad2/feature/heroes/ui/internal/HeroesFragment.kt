@@ -1,28 +1,22 @@
 package n7.ad2.feature.heroes.ui.internal
 
-import android.content.Context
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.compose.runtime.getValue
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dagger.Lazy
-import kotlinx.coroutines.flow.first
 import n7.ad2.android.DependenciesMap
 import n7.ad2.android.DrawerPercentListener
 import n7.ad2.android.HasDependencies
 import n7.ad2.android.extension.postponeEnterUntil
 import n7.ad2.android.findDependencies
 import n7.ad2.android.getMainFragmentNavigator
+import n7.ad2.android.rememberDrawerPercent
 import n7.ad2.core.ui.content
-import n7.ad2.feature.heroes.ui.internal.di.DaggerHeroesComponent
-import n7.ad2.feature.heroes.ui.internal.domain.vo.VOHero
+import n7.ad2.feature.heroes.ui.api.Heroes
+import n7.ad2.feature.heroes.ui.api.HeroesDependencies
+import n7.ad2.feature.heroes.ui.api.heroesViewModel
 import n7.ad2.ktx.viewModel
-import n7.ad2.navigator.Navigator
-import javax.inject.Inject
-import javax.inject.Provider
 
 /**
  * @JvmOverloads - нужен для запуска этого фрагмента когда фарбирка для HeroesFragment не будет предоставлена
@@ -32,32 +26,25 @@ internal class HeroesFragment @JvmOverloads constructor(override var dependencie
     Fragment(),
     HasDependencies {
 
-    @Inject lateinit var navigator: Lazy<Navigator>
+    private val dependencies: HeroesDependencies by lazy { findDependencies() }
 
-    @Inject lateinit var heroesViewModelFactory: Provider<HeroesViewModel.Factory>
-
-    private val viewModel: HeroesViewModel by viewModel { heroesViewModelFactory.get().create() }
-
-    override fun onAttach(context: Context) {
-        super.onAttach(context)
-        DaggerHeroesComponent.factory().create(findDependencies()).inject(this)
+    private val viewModel: HeroesViewModel by viewModel {
+        heroesViewModel(dependencies.getHeroesUseCase, dependencies.updateStateViewedForHeroUseCase, dependencies.dispatchersProvider.IO) { text -> dependencies.logger.log(text) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        postponeEnterUntil { viewModel.heroes.first { heroes -> heroes.isNotEmpty() } }
+        postponeEnterUntil { viewModel.awaitHeroes() }
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View = content {
-        val heroes by viewModel.heroes.collectAsStateWithLifecycle()
-        val query by viewModel.query.collectAsStateWithLifecycle()
-        HeroesScreen(heroes, query, viewModel::filterHeroes, ::onHeroClicked, parentFragment as? DrawerPercentListener)
+        val openPart = rememberDrawerPercent(parentFragment as? DrawerPercentListener)
+        Heroes(viewModel, ::onHeroClicked, openPart = { openPart.value })
     }
 
-    private fun onHeroClicked(model: VOHero.Body) {
-        getMainFragmentNavigator?.setMainFragment(navigator.get().heroPageApi.getPagerFragment(model.name)) {
+    private fun onHeroClicked(name: String) {
+        getMainFragmentNavigator?.setMainFragment(dependencies.navigator.heroPageApi.getPagerFragment(name)) {
             addToBackStack(null)
         }
-        if (!model.viewedByUser) viewModel.updateViewedByUserFieldForHero(model.name)
     }
 }
