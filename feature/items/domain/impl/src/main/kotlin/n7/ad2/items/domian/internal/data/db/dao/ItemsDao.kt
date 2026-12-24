@@ -23,6 +23,10 @@ interface ItemsDao {
     @Query("DELETE FROM ItemsTable WHERE name IN (:names)")
     fun deleteByNames(names: List<String>)
 
+    /** Keeps the first row of every item. */
+    @Query("DELETE FROM ItemsTable WHERE rowid NOT IN (SELECT MIN(rowid) FROM ItemsTable GROUP BY name)")
+    fun deleteDuplicates()
+
     @Query("UPDATE ItemsTable SET type = :type WHERE name = :name")
     fun updateType(name: String, type: String)
 

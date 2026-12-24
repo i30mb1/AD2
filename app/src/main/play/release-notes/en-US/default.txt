@@ -1,4 +1,4 @@
-New: My match. While you play Dota 2 on the computer, the phone shows what to buy next, which skill to take, runes, respawn and buyback.
-After the match: your purchases and deaths on the map with playback, and one advice for the next game.
-Items, prices and recipes of patch 7.42a.
-A survey behind the gear in the menu: say what to keep and what to change.
+Fixed: the Items screen could crash as soon as it opened.
+
+New in the last versions: My match. While you play Dota 2 on the computer, the phone shows what to buy next, which skill to take, runes and buyback. After the match: your purchases and deaths on the map, and one advice for the next game.
+Tell us what to change: the gear in the menu.
