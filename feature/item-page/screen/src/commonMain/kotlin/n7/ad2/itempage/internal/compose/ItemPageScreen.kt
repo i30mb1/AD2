@@ -54,19 +54,15 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
-import java.text.NumberFormat
+import n7.ad2.core.ui.Picture
 import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.core.ui.compose.view.ErrorScreen
 import n7.ad2.core.ui.compose.view.LoadingScreen
@@ -74,7 +70,7 @@ import n7.ad2.core.ui.compose.view.NumberText
 import n7.ad2.core.ui.compose.view.SectionTitle
 import n7.ad2.core.ui.compose.view.StyleKit
 import n7.ad2.core.ui.compose.view.TileButton
-import n7.ad2.feature.item.page.R
+import n7.ad2.core.ui.goldText
 import n7.ad2.itempage.internal.ItemInfoViewModel
 import n7.ad2.itempage.internal.domain.vo.VOAbility
 import n7.ad2.itempage.internal.domain.vo.VOBonus
@@ -86,6 +82,9 @@ import n7.ad2.itempage.internal.domain.vo.VORecipe
 import n7.ad2.itempage.internal.domain.vo.VORecommendation
 import n7.ad2.itempage.internal.domain.vo.VOSection
 import n7.ad2.itempage.internal.domain.vo.VOSectionKind
+import n7.ad2.itempage.resources.*
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 private val headerTopColor = Color(0xFF3A3020)
 private val manaColor = Color(0xFF3D7BD8)
@@ -186,7 +185,7 @@ private fun Gold(cost: Int?, modifier: Modifier = Modifier, fontSize: Int = 15) 
                 .clip(CircleShape)
                 .background(StyleKit.gold),
         )
-        NumberText(text = NumberFormat.getIntegerInstance().format(cost), fontSize = fontSize.sp, color = StyleKit.gold, modifier = Modifier.padding(start = 4.dp))
+        NumberText(text = goldText(cost), fontSize = fontSize.sp, color = StyleKit.gold, modifier = Modifier.padding(start = 4.dp))
     }
 }
 
@@ -201,7 +200,7 @@ private fun Header(page: VOItemPage, onBackClicked: () -> Unit) {
     ) {
         TileButton(
             icon = Icons.AutoMirrored.Filled.ArrowBack,
-            contentDescription = stringResource(R.string.desc_back),
+            contentDescription = stringResource(Res.string.desc_back),
             onClick = onBackClicked,
             modifier = Modifier.padding(start = 10.dp),
             background = Color.Black.copy(alpha = 0.35f),
@@ -210,11 +209,11 @@ private fun Header(page: VOItemPage, onBackClicked: () -> Unit) {
             modifier = Modifier.padding(start = 14.dp, end = 16.dp, top = 10.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AsyncImage(
-                model = page.imageUrl,
+            Picture(
+                source = page.imageUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                placeholder = painterResource(R.drawable.item_placeholder),
+                placeholder = painterResource(Res.drawable.item_placeholder),
                 modifier = Modifier
                     .size(width = 150.dp, height = 109.dp)
                     .shadow(12.dp, StyleKit.cardShape)
@@ -285,11 +284,11 @@ private fun ItemTile(link: VOItemLink?, cost: Int?, onClick: (() -> Unit)?, isRe
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (link != null) {
-            AsyncImage(
-                model = link.imageUrl,
+            Picture(
+                source = link.imageUrl,
                 contentDescription = link.name,
                 contentScale = ContentScale.Crop,
-                placeholder = painterResource(R.drawable.item_placeholder),
+                placeholder = painterResource(Res.drawable.item_placeholder),
                 modifier = Modifier
                     .size(itemTileWidth, itemTileHeight)
                     .clip(RoundedCornerShape(8.dp))
@@ -303,7 +302,7 @@ private fun ItemTile(link: VOItemLink?, cost: Int?, onClick: (() -> Unit)?, isRe
                     .background(AppTheme.color.background),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(text = stringResource(R.string.item_recipe), fontSize = 10.sp, color = AppTheme.color.textSecondaryColor)
+                Text(text = stringResource(Res.string.item_recipe), fontSize = 10.sp, color = AppTheme.color.textSecondaryColor)
             }
         }
         Gold(cost)
@@ -325,7 +324,7 @@ private fun Operator(text: String) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Recipe(recipe: VORecipe, page: VOItemPage, onItemClicked: (key: String) -> Unit) {
-    Part(stringResource(R.string.item_build)) {
+    Part(stringResource(Res.string.item_build)) {
         FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
@@ -352,7 +351,7 @@ private fun Recipe(recipe: VORecipe, page: VOItemPage, onItemClicked: (key: Stri
 /** The other items of the shop section in one row that scrolls sideways, a tap opens the item. */
 @Composable
 private fun Related(related: List<VOItemLink>, onItemClicked: (key: String) -> Unit) {
-    Part(stringResource(R.string.item_related), trailing = related.size.toString()) {
+    Part(stringResource(Res.string.item_related), trailing = related.size.toString()) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(related, key = { it.key }) { link -> ItemTile(link, link.cost, onClick = { onItemClicked(link.key) }) }
         }
@@ -362,7 +361,7 @@ private fun Related(related: List<VOItemLink>, onItemClicked: (key: String) -> U
 /** A row per item this one builds into: the picture, the name and the price, the whole row opens it. */
 @Composable
 private fun Upgrades(upgrades: List<VOItemLink>, onItemClicked: (key: String) -> Unit) {
-    Part(stringResource(R.string.upgrade_in), trailing = upgrades.size.toString().takeIf { upgrades.size > 1 }) {
+    Part(stringResource(Res.string.upgrade_in), trailing = upgrades.size.toString().takeIf { upgrades.size > 1 }) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -378,11 +377,11 @@ private fun Upgrades(upgrades: List<VOItemLink>, onItemClicked: (key: String) ->
                         .padding(horizontal = 12.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    AsyncImage(
-                        model = upgrade.imageUrl,
+                    Picture(
+                        source = upgrade.imageUrl,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        placeholder = painterResource(R.drawable.item_placeholder),
+                        placeholder = painterResource(Res.drawable.item_placeholder),
                         modifier = Modifier
                             .size(width = 72.dp, height = 52.dp)
                             .clip(RoundedCornerShape(8.dp)),
@@ -427,7 +426,7 @@ private fun AbilityCard(ability: VOAbility, playingUrl: String?, onPlayClicked: 
                 // the core icon set has no "stop", a cross says it as well
                 TileButton(
                     icon = if (isPlaying) Icons.Default.Close else Icons.Default.PlayArrow,
-                    contentDescription = stringResource(R.string.desc_play_sound),
+                    contentDescription = stringResource(Res.string.desc_play_sound),
                     onClick = { onPlayClicked(url) },
                     modifier = Modifier.semantics { selected = isPlaying },
                     size = 40.dp,
@@ -443,7 +442,7 @@ private fun AbilityCard(ability: VOAbility, playingUrl: String?, onPlayClicked: 
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                ability.cooldown?.let { cooldown -> Pill(stringResource(R.string.item_cooldown, cooldown), dotColor = AppTheme.color.textSecondaryColor) }
+                ability.cooldown?.let { cooldown -> Pill(stringResource(Res.string.item_cooldown, cooldown), dotColor = AppTheme.color.textSecondaryColor) }
                 ability.mana?.let { mana -> Pill(mana, dotColor = manaColor) }
                 ability.params.forEach { param -> Pill(param, dotColor = null) }
             }
@@ -457,7 +456,7 @@ private fun AbilityCard(ability: VOAbility, playingUrl: String?, onPlayClicked: 
         Facts(ability.facts, Modifier.padding(top = 4.dp))
         if (ability.notes.isNotEmpty()) {
             Text(
-                text = if (areNotesOpen) stringResource(R.string.item_hide_notes) else stringResource(R.string.item_notes, ability.notes.size),
+                text = if (areNotesOpen) stringResource(Res.string.item_hide_notes) else stringResource(Res.string.item_notes, ability.notes.size),
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 color = AppTheme.color.textColor,
@@ -522,13 +521,13 @@ private fun Facts(facts: List<VOFact>, modifier: Modifier = Modifier) {
 
 @Composable
 private fun Properties(properties: List<VOFact>) {
-    Part(stringResource(R.string.properties)) { Facts(properties, Modifier.padding(horizontal = 4.dp)) }
+    Part(stringResource(Res.string.properties)) { Facts(properties, Modifier.padding(horizontal = 4.dp)) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Recommendations(recommendations: List<VORecommendation>, onHeroClicked: (name: String) -> Unit) {
-    Part(stringResource(R.string.recommended_for)) {
+    Part(stringResource(Res.string.recommended_for)) {
         recommendations.forEachIndexed { index, recommendation ->
             Text(
                 text = recommendation.text,
@@ -561,8 +560,8 @@ private fun HeroChip(hero: VOHero, onHeroClicked: (name: String) -> Unit) {
             .padding(start = 4.dp, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AsyncImage(
-            model = hero.imageUrl,
+        Picture(
+            source = hero.imageUrl,
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
@@ -577,10 +576,10 @@ private fun HeroChip(hero: VOHero, onHeroClicked: (name: String) -> Unit) {
 private fun Section(section: VOSection) {
     var isOpen by rememberSaveable(section.kind) { mutableStateOf(false) }
     val title = when (section.kind) {
-        VOSectionKind.TIPS -> R.string.tips
-        VOSectionKind.ADDITIONAL -> R.string.additional_information
-        VOSectionKind.LORE -> R.string.lore
-        VOSectionKind.TRIVIA -> R.string.trivia
+        VOSectionKind.TIPS -> Res.string.tips
+        VOSectionKind.ADDITIONAL -> Res.string.additional_information
+        VOSectionKind.LORE -> Res.string.lore
+        VOSectionKind.TRIVIA -> Res.string.trivia
     }
     Column(
         modifier = Modifier
@@ -619,32 +618,5 @@ private fun Bullets(lines: List<String>, modifier: Modifier = Modifier) {
                 Text(text = line, fontSize = 13.sp, lineHeight = 19.sp, color = AppTheme.color.textSecondaryColor)
             }
         }
-    }
-}
-
-@Preview
-@Composable
-private fun ItemPagePreview() {
-    val page = VOItemPage(
-        title = "Black King Bar",
-        imageUrl = "",
-        cost = 4050,
-        boughtFrom = null,
-        description = "Мощный посох, наделённый силой гигантов.",
-        bonuses = listOf(VOBonus("+10", "к силе"), VOBonus("+24", "к урону")),
-        recipe = VORecipe(listOf(VOItemLink("mithril_hammer", "Mithril Hammer", "", 1600), VOItemLink("ogre_axe", "Ogre Axe", "", 1000)), 1450),
-        upgrades = emptyList(),
-        abilities = listOf(
-            VOAbility(
-                "Активное", "Avatar", "url", "95", "50", listOf("Применение: без цели"),
-                listOf("Применяет на владельца нормальное развеивание."), listOf(VOFact("Длительность", "9/8/7 сек.")), emptyList(), listOf("Заметка"),
-            ),
-        ),
-        properties = emptyList(),
-        recommendations = listOf(VORecommendation("Героям с длинным произнесением", listOf(VOHero("Enigma", ""), VOHero("Sand King", "")))),
-        sections = listOf(VOSection(VOSectionKind.TIPS, listOf("Совет"))),
-    )
-    AppTheme(isDarkTheme = true) {
-        ItemPage(page, null, {}, {}, {}, {})
     }
 }

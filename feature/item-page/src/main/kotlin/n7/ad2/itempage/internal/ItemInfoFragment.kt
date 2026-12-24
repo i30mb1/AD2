@@ -4,21 +4,18 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.compose.runtime.getValue
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import n7.ad2.android.findDependencies
 import n7.ad2.android.getMainFragmentNavigator
 import n7.ad2.core.ui.content
-import n7.ad2.itempage.internal.compose.ItemPageScreen
-import n7.ad2.itempage.internal.di.DaggerItemPageComponent
+import n7.ad2.itempage.api.ItemPage
+import n7.ad2.itempage.api.ItemPageDependencies
+import n7.ad2.itempage.api.itemInfoViewModel
 import n7.ad2.ktx.lazyUnsafe
 import n7.ad2.ktx.viewModel
 import n7.ad2.mediaplayer.AudioExoPlayer
-import n7.ad2.navigator.Navigator
-import javax.inject.Inject
 
 @UnstableApi
 internal class ItemInfoFragment : Fragment() {
@@ -33,30 +30,30 @@ internal class ItemInfoFragment : Fragment() {
     private val audioExoPlayer: AudioExoPlayer by lazyUnsafe { AudioExoPlayer(requireActivity().application, viewLifecycleOwner.lifecycle) }
     private val itemName: String by lazyUnsafe { requireArguments().getString(ITEM_NAME)!! }
 
-    @Inject lateinit var itemInfoFactory: ItemInfoViewModel.Factory
-
-    @Inject lateinit var navigator: Navigator
+    private val dependencies by lazyUnsafe { findDependencies<ItemPageDependencies>() }
 
     private val viewModel: ItemInfoViewModel by viewModel {
-        itemInfoFactory.create(itemName)
-    }
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        DaggerItemPageComponent.factory().create(findDependencies()).inject(this)
+        // the view model lives longer than the fragment and must not hold it
+        val res = dependencies.res
+        val appInfo = dependencies.appInfo
+        itemInfoViewModel(
+            itemName = itemName,
+            getItems = dependencies.getItemsUseCase,
+            readAsset = { path -> res.getAssets(path).bufferedReader().use { it.readText() } },
+            hasAsset = { path -> runCatching { res.getAssets(path).close() }.isSuccess },
+            language = { appInfo.appLocale.value },
+            io = dependencies.dispatchersProvider.IO,
+        )
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View = content {
-        val state by viewModel.state.collectAsStateWithLifecycle()
-        val playingUrl by viewModel.playingUrl.collectAsStateWithLifecycle()
-        ItemPageScreen(
-            state = state,
-            playingUrl = playingUrl,
-            onBackClicked = { requireActivity().onBackPressedDispatcher.onBackPressed() },
-            onRetryClicked = viewModel::load,
-            onItemClicked = ::openItem,
-            onHeroClicked = ::openHero,
-            onPlayClicked = ::onPlayClicked,
+        ItemPage(
+            viewModel = viewModel,
+            onBack = { requireActivity().onBackPressedDispatcher.onBackPressed() },
+            onItem = ::openItem,
+            onHero = ::openHero,
+            onPlay = { url -> audioExoPlayer.play(url) },
+            onStop = { audioExoPlayer.stop() },
         )
     }
 
@@ -70,16 +67,6 @@ internal class ItemInfoFragment : Fragment() {
         }
     }
 
-    private fun onPlayClicked(url: String) {
-        if (viewModel.playingUrl.value == url) {
-            audioExoPlayer.stop()
-            viewModel.onEndPlaying()
-        } else {
-            viewModel.onStartPlaying(url)
-            audioExoPlayer.play(url)
-        }
-    }
-
     private fun openItem(key: String) {
         getMainFragmentNavigator?.setMainFragment(getInstance(key)) {
             addToBackStack(null)
@@ -87,7 +74,7 @@ internal class ItemInfoFragment : Fragment() {
     }
 
     private fun openHero(name: String) {
-        getMainFragmentNavigator?.setMainFragment(navigator.heroPageApi.getPagerFragment(name)) {
+        getMainFragmentNavigator?.setMainFragment(dependencies.navigator.heroPageApi.getPagerFragment(name)) {
             addToBackStack(null)
         }
     }

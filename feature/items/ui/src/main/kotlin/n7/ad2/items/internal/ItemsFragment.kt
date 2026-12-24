@@ -25,7 +25,9 @@ internal class ItemsFragment @JvmOverloads constructor(override var dependencies
     private val dependencies by lazy { findDependencies<ItemsDependencies>() }
 
     private val viewModel: ItemsViewModel by viewModel {
-        itemsViewModel(dependencies.getItemsUseCase, dependencies.updateItemViewedForItemUseCase, dependencies.dispatchersProvider.IO) { text -> dependencies.logger.log(text) }
+        // the view model lives longer than the fragment and must not hold it
+        val logger = dependencies.logger
+        itemsViewModel(dependencies.getItemsUseCase, dependencies.updateItemViewedForItemUseCase, dependencies.dispatchersProvider.IO) { text -> logger.log(text) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

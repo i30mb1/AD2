@@ -4,7 +4,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class LocalItemInfo(
+internal data class LocalItemInfo(
     @SerialName("abilities")
     val abilities: List<Ability>? = null,
     @SerialName("additionalInformation")
@@ -38,7 +38,7 @@ data class LocalItemInfo(
 )
 
 @Serializable
-data class Ability(
+internal data class Ability(
     @SerialName("abilityName")
     val abilityName: String? = null,
     @SerialName("audioUrl")
