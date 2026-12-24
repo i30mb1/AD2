@@ -1,30 +1,35 @@
 #!/bin/bash
-# Plays a match to the app in the simulator and takes pictures of it.
+# Plays a match to the app in the simulator and takes pictures of it: on a usual iPhone, then on the one that folds.
 # $1 - the built app, $2 - the folder for the pictures
 set -euo pipefail
 app="$1"; out="$2"; mkdir -p "$out"
 token=0123456789abcdef0123456789abcdef
-phone=$(xcrun simctl list devices available -j | python3 -c '
+phones=$(xcrun simctl list devices available -j | python3 -c '
 import json, sys
-found = [d["udid"] for r, ds in json.load(sys.stdin)["devices"].items() if "iOS" in r for d in ds if d["name"].startswith("iPhone")]
-print(found[-1])')
-xcrun simctl boot "$phone"
-xcrun simctl bootstatus "$phone" -b > /dev/null
-xcrun simctl install "$phone" "$app"
+for runtime, devices in json.load(sys.stdin)["devices"].items():
+    for d in devices:
+        if "iOS" in runtime and d["name"].startswith("iPhone"): print(d["udid"], d["name"])')
+echo "$phones"
 
-shot() { sleep "${2:-4}"; xcrun simctl io "$phone" screenshot "$out/$1.png"; }
+turn_on() {
+    phone="$1"
+    xcrun simctl boot "$phone"
+    xcrun simctl bootstatus "$phone" -b > /dev/null
+    xcrun simctl install "$phone" "$app"
+}
 
-xcrun simctl launch "$phone" n7.ad2
-shot intro 12
-xcrun simctl terminate "$phone" n7.ad2
+# a phone that folds has two screens and asks which one is wanted
+shot() {
+    sleep "${2:-4}"
+    local answer
+    if answer=$(xcrun simctl io "$phone" screenshot "$out/$1.png" 2>&1); then return; fi
+    local screens; screens=$(grep -oE -- '--display=[0-9]+' <<< "$answer" || true)
+    test -n "$screens" || { echo "$answer"; return 1; }
+    for screen in $screens; do xcrun simctl io "$phone" screenshot "$screen" "$out/$1-screen${screen#*=}.png"; done
+}
 
 # the settings of the app may be given at the start: it is connected already and knows its key
 start() { xcrun simctl launch "$phone" n7.ad2 -is_connected_before YES -token "$token" "$@"; }
-start -AppleLanguages '(ru)'
-shot home 8
-curl -sSf --max-time 10 http://127.0.0.1:3000/ | grep -q "<html"
-echo "the page for the computer opens"
-curl -sSf --max-time 10 http://127.0.0.1:3000/status; echo
 
 send() {
     python3 - "$token" "$1" "$2" <<'PY' | curl -sS -o /dev/null -w '%{http_code}\n' --max-time 10 -H 'Content-Type: application/json' --data-binary @- http://127.0.0.1:3000/
@@ -39,8 +44,22 @@ print(json.dumps({
 }))
 PY
 }
-for second in 0 1 2 3 4 5 6 7 8; do test "$(send $((1120 + second)) 1240)" = 200; sleep 1; done
-xcrun simctl io "$phone" screenshot "$out/match.png"
+play() { for second in $(seq 0 "$1"); do test "$(send $((1120 + second)) 1240)" = 200; sleep 1; done; }
+
+# ---- a usual iPhone
+usual=$(grep -E ' iPhone [0-9]+( Pro)?$' <<< "$phones" | tail -1 | cut -d' ' -f1)
+turn_on "$usual"
+xcrun simctl launch "$phone" n7.ad2
+shot intro 12
+xcrun simctl terminate "$phone" n7.ad2
+
+start -AppleLanguages '(ru)'
+shot home 8
+curl -sSf --max-time 10 http://127.0.0.1:3000/ | grep -q "<html"
+echo "the page for the computer opens"
+curl -sSf --max-time 10 http://127.0.0.1:3000/status; echo
+play 8
+shot match 0
 
 # the player looks at another app and comes back: the phone must be heard on the same port again
 xcrun simctl launch "$phone" com.apple.Preferences
@@ -56,4 +75,15 @@ xcrun simctl terminate "$phone" n7.ad2
 # the app has no Ukrainian: it must be in Russian, the second language of this phone
 start -AppleLanguages '(uk, ru)'
 shot second_language 8
+xcrun simctl shutdown "$phone"
+
+# ---- the one that folds is the last in the list of Xcode
+folding=$(tail -1 <<< "$phones" | cut -d' ' -f1)
+if [ "$folding" != "$usual" ]; then
+    turn_on "$folding"
+    start -AppleLanguages '(ru)'
+    shot folding_home 12
+    play 4
+    shot folding_match 0
+fi
 ls -la "$out"
