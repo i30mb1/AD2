@@ -20,11 +20,10 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import n7.ad2.core.ui.R
+import n7.ad2.core.kit.resources.*
 import n7.ad2.core.ui.compose.AppTheme
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Маленькая круглая кнопка в левом нижнем углу, возвращает список к самому началу
@@ -50,19 +49,10 @@ fun ScrollToTopFab(isVisible: Boolean, onClick: () -> Unit, modifier: Modifier =
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = Icons.Default.KeyboardArrowUp,
-                    contentDescription = stringResource(R.string.desc_scroll_to_top),
+                    contentDescription = stringResource(Res.string.desc_scroll_to_top),
                     tint = AppTheme.color.primary,
                 )
             }
         }
-    }
-}
-
-@Suppress("UnusedPrivateMember")
-@Preview
-@Composable
-private fun ScrollToTopFabPreview() {
-    AppTheme {
-        ScrollToTopFab(isVisible = true, onClick = {})
     }
 }

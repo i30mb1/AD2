@@ -17,7 +17,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import n7.ad2.core.ui.compose.AppTheme
@@ -61,17 +60,5 @@ fun FilterChip(
             maxLines = 1,
         )
         if (count != null) NumberText(count.toString(), fontSize = 16.sp, color = if (isSelected) Color.White.copy(alpha = 0.8f) else StyleKit.faint)
-    }
-}
-
-@Suppress("UnusedPrivateMember")
-@Preview
-@Composable
-private fun FilterChipPreview() {
-    AppTheme {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            FilterChip("All", isSelected = true, onClick = {}, count = 238)
-            FilterChip("Live", isSelected = false, onClick = {}, hasDot = true)
-        }
     }
 }

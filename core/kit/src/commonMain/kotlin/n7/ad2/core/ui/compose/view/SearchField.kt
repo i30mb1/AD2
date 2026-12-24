@@ -22,12 +22,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import n7.ad2.core.ui.R
+import n7.ad2.core.kit.resources.*
 import n7.ad2.core.ui.compose.AppTheme
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Строка поиска в стиле карточек приложения, задумана как первый элемент списка
@@ -83,20 +82,11 @@ fun SearchField(query: String, onQueryChange: (query: String) -> Unit, hint: Str
                     Icon(
                         modifier = Modifier.size(18.dp),
                         imageVector = Icons.Default.Close,
-                        contentDescription = stringResource(R.string.desc_clear_search),
+                        contentDescription = stringResource(Res.string.desc_clear_search),
                         tint = AppTheme.color.textColor,
                     )
                 }
             }
         }
-    }
-}
-
-@Suppress("UnusedPrivateMember")
-@Preview
-@Composable
-private fun SearchFieldPreview() {
-    AppTheme {
-        SearchField(query = "", onQueryChange = {}, hint = "Search")
     }
 }

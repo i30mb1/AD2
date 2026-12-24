@@ -98,6 +98,8 @@ composeViewModel = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", 
 composeCoil = "io.coil-kt:coil-compose:2.7.0"
 composeMultiplatformPlugin = { module = "org.jetbrains.compose:compose-gradle-plugin", version.ref = "composeMultiplatform" }
 cmpFoundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "composeMultiplatform" }
+cmpMaterial = { module = "org.jetbrains.compose.material:material", version.ref = "composeMultiplatform" }
+cmpMaterialIcons = "org.jetbrains.compose.material:material-icons-core:1.7.3" # the last one there is
 cmpUi = { module = "org.jetbrains.compose.ui:ui", version.ref = "composeMultiplatform" }
 cmpResources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "composeMultiplatform" }
 cmpNavigationEvent = "org.jetbrains.androidx.navigationevent:navigationevent-compose:1.1.0"

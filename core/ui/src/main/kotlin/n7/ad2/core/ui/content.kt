@@ -6,4 +6,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.compose.content
 import n7.ad2.core.ui.compose.AppTheme
 
-fun Fragment.content(body: @Composable () -> Unit): ComposeView = content { AppTheme { body() } }
+fun Fragment.content(body: @Composable () -> Unit): ComposeView {
+    useAppLanguage(requireContext())
+    return content { AppTheme { body() } }
+}

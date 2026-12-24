@@ -16,7 +16,6 @@ import androidx.fragment.app.Fragment
 import n7.ad2.companion.api.MyMatch
 import n7.ad2.companion.api.MyMatchHost
 import n7.ad2.companion.api.companionViewModel
-import n7.ad2.companion.api.useAppLanguage
 import n7.ad2.core.ui.content
 import n7.ad2.ktx.viewModel
 
@@ -32,10 +31,7 @@ internal class CompanionFragment :
         viewModel.onPermission(isGranted, isBlocked)
     }
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        useAppLanguage(requireContext())
-        return content { MyMatch(viewModel, host = this) }
-    }
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View = content { MyMatch(viewModel, host = this) }
 
     override fun onStart() {
         super.onStart()

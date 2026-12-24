@@ -18,6 +18,7 @@ import androidx.compose.material.Icon
 import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,17 +28,16 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import n7.ad2.core.ui.R
+import n7.ad2.core.kit.resources.*
 import n7.ad2.core.ui.compose.AppTheme
+import org.jetbrains.compose.resources.Font
 
 /**
  * The look the screens share, taken from the main menu: numbers in the font of the AD2 logo, rounded tiles instead of
@@ -45,7 +45,11 @@ import n7.ad2.core.ui.compose.AppTheme
  */
 object StyleKit {
     /** Font of the logo, digits and latin only: for numbers, never for text. */
-    val numberFont = FontFamily(Font(R.font.iceland_normal))
+    val numberFont: FontFamily
+        @Composable get() {
+            val font = Font(Res.font.iceland_normal)
+            return remember(font) { FontFamily(font) }
+        }
 
     /** Background of a tile that lies on the screen background. */
     val tile = Color(0xFF2B2D32)
@@ -183,19 +187,6 @@ fun SegmentedTabs(
                     autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 14.sp),
                 )
             }
-        }
-    }
-}
-
-@Suppress("UnusedPrivateMember")
-@Preview
-@Composable
-private fun StyleKitPreview() {
-    AppTheme(isDarkTheme = true) {
-        androidx.compose.foundation.layout.Column(Modifier.background(AppTheme.color.background).padding(12.dp)) {
-            SectionTitle("Abilities", trailing = "OpenDota")
-            SegmentedTabs(listOf("Info", "Responses", "Guides"), selected = 0, onSelect = {}, modifier = Modifier.padding(vertical = 12.dp))
-            NumberText("50.1%", fontSize = 44.sp, color = StyleKit.good)
         }
     }
 }

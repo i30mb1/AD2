@@ -1,4 +1,4 @@
-package n7.ad2.companion.internal
+package n7.ad2.core.ui
 
 import android.app.Application
 import android.os.LocaleList
@@ -7,8 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
-import n7.ad2.companion.api.useAppLanguage
-import n7.ad2.companion.resources.*
+import n7.ad2.core.kit.resources.*
 import org.jetbrains.compose.resources.getString
 import org.junit.After
 import org.junit.Test
@@ -32,6 +31,6 @@ internal class AppLanguageTest {
         useAppLanguage(ApplicationProvider.getApplicationContext<Application>())
 
         assertThat(Locale.current.language).isEqualTo("ru")
-        assertThat(getString(Res.string.companion_connect_again)).matches(".*[а-я]+.*")
+        assertThat(getString(Res.string.ui_retry)).matches(".*[а-я]+.*")
     }
 }

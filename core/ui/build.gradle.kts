@@ -11,6 +11,7 @@ android {
 
 dependencies {
     implementation(libs.metrics)
+    api(projects.core.kit)
     implementation(projects.core.coroutines)
 
     api(libs.appCompat)

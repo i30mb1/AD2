@@ -4,7 +4,7 @@ import androidx.compose.ui.window.ComposeUIViewController
 import n7.ad2.companion.api.MyMatch
 import n7.ad2.companion.api.MyMatchHost
 import n7.ad2.companion.api.companionViewModel
-import n7.ad2.companion.api.useAppLanguage
+import n7.ad2.core.ui.useAppLanguage
 import platform.Foundation.NSURL
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationOpenSettingsURLString

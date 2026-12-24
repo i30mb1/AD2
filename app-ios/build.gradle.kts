@@ -8,6 +8,7 @@ kotlin {
     sourceSets {
         iosMain.dependencies {
             implementation(projects.feature.companion.screen)
+            implementation(projects.core.kit)
         }
     }
 }

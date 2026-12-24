@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ui_retry">Повторить</string>
     <string name="ui_error_title">Что-то пошло не так</string>
     <string name="ui_close">Закрыть</string>
-    <string name="desc_clear_search">Очистить поиск</string>
-    <string name="desc_scroll_to_top">Наверх</string>
 </resources>
