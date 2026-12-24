@@ -7,6 +7,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+skipSharedMetadata()
+
 /** Screens that are one for Android and the iPhone. */
 kotlin {
     jvmToolchain(17)

@@ -1,5 +1,5 @@
 plugins {
-    id("com.android.test") version libs.versions.androidGradlePlugin.get()
+    id("com.android.test")
     id("convention.android-base")
 }
 

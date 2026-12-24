@@ -4,6 +4,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+skipSharedMetadata()
+
 /** What Xcode takes: all the common code in one framework. */
 kotlin {
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->

@@ -1,4 +1,7 @@
 plugins {
+    // loads the Android and Kotlin plugins once for all the modules: the modules for the iPhone share a service of the Kotlin plugin,
+    // and :app with its own set of plugins would get another copy of it
+    id("convention.android-base") apply false
     id("bump-version-plugin")
     id("measure-build-plugin")
 //    id("convention.detekt")

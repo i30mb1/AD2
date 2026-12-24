@@ -5,6 +5,8 @@ plugins {
     id("extensions")
 }
 
+skipSharedMetadata()
+
 /**
  * The code is one for Android and the iPhone. Android takes the jvm part; on Windows the iPhone part is only compiled, a Mac links and runs it.
  *
