@@ -29,6 +29,7 @@ import n7.ad2.companion.engine.Hero
 import n7.ad2.companion.engine.LiveMatch
 import n7.ad2.companion.engine.Phase
 import n7.ad2.companion.resources.*
+import n7.ad2.core.ui.Picture
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -86,8 +87,8 @@ private fun EnemyFace(enemy: Enemy, isPlaying: Boolean) {
         else -> stringResource(Res.string.companion_enemy_seen, enemy.hero.name)
     }
     Box(Modifier.aspectRatio(16 / 9f).clip(faceShape).background(Color(0xFF1C1715)).semantics { contentDescription = words }, Alignment.Center) {
-        AssetImage(
-            path = heroPicture(enemy.hero),
+        Picture(
+            source = heroPicture(enemy.hero),
             contentDescription = null,
             modifier = Modifier.fillMaxSize().alpha(if (enemy.isDead && isPlaying) .18f else if (isGrey) .4f else 1f),
             contentScale = ContentScale.Crop,

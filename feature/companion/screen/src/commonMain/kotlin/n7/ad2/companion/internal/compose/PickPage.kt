@@ -43,6 +43,7 @@ import n7.ad2.companion.engine.Item
 import n7.ad2.companion.engine.Part
 import n7.ad2.companion.engine.Plate
 import n7.ad2.companion.resources.*
+import n7.ad2.core.ui.goldText
 import org.jetbrains.compose.resources.stringResource
 
 /**

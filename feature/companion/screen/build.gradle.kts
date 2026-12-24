@@ -6,6 +6,7 @@ plugins {
 kotlin {
     sourceSets {
         commonMain.dependencies {
+            implementation(projects.core.kit)
             implementation(projects.feature.companion.engine)
             implementation(projects.feature.companion.server)
 
@@ -19,10 +20,6 @@ kotlin {
         }
         androidMain.dependencies {
             implementation(libs.composeActivity)
-            implementation(libs.composeCoil)
-        }
-        iosMain.dependencies {
-            implementation(libs.cmpNavigationEvent)
         }
         getByName("androidHostTest").dependencies {
             implementation(libs.test.junit)

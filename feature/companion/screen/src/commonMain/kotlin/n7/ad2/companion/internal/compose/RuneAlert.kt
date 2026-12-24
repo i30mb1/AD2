@@ -46,6 +46,7 @@ import n7.ad2.companion.engine.Enemy
 import n7.ad2.companion.engine.Hero
 import n7.ad2.companion.engine.RuneSpot
 import n7.ad2.companion.engine.Signal
+import n7.ad2.core.ui.Picture
 
 /** Colours that are nowhere else on the phone, so that the corner of an eye is enough. */
 private class AlertColors(val rings: List<Color>, val ink: Color, val ground: Color)
@@ -110,10 +111,10 @@ private fun RuneMap(signal: Signal.Rune, hero: Hero?, enemies: List<Enemy>, colo
         }
         enemies.forEach { enemy ->
             val there = enemy.place?.let { onRiver(it.x, it.y) }?.takeIf { it.x in ON_PICTURE && it.y in ON_PICTURE } ?: return@forEach
-            AssetImage(heroPicture(enemy.hero), enemy.hero.name, Modifier.at(there, face * .8f, Palette.red), contentScale = ContentScale.Crop)
+            Picture(heroPicture(enemy.hero), enemy.hero.name, Modifier.at(there, face * .8f, Palette.red), contentScale = ContentScale.Crop)
         }
         val picture = Modifier.at(place, face, colors.ink)
-        if (hero != null) AssetImage(heroPicture(hero), null, picture, contentScale = ContentScale.Crop) else Box(picture)
+        if (hero != null) Picture(heroPicture(hero), null, picture, contentScale = ContentScale.Crop) else Box(picture)
     }
 }
 

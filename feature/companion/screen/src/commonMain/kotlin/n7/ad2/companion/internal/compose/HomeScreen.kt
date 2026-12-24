@@ -65,6 +65,9 @@ import n7.ad2.companion.internal.CompanionState
 import n7.ad2.companion.internal.PlayedMatch
 import n7.ad2.companion.internal.back
 import n7.ad2.companion.resources.*
+import n7.ad2.core.ui.BackHandler
+import n7.ad2.core.ui.dateText
+import n7.ad2.core.ui.daysSince
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 

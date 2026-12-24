@@ -41,8 +41,9 @@ import n7.ad2.companion.engine.advice
 import n7.ad2.companion.engine.isWholeIn
 import n7.ad2.companion.internal.PlayedMatch
 import n7.ad2.companion.resources.*
-import org.jetbrains.compose.resources.pluralStringResource
+import n7.ad2.core.ui.goldText
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**

@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.toSize
 import n7.ad2.companion.engine.Hero
 import n7.ad2.companion.engine.Item
 import n7.ad2.companion.resources.*
+import n7.ad2.core.ui.Picture
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -215,7 +216,7 @@ internal fun ItemPicture(
         ) {
             when {
                 item == null -> Glyph(Res.drawable.companion_ic_scroll, height * .72f, color = Color(0xFFD9BE93))
-                item.key != null -> AssetImage("items/${item.key}/full.webp", null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                item.key != null -> Picture("items/${item.key}/full.webp", null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             }
         }
         Box(Modifier.fillMaxSize().pictureEdge(shape))
@@ -235,7 +236,7 @@ private fun Tick(modifier: Modifier) {
 internal fun HeroPicture(hero: Hero?, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(7.dp)
     Box(modifier.size(72.dp, 44.dp).clip(shape).background(Palette.track)) {
-        if (hero != null) AssetImage(heroPicture(hero), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        if (hero != null) Picture(heroPicture(hero), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         Box(Modifier.fillMaxSize().pictureEdge(shape))
     }
 }

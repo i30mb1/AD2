@@ -23,6 +23,7 @@ import n7.ad2.companion.engine.Signal
 import n7.ad2.companion.internal.CompanionActions
 import n7.ad2.companion.internal.PlayedMatch
 import n7.ad2.companion.internal.Reminders
+import n7.ad2.core.ui.BackHandler
 
 /** What the player opens over the match, the last one is on the screen. */
 private enum class LivePage { SETTINGS, PICK, SEARCH }

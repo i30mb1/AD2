@@ -46,6 +46,7 @@ import kotlinx.coroutines.delay
 import n7.ad2.companion.engine.Hero
 import n7.ad2.companion.engine.HeroArt
 import n7.ad2.companion.resources.*
+import n7.ad2.core.ui.rememberRender
 import org.jetbrains.compose.resources.painterResource
 
 /** The light of a scene: three rings of the glow, the rim of the hero and the sparks. */

@@ -1,0 +1,47 @@
+package n7.ad2.core.ui
+
+import android.text.format.DateFormat
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import java.io.IOException
+import java.text.NumberFormat
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+
+@Composable
+actual fun BackHandler(enabled: Boolean, onBack: () -> Unit) = androidx.activity.compose.BackHandler(enabled, onBack)
+
+@Composable
+actual fun rememberAssetReader(): (path: String) -> String? {
+    val assets = LocalContext.current.assets
+    return remember(assets) {
+        { path ->
+            try {
+                assets.open(path).use { it.readBytes().decodeToString() }
+            } catch (_: IOException) {
+                null
+            }
+        }
+    }
+}
+
+@Composable
+actual fun goldText(gold: Int): String {
+    val locale = LocalConfiguration.current.locales[0]
+    return remember(gold, locale) { NumberFormat.getIntegerInstance(locale).format(gold) }
+}
+
+actual fun daysSince(millis: Long): Int = ChronoUnit.DAYS.between(day(millis), LocalDate.now()).toInt()
+
+@Composable
+actual fun dateText(millis: Long): String {
+    val locale = LocalConfiguration.current.locales[0]
+    return DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "dMMMM"), locale).format(day(millis))
+}
+
+private fun day(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()

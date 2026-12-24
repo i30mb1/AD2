@@ -24,12 +24,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import n7.ad2.companion.engine.Hero
-import n7.ad2.companion.engine.Item
 import n7.ad2.companion.engine.LateGame
 import n7.ad2.companion.engine.Part
 import n7.ad2.companion.engine.Plate
 import n7.ad2.companion.engine.StartItem
 import n7.ad2.companion.resources.*
+import n7.ad2.core.ui.goldText
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 

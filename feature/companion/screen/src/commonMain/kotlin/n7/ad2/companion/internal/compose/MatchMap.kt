@@ -47,6 +47,7 @@ import n7.ad2.companion.engine.Point
 import n7.ad2.companion.engine.ReplaySide
 import n7.ad2.companion.engine.StoryDeath
 import n7.ad2.companion.resources.*
+import n7.ad2.core.ui.Picture
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -154,7 +155,7 @@ private fun Faces(replay: MatchReplay, deaths: List<StoryDeath>, playback: Playb
             translationX = (side * place.x - size / 2).toPx()
             translationY = (side * place.y - size / 2).toPx()
         }
-        AssetImage(heroPicture(hero), null, move.size(size).background(ring, CircleShape).border(2.dp, ring, CircleShape).clip(CircleShape), contentScale = ContentScale.Crop)
+        Picture(heroPicture(hero), null, move.size(size).background(ring, CircleShape).border(2.dp, ring, CircleShape).clip(CircleShape), contentScale = ContentScale.Crop)
     }
 }
 

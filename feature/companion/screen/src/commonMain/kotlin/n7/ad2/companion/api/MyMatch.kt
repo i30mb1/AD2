@@ -22,13 +22,13 @@ import n7.ad2.companion.internal.CompanionState
 import n7.ad2.companion.internal.CompanionViewModel
 import n7.ad2.companion.internal.Reminders
 import n7.ad2.companion.internal.ServerLink
-import n7.ad2.companion.internal.compose.BackHandler
 import n7.ad2.companion.internal.compose.CompanionScreen
 import n7.ad2.companion.internal.data.CompanionStore
 import n7.ad2.companion.internal.data.MatchRecorder
 import n7.ad2.companion.internal.data.MatchStore
 import n7.ad2.companion.internal.data.ReplayStore
 import n7.ad2.companion.internal.data.Settings
+import n7.ad2.core.ui.BackHandler
 import okio.Path
 
 /** What "My match" can not do itself, the app around it does. */

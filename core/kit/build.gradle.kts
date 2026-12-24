@@ -12,12 +12,19 @@ kotlin {
             implementation(libs.cmpMaterialIcons)
             implementation(libs.cmpResources)
         }
+        androidMain.dependencies {
+            implementation(libs.composeActivity)
+            implementation(libs.composeCoil)
+        }
+        iosMain.dependencies {
+            implementation(libs.cmpNavigationEvent)
+            implementation(libs.okio)
+        }
         getByName("androidHostTest").dependencies {
             implementation(libs.test.junit)
             implementation(libs.test.junit.kotlin)
             implementation(libs.test.truth.jvm)
             implementation(libs.test.robolectric)
-            implementation(libs.composeActivity)
             implementation(libs.composeUITest)
             implementation(libs.composeUITestManifest)
         }

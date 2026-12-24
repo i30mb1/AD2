@@ -40,6 +40,7 @@ import n7.ad2.companion.internal.CompanionActions
 import n7.ad2.companion.internal.CompanionState
 import n7.ad2.companion.internal.back
 import n7.ad2.companion.resources.*
+import n7.ad2.core.ui.BackHandler
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource

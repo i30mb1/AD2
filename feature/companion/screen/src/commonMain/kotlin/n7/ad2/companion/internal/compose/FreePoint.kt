@@ -47,6 +47,8 @@ import n7.ad2.companion.engine.LiveMatch
 import n7.ad2.companion.engine.Skill
 import n7.ad2.companion.internal.data.HeroTalents
 import n7.ad2.companion.resources.*
+import n7.ad2.core.ui.Picture
+import n7.ad2.core.ui.rememberAssetReader
 import org.jetbrains.compose.resources.stringResource
 
 /** Where to put a free point. The next advice takes the place of the one that is done. */
@@ -117,7 +119,7 @@ private fun SkillPicture(skill: Skill) {
     val shape = RoundedCornerShape(9.dp)
     Box(Modifier.size(60.dp).clip(shape).background(Brush.verticalGradient(listOf(Color(0xFF3A2F25), Color(0xFF241D18))))) {
         when (skill) {
-            is Skill.Ability -> AssetImage("images/abilities/${skill.valve}.webp", null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            is Skill.Ability -> Picture("images/abilities/${skill.valve}.webp", null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             is Skill.Talent -> Canvas(Modifier.fillMaxSize()) { tree(skill) }
         }
         Box(Modifier.fillMaxSize().pictureEdge(shape))
