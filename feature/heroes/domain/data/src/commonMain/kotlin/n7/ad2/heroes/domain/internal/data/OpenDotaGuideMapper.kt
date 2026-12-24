@@ -84,7 +84,7 @@ internal object OpenDotaGuideMapper {
             (minutes / DURATION_STEP_MINUTES * DURATION_STEP_MINUTES)
                 .coerceIn(SHORTEST_DURATION_GROUP_MINUTES - DURATION_STEP_MINUTES, LONGEST_DURATION_GROUP_MINUTES)
         }
-        .toSortedMap()
+        .entries.sortedBy { it.key }
         .mapNotNull { (group, items) ->
             val games = items.sumOf { it.gamesPlayed.toLong() }
             if (games < MIN_DURATION_GAMES) return@mapNotNull null

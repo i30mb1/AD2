@@ -60,7 +60,6 @@ import n7.ad2.hero.page.internal.matchups.VOMatchup
 import n7.ad2.hero.page.internal.matchups.VOMatchups
 import n7.ad2.hero.page.internal.matchups.matchupsSource
 import n7.ad2.hero.page.internal.pager.foldsHeroBanner
-import java.time.LocalDate
 
 private val goodColor = StyleKit.good
 private val badColor = StyleKit.bad
@@ -383,7 +382,7 @@ private fun GuideContentPreview() {
                     startingItems = List(5) { item },
                     phases = listOf(VOGuidePhase(VOGuidePhase.Phase.EARLY, List(4) { item }), VOGuidePhase(VOGuidePhase.Phase.LATE, List(6) { item })),
                 ),
-                VOMatchups(LocalDate.of(2026, 12, 24), "52%", List(5) { enemy }, List(5) { enemy.copy(heroName = "Treant Protector", advantage = "\u22124%", winrate = "46%") }),
+                VOMatchups("2026-12-24", "52%", List(5) { enemy }, List(5) { enemy.copy(heroName = "Treant Protector", advantage = "\u22124%", winrate = "46%") }),
             )
         }
     }

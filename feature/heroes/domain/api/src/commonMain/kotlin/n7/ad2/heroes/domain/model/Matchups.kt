@@ -1,14 +1,12 @@
 package n7.ad2.heroes.domain.model
 
-import java.time.LocalDate
-
 /**
  * Whom a hero is strong and weak against in ordinary matches, the clearest enemy first.
  *
- * @property day when the numbers were collected
+ * @property day when the numbers were collected, e.g. 2026-12-24
  * @property winrate how often the hero wins at all, percent
  */
-class Matchups(val day: LocalDate, val winrate: Double, val strong: List<Matchup>, val weak: List<Matchup>)
+class Matchups(val day: String, val winrate: Double, val strong: List<Matchup>, val weak: List<Matchup>)
 
 /**
  * @property advantage by how many percent more often the hero wins against [heroName] than the strength of the two alone suggests, below zero is less often

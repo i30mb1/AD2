@@ -1,5 +1,6 @@
 package n7.ad2.heroes.domain.internal.data
 
+import android.app.Application
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.Dispatchers
@@ -7,14 +8,18 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import n7.ad2.heroes.domain.HeroesData
 import n7.ad2.heroes.domain.internal.data.db.HeroDatabase
 import n7.ad2.heroes.domain.internal.data.db.HeroesDatabase
+import n7.ad2.heroes.domain.model.Hero
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 
 /**
  * Every use case of the heroes feature gets its own repository (the wiring is not a singleton), they share one database:
@@ -54,5 +59,28 @@ class HeroesRepositoryTest {
         List(8) { repository() }.map { repository -> async(Dispatchers.Default) { repository.getAllHeroes().first() } }.awaitAll()
 
         assertEquals(listOf("Axe", "Kez", "Largo"), repository().getAllHeroes().first().map { it.name })
+    }
+
+    @Test
+    fun `heroes show the art of the hero page`() {
+        val hero = HeroDatabaseToHeroMapper(HeroDatabase(name = "Nature's Prophet", mainAttr = "universal", viewedByUser = false))
+        assertEquals("file:///android_asset/heroes/nature's_prophet/full.webp", hero.avatarUrl)
+    }
+
+    /** The iPhone has no database, the sections must not know it. */
+    @Test
+    fun `right after the installation the database has the heroes of the list`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val assets = File("../../../../core/database/src/main/assets")
+        val installed = Room.databaseBuilder(context, HeroesDatabase::class.java, "installed.db").createFromFile(File("src/main/assets/heroes.db")).build()
+        val data = HeroesData({ path -> File(assets, path).readText() }, { error("no internet") }, { "en" }, Dispatchers.IO, {})
+        fun List<Hero>.shown() = map { listOf(it.name, it.avatarUrl, it.mainAttr.lowercase(), it.viewedByUser) }.sortedBy { it.first().toString() }
+
+        val fromDatabase = HeroesRepositoryImpl(installed, data::readHeroList).getAllHeroes().first()
+        val fromList = data.getListedHeroes().first()
+        installed.close()
+
+        assertTrue("${fromList.size} heroes", fromList.size > 120)
+        assertEquals(fromDatabase.shown(), fromList.shown())
     }
 }

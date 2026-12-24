@@ -1,15 +1,11 @@
 package n7.ad2.heroes.domain.di
 
+import n7.ad2.heroes.domain.HeroesData
+import n7.ad2.heroes.domain.httpGet
 import n7.ad2.heroes.domain.internal.data.HeroesRepositoryImpl
-import n7.ad2.heroes.domain.internal.data.heroNamesByKey
-import n7.ad2.heroes.domain.internal.data.parseHeroList
 import n7.ad2.heroes.domain.internal.data.db.HeroesDatabase
-import n7.ad2.heroes.domain.internal.usecase.GetGuideForHeroUseCaseImpl
-import n7.ad2.heroes.domain.internal.usecase.GetHeroByNameUseCaseImpl
-import n7.ad2.heroes.domain.internal.usecase.GetHeroDescriptionUseCaseImpl
 import n7.ad2.heroes.domain.internal.usecase.GetHeroSpellInputStreamUseCaseImpl
 import n7.ad2.heroes.domain.internal.usecase.GetHeroesUseCaseImpl
-import n7.ad2.heroes.domain.internal.usecase.GetMatchupsUseCaseImpl
 import n7.ad2.heroes.domain.internal.usecase.UpdateStateViewedForHeroUseCaseImpl
 import n7.ad2.heroes.domain.usecase.GetGuideForHeroUseCase
 import n7.ad2.heroes.domain.usecase.GetHeroByNameUseCase
@@ -33,20 +29,26 @@ interface HeroesDomainComponent {
 fun HeroesDomainComponent(dependencies: HeroesDomainDependencies): HeroesDomainComponent = object : HeroesDomainComponent {
 
     private val database = HeroesDatabase.getInstance(dependencies.application)
-    private val readHeroList = { dependencies.application.assets.open("heroes/list.json").bufferedReader().use { it.readText() } }
-    private val heroesRepository = HeroesRepositoryImpl(database, readHeroList)
+    private val data = HeroesData(
+        readAsset = { path -> dependencies.application.assets.open(path).bufferedReader().use { it.readText() } },
+        httpGet = ::httpGet,
+        language = { dependencies.appInformation.appLocale.value },
+        io = dependencies.dispatcher.IO,
+        log = { text -> dependencies.logger.log(text) },
+    )
+    private val heroesRepository = HeroesRepositoryImpl(database, data::readHeroList)
 
     override val getHeroesUseCase = GetHeroesUseCaseImpl(heroesRepository)
 
-    override val getHeroByNameUseCase = GetHeroByNameUseCaseImpl()
+    override val getHeroByNameUseCase = data.getHeroByName
 
     override val getHeroSpellInputStreamUseCase = GetHeroSpellInputStreamUseCaseImpl(dependencies.application)
 
     override val updateStateViewedForHeroUseCase = UpdateStateViewedForHeroUseCaseImpl(heroesRepository, dependencies.dispatcher)
 
-    override val getGuideForHeroUseCase = GetGuideForHeroUseCaseImpl(dependencies.dispatcher, dependencies.logger) { heroNamesByKey(parseHeroList(readHeroList())) }
+    override val getGuideForHeroUseCase = data.getGuide
 
-    override val getHeroDescriptionUseCase = GetHeroDescriptionUseCaseImpl(dependencies.application, dependencies.appInformation, dependencies.dispatcher)
+    override val getHeroDescriptionUseCase = data.getDescription
 
-    override val getMatchupsUseCase = GetMatchupsUseCaseImpl(dependencies.application, dependencies.dispatcher)
+    override val getMatchupsUseCase = data.getMatchups
 }

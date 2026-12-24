@@ -1,5 +1,6 @@
 package n7.ad2.heroes.domain.internal.usecase
 
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -9,8 +10,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
-import n7.ad2.app.logger.Logger
-import n7.ad2.coroutines.DispatchersProvider
 import n7.ad2.heroes.domain.internal.data.OpenDotaGuideMapper
 import n7.ad2.heroes.domain.internal.data.model.OpenDotaDuration
 import n7.ad2.heroes.domain.internal.data.model.OpenDotaHeroMatch
@@ -19,8 +18,6 @@ import n7.ad2.heroes.domain.internal.data.model.OpenDotaItemPopularity
 import n7.ad2.heroes.domain.internal.data.model.OpenDotaMatch
 import n7.ad2.heroes.domain.model.Guide
 import n7.ad2.heroes.domain.usecase.GetGuideForHeroUseCase
-import java.net.HttpURLConnection
-import java.net.URL
 
 /**
  * Builds a hero guide (win-rate, popular item builds, skill order) from the public
@@ -28,8 +25,9 @@ import java.net.URL
  * breaking the whole guide. The whole thing falls back to an empty emission on any hard failure.
  */
 internal class GetGuideForHeroUseCaseImpl(
-    private val dispatcher: DispatchersProvider,
-    private val logger: Logger,
+    private val httpGet: suspend (url: String) -> String,
+    private val io: CoroutineDispatcher,
+    private val log: (text: String) -> Unit,
     /** The app's name of every hero by its key, see [OpenDotaGuideMapper.matches]. */
     private val heroNames: suspend () -> Map<String, String>,
 ) : GetGuideForHeroUseCase {
@@ -43,12 +41,12 @@ internal class GetGuideForHeroUseCaseImpl(
     override fun invoke(name: String): Flow<List<Guide>> = flow {
         val guide = mutex.withLock {
             cache[name] ?: runCatching { fetchGuide(name) }
-                .onFailure { logger.log("guide fetch failed for $name: ${it.message}") }
+                .onFailure { log("guide fetch failed for $name: ${it.message}") }
                 .getOrNull()
                 ?.also { cache[name] = it }
         }
         emit(guide?.let { listOf(it) } ?: emptyList())
-    }.flowOn(dispatcher.IO)
+    }.flowOn(io)
 
     private suspend fun fetchGuide(name: String): Guide? = coroutineScope {
         val stats = json.decodeFromString<List<OpenDotaHeroStat>>(httpGet("$BASE/heroStats"))
@@ -90,28 +88,11 @@ internal class GetGuideForHeroUseCaseImpl(
     }
 
     private inline fun <T> optional(default: T, block: () -> T): T = runCatching(block)
-        .onFailure { logger.log("guide part failed: ${it.message}") }
+        .onFailure { log("guide part failed: ${it.message}") }
         .getOrDefault(default)
-
-    private fun httpGet(urlString: String): String {
-        val connection = (URL(urlString).openConnection() as HttpURLConnection).apply {
-            connectTimeout = CONNECT_TIMEOUT_MS
-            readTimeout = READ_TIMEOUT_MS
-            requestMethod = "GET"
-            setRequestProperty("Accept", "application/json")
-            setRequestProperty("User-Agent", "AD2/1.0")
-        }
-        return try {
-            connection.inputStream.bufferedReader().use { it.readText() }
-        } finally {
-            connection.disconnect()
-        }
-    }
 
     private companion object {
         const val BASE = "https://api.opendota.com/api"
         const val SKILL_BUILD_MATCHES = 8
-        const val CONNECT_TIMEOUT_MS = 10_000
-        const val READ_TIMEOUT_MS = 20_000
     }
 }

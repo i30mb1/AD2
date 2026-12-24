@@ -1,12 +1,11 @@
 package n7.ad2.heroes.domain.internal.usecase
 
-import android.app.Application
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.serialization.json.Json
-import n7.ad2.AppInformation
-import n7.ad2.coroutines.DispatchersProvider
+import n7.ad2.heroes.domain.internal.data.assetKey
 import n7.ad2.heroes.domain.internal.data.model.AbilityJson
 import n7.ad2.heroes.domain.internal.data.model.HeroDescriptionJson
 import n7.ad2.heroes.domain.internal.data.model.PatchNoteJson
@@ -40,22 +39,17 @@ import n7.ad2.heroes.domain.model.WikiSection
 import n7.ad2.heroes.domain.usecase.GetHeroDescriptionUseCase
 
 internal class GetHeroDescriptionUseCaseImpl(
-    private val application: Application,
-    private val appInformation: AppInformation,
-    private val dispatcher: DispatchersProvider,
+    private val readAsset: (path: String) -> String,
+    private val language: () -> String,
+    private val io: CoroutineDispatcher,
 ) : GetHeroDescriptionUseCase {
 
     private val json = Json { ignoreUnknownKeys = true }
 
     override fun invoke(name: String): Flow<HeroDescription> = flow {
-        val key = name.lowercase().replace(" ", "_")
-        val locale = appInformation.appLocale.value
-        val text = application.assets
-            .open("heroes/$key/$locale/description.json")
-            .bufferedReader()
-            .use { reader -> reader.readText() }
+        val text = readAsset("heroes/${assetKey(name)}/${language()}/description.json")
         emit(json.decodeFromString<HeroDescriptionJson>(text).toHeroDescription())
-    }.flowOn(dispatcher.IO)
+    }.flowOn(io)
 }
 
 /** Keys come from core/parser, unknown ones are skipped so new datafeed values never crash the screen. */

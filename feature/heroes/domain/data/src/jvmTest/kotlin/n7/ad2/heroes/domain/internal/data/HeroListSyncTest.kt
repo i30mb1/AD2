@@ -1,6 +1,5 @@
 package n7.ad2.heroes.domain.internal.data
 
-import n7.ad2.heroes.domain.internal.data.db.HeroDatabase
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -33,11 +32,5 @@ class HeroListSyncTest {
 
         assertEquals(listOf("Kez"), changes.added.map { it.name })
         assertEquals(listOf("Abaddon" to "universal", "Ogre Magi" to "strength"), changes.moved.map { it.name to it.attribute })
-    }
-
-    @Test
-    fun `heroes show the art of the hero page`() {
-        val hero = HeroDatabaseToHeroMapper(HeroDatabase(name = "Nature's Prophet", mainAttr = "universal", viewedByUser = false))
-        assertEquals("file:///android_asset/heroes/nature's_prophet/full.webp", hero.avatarUrl)
     }
 }

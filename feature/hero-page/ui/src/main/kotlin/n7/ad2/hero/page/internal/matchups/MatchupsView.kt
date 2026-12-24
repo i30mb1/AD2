@@ -33,6 +33,7 @@ import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.core.ui.compose.view.NumberText
 import n7.ad2.core.ui.compose.view.StyleKit
 import n7.ad2.feature.hero.page.ui.R
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 private const val CARD_HEROES = 5
@@ -50,7 +51,7 @@ private val weakColor = Color(0xFFFF8A80)
 @Composable
 internal fun matchupsSource(matchups: VOMatchups): String {
     val locale = LocalConfiguration.current.locales[0]
-    val day = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "dMMM"), locale).format(matchups.day)
+    val day = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "dMMM"), locale).format(LocalDate.parse(matchups.day))
     return stringResource(R.string.matchups_source, day)
 }
 

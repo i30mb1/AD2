@@ -10,6 +10,7 @@ android {
 
 dependencies {
     api(projects.feature.heroes.domain.api)
+    implementation(projects.feature.heroes.domain.data)
 
     implementation(projects.core.commonJvm)
     implementation(projects.core.coroutines)

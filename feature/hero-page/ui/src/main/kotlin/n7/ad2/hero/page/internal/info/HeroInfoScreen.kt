@@ -101,7 +101,6 @@ import n7.ad2.heroes.domain.model.PatchNote
 import n7.ad2.heroes.domain.model.Role
 import n7.ad2.heroes.domain.model.SpellImmunity
 import n7.ad2.heroes.domain.model.TalentLevel
-import java.time.LocalDate
 
 @Composable
 internal fun HeroInfoScreen(viewModel: HeroInfoViewModel) {
@@ -396,7 +395,7 @@ private fun InfoPagePreview(selectedTab: String, level: Int) {
             InfoPage(
                 info = previewInfo,
                 guide = guide,
-                matchups = VOMatchups(LocalDate.of(2026, 12, 24), "52%", List(5) { enemy }, List(5) { enemy.copy(advantage = "\u22124%", winrate = "46%") }),
+                matchups = VOMatchups("2026-12-24", "52%", List(5) { enemy }, List(5) { enemy.copy(advantage = "\u22124%", winrate = "46%") }),
                 rows = previewInfo.rows(hasMatchups = true),
                 level = level,
                 onLevelChange = {},

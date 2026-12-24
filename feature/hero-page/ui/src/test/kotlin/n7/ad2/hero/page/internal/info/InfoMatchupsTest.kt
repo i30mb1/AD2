@@ -26,7 +26,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.time.LocalDate
 
 /** The matchups come from the app itself: they are on the page without the internet and without a guide. */
 @RunWith(RobolectricTestRunner::class)
@@ -36,7 +35,7 @@ internal class InfoMatchupsTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val matchups: VOMatchups = Matchups(
-        day = LocalDate.of(2026, 12, 24),
+        day = "2026-12-24",
         winrate = 47.6,
         strong = listOf(Matchup("Medusa", "", advantage = 8.0, winrate = 57.3)),
         weak = listOf(Matchup("Axe", "", advantage = -4.8, winrate = 43.4)),
@@ -82,7 +81,7 @@ internal class InfoMatchupsTest {
     @Config(qualifiers = "w360dp-h740dp-xhdpi", fontScale = 1.3f)
     fun `with a large font on a narrow phone nothing is cut or glued together`() {
         val enemies = List(8) { Matchup("Outworld Destroyer", "", advantage = 4.0, winrate = 55.0) }
-        open(Matchups(LocalDate.of(2026, 12, 24), 50.0, enemies, enemies.mapIndexed { i, it -> it.copy(advantage = if (i == 0) -12.0 else -4.0) }).toVOMatchups())
+        open(Matchups("2026-12-24", 50.0, enemies, enemies.mapIndexed { i, it -> it.copy(advantage = if (i == 0) -12.0 else -4.0) }).toVOMatchups())
 
         val strong = nodes("+4%")
         val weak = nodes("−12%") + nodes("−4%")

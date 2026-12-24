@@ -7,7 +7,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import java.time.LocalDate
 import kotlin.math.roundToInt
 
 class MatchupsTest {
@@ -18,7 +17,7 @@ class MatchupsTest {
         }}
     """.trimIndent()
 
-    private val shipped = parseMatchups(File("src/main/assets/matchups.json").readText())
+    private val shipped = parseMatchups(File("../impl/src/main/assets/matchups.json").readText())
     private val assets = File("../../../../core/database/src/main/assets/heroes")
     private val heroes = parseHeroList(File(assets, "list.json").readText()).map { it.name }
 
@@ -26,7 +25,7 @@ class MatchupsTest {
     fun `a hero has its winrate and both lists`() {
         val matchups = parseMatchups(sample).of("Anti-Mage")!!
 
-        assertEquals(LocalDate.of(2026, 12, 24), matchups.day)
+        assertEquals("2026-12-24", matchups.day)
         assertEquals(47.6, matchups.winrate, 0.001)
         assertEquals(8.0, matchups.strong.single().advantage, 0.001)
         assertEquals(36.2, matchups.weak.single().winrate, 0.001)
