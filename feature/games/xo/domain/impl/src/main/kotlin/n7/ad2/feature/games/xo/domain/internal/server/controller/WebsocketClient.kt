@@ -36,13 +36,15 @@ class WebsocketClient(private val scope: CoroutineScope) {
     @Volatile private var socket: Socket? = null
     @Volatile private var closed = false
 
-    fun connect(host: InetAddress, port: Int) {
+    /** [host] - имя или адрес; не нашелся - [Event.Closed] с failed, как и без ответа хоста */
+    fun connect(host: String, port: Int) {
         scope.launch {
             val socket = Socket()
             this@WebsocketClient.socket = socket
             try {
-                socket.connect(InetSocketAddress(host, port), CONNECT_TIMEOUT_MS)
-                WebSocketHandshake.request(socket.getInputStream(), socket.getOutputStream(), host.hostAddress.orEmpty(), port)
+                val address = InetAddress.getByName(host)
+                socket.connect(InetSocketAddress(address, port), CONNECT_TIMEOUT_MS)
+                WebSocketHandshake.request(socket.getInputStream(), socket.getOutputStream(), address.hostAddress.orEmpty(), port)
                 // закрыли, пока подключались
                 check(!closed)
             } catch (e: Exception) {

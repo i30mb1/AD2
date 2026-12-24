@@ -53,10 +53,10 @@ class WebsocketHub(private val scope: CoroutineScope) {
     private val ids = AtomicInteger()
 
     /** Занимает свободный порт на [bindAddress] и принимает клиентов до [stop] */
-    fun start(bindAddress: InetAddress) {
+    fun start(bindAddress: String) {
         scope.launch {
             val socket = try {
-                ServerSocket(0, BACKLOG, bindAddress)
+                ServerSocket(0, BACKLOG, InetAddress.getByName(bindAddress))
             } catch (e: IOException) {
                 _status.value = Status.Stopped(failed = true)
                 return@launch

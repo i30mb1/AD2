@@ -2,7 +2,6 @@ package n7.ad2.games.room
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
-import java.net.InetAddress
 
 sealed interface RoomState {
     data object Connecting : RoomState
@@ -55,7 +54,8 @@ interface Room {
     fun leave()
 }
 
+/** Адреса - имя или число: их разбирает сама комната, неверный адрес закрывает ее с [CloseReason.CONNECTION_FAILED] */
 interface RoomFactory {
-    fun host(me: Player, bindAddress: InetAddress): Room
-    fun join(me: Player, host: InetAddress, port: Int): Room
+    fun host(me: Player, bindAddress: String): Room
+    fun join(me: Player, host: String, port: Int): Room
 }

@@ -1,12 +1,13 @@
 plugins {
-    id("convention.kotlin-jvm")
+    id("convention.kmp-library")
     id("convention.kotlin-serialization")
 }
 
-dependencies {
-    api(projects.feature.games.room.api)
-    api(libs.coroutines)
-
-    testImplementation(libs.test.junit)
-    testImplementation(libs.test.truth.jvm)
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            api(projects.feature.games.room.api)
+            api(libs.coroutines)
+        }
+    }
 }

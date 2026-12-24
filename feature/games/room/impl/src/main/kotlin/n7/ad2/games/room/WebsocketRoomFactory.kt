@@ -10,7 +10,6 @@ import n7.ad2.games.room.internal.GuestRoom
 import n7.ad2.games.room.internal.HostRoom
 import n7.ad2.games.room.internal.WebsocketGuestTransport
 import n7.ad2.games.room.internal.WebsocketHostTransport
-import java.net.InetAddress
 
 /**
  * Комнаты поверх websocket в локальной сети (Wi-Fi или группа Wi-Fi Direct).
@@ -18,14 +17,14 @@ import java.net.InetAddress
  */
 class WebsocketRoomFactory(private val scope: CoroutineScope) : RoomFactory {
 
-    override fun host(me: Player, bindAddress: InetAddress): Room {
+    override fun host(me: Player, bindAddress: String): Room {
         val transport = WebsocketHostTransport(WebsocketHub(ioScope()), scope)
         val room = HostRoom(me, transport, scope)
         transport.start(bindAddress)
         return room
     }
 
-    override fun join(me: Player, host: InetAddress, port: Int): Room {
+    override fun join(me: Player, host: String, port: Int): Room {
         val transport = WebsocketGuestTransport(WebsocketClient(ioScope()), scope)
         val room = GuestRoom(me, transport, scope)
         transport.connect(host, port)

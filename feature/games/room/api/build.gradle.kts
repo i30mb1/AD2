@@ -1,11 +1,16 @@
 plugins {
-    id("convention.kotlin-jvm")
+    id("convention.kmp-library")
     id("convention.kotlin-serialization")
 }
 
-dependencies {
-    api(libs.coroutines)
-
-    testImplementation(libs.test.junit)
-    testImplementation(libs.test.truth.jvm)
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            api(libs.coroutines)
+        }
+        jvmTest.dependencies {
+            implementation(libs.test.junit)
+            implementation(libs.test.truth.jvm)
+        }
+    }
 }

@@ -4,7 +4,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import n7.ad2.feature.games.xo.domain.internal.server.controller.WebsocketClient
-import java.net.InetAddress
 
 internal class WebsocketGuestTransport(private val client: WebsocketClient, scope: CoroutineScope) : Transport {
 
@@ -18,7 +17,7 @@ internal class WebsocketGuestTransport(private val client: WebsocketClient, scop
 
     private val outgoing = OutgoingQueue(scope)
 
-    fun connect(host: InetAddress, port: Int) = client.connect(host, port)
+    fun connect(host: String, port: Int) = client.connect(host, port)
 
     override fun send(text: String) = outgoing.post { client.send(text) }
 

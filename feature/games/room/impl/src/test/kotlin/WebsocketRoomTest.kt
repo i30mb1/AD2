@@ -27,7 +27,7 @@ internal class WebsocketRoomTest {
 
     private val scope = CoroutineScope(Job() + Dispatchers.IO)
     private val factory = WebsocketRoomFactory(scope)
-    private val loopback = InetAddress.getLoopbackAddress()
+    private val loopback = InetAddress.getLoopbackAddress().hostAddress.orEmpty()
     private val hostPlayer = Player("h", "Host")
 
     @After
@@ -134,6 +134,13 @@ internal class WebsocketRoomTest {
 
         Truth.assertThat(anna.state.value).isEqualTo(RoomState.Ready(listOf(hostPlayer, Player("a", "Anna"))))
         Truth.assertThat(host.awaitPlayers(2)).hasSize(2)
+    }
+
+    @Test
+    fun `join by a name nobody has ends CONNECTION_FAILED`() = runBlocking {
+        val guest = factory.join(Player("g", "Гость"), "no-such-phone.invalid", 80)
+
+        Truth.assertThat(guest.state.first { it is RoomState.Closed }).isEqualTo(RoomState.Closed(CloseReason.CONNECTION_FAILED))
     }
 
     @Test

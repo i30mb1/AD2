@@ -1,5 +1,6 @@
 package n7.ad2.games.leaderboard
 
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.filter

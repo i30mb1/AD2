@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import n7.ad2.feature.games.xo.domain.internal.server.controller.WebsocketHub
-import java.net.InetAddress
 
 internal class WebsocketHostTransport(private val hub: WebsocketHub, scope: CoroutineScope) : HostTransport {
 
@@ -31,7 +30,7 @@ internal class WebsocketHostTransport(private val hub: WebsocketHub, scope: Coro
 
     private val outgoing = OutgoingQueue(scope)
 
-    fun start(bindAddress: InetAddress) = hub.start(bindAddress)
+    fun start(bindAddress: String) = hub.start(bindAddress)
 
     override fun send(client: Int, text: String) = outgoing.post { hub.send(client, text) }
 
