@@ -4,6 +4,7 @@
 set -euo pipefail
 app="$1"; out="$2"; mkdir -p "$out"
 token=0123456789abcdef0123456789abcdef
+failed=
 phones=$(xcrun simctl list devices available -j | python3 -c '
 import json, sys
 for runtime, devices in json.load(sys.stdin)["devices"].items():
@@ -63,8 +64,16 @@ shot match 0
 
 # the player looks at another app and comes back: the phone must be heard on the same port again
 xcrun simctl launch "$phone" com.apple.Preferences
-sleep 5
-if curl -s -o /dev/null --max-time 3 http://127.0.0.1:3000/status; then echo "the hidden app still holds the port"; exit 1; fi
+# the phone of the cloud may take long to show another app
+for second in $(seq 1 30); do
+    answer=$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 http://127.0.0.1:3000/status) || answer=closed
+    if [ "$answer" = closed ]; then break; fi
+    sleep 1
+done
+echo "the port of the hidden app after $second s: $answer"
+shot hidden 0
+# the rest is checked all the same: a turn in the cloud is waited for hours
+test "$answer" = closed || failed=yes
 xcrun simctl launch "$phone" n7.ad2
 sleep 5
 test "$(send 1140 1300)" = 200
@@ -87,3 +96,4 @@ if [ "$folding" != "$usual" ]; then
     shot folding_match 0
 fi
 ls -la "$out"
+test -z "$failed" || { echo "the hidden app still holds the port"; exit 1; }
