@@ -1,16 +1,15 @@
 package n7.ad2.items.internal.usecase
 
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
-import n7.ad2.coroutines.DispatchersProvider
 import n7.ad2.items.internal.model.ItemUI
-import javax.inject.Inject
 
-internal class FilterItemsUIUseCase @Inject constructor(private val dispatchers: DispatchersProvider) {
+internal class FilterItemsUIUseCase(private val io: CoroutineDispatcher) {
 
     /**
      * Оставляет предметы, чьё название содержит [filter], и заголовки только тех групп, в которых что-то нашлось
      */
-    suspend operator fun invoke(list: List<ItemUI>, filter: String): List<ItemUI> = withContext(dispatchers.IO) {
+    suspend operator fun invoke(list: List<ItemUI>, filter: String): List<ItemUI> = withContext(io) {
         if (filter.isBlank()) return@withContext list
         val query = filter.trim()
         buildList {

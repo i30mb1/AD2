@@ -1,6 +1,6 @@
 package n7.ad2.items.internal
 
-import n7.ad2.feature.items.ui.R
+import n7.ad2.items.resources.*
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -22,7 +22,7 @@ class ItemSectionTitleTest {
 
     @Test
     fun `the name is found whatever the case of the type`() {
-        assertEquals(R.string.items_section_consumables, sectionTitleRes("consumables"))
+        assertEquals(Res.string.items_section_consumables, sectionTitleRes("consumables"))
     }
 
     @Test

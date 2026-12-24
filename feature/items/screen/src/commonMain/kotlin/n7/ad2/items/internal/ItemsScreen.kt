@@ -24,10 +24,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -39,16 +37,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
-import n7.ad2.android.DrawerPercentListener
+import n7.ad2.core.ui.Picture
 import n7.ad2.core.ui.compose.view.FilterChip
 import n7.ad2.core.ui.compose.view.NumberText
 import n7.ad2.core.ui.compose.view.ScreenTitle
@@ -56,8 +51,10 @@ import n7.ad2.core.ui.compose.view.ScrollToTopFab
 import n7.ad2.core.ui.compose.view.SearchField
 import n7.ad2.core.ui.compose.view.SectionTitle
 import n7.ad2.core.ui.compose.view.StyleKit
-import n7.ad2.feature.items.ui.R
 import n7.ad2.items.internal.model.ItemUI
+import n7.ad2.items.resources.*
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 private const val JUMP_INDEX = 20
 private const val ITEM_IMAGE_RATIO = 88f / 64f
@@ -76,12 +73,10 @@ internal fun ItemsScreen(
     query: String,
     onQueryChange: (query: String) -> Unit,
     onItemClick: (item: ItemUI.Body) -> Unit,
-    drawerPercentListener: DrawerPercentListener?,
+    openPart: () -> Float,
 ) {
     val state = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    // без шторки (например в demo) экран всегда раскрыт, поэтому сразу отступаем от системных панелей
-    var drawerPercent by remember { mutableFloatStateOf(if (drawerPercentListener == null) 1f else 0f) }
     // title of the only section shown, null shows all of them
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
     val insetsTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -98,8 +93,8 @@ internal fun ItemsScreen(
             contentPadding = PaddingValues(
                 start = 4.dp,
                 end = 4.dp,
-                top = 6.dp + insetsTop * drawerPercent,
-                bottom = 6.dp + insetsBottom * drawerPercent,
+                top = 6.dp + insetsTop * openPart(),
+                bottom = 6.dp + insetsBottom * openPart(),
             ),
             verticalArrangement = Arrangement.spacedBy(GAP),
         ) {
@@ -138,12 +133,6 @@ internal fun ItemsScreen(
             modifier = Modifier.align(Alignment.BottomStart),
         )
     }
-
-    DisposableEffect(drawerPercentListener) {
-        val listener: (Float) -> Unit = { percent -> drawerPercent = percent }
-        drawerPercentListener?.setDrawerPercentListener(listener)
-        onDispose { drawerPercentListener?.removeDrawerPercentListener(listener) }
-    }
 }
 
 private fun sectionsOf(items: List<ItemUI>): List<Section> {
@@ -158,7 +147,7 @@ private fun sectionsOf(items: List<ItemUI>): List<Section> {
         when (item) {
             is ItemUI.Header -> {
                 close()
-                title = item.data.title
+                title = item.type
             }
 
             is ItemUI.Body -> bodies += item
@@ -175,8 +164,8 @@ private fun sectionTitle(type: String): String = sectionTitleRes(type)?.let { st
 private fun Top(query: String, onQueryChange: (query: String) -> Unit, sections: List<Section>, picked: String?, onPick: (title: String?) -> Unit) {
     Column {
         Row(modifier = Modifier.padding(start = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            ScreenTitle(stringResource(R.string.items_title), Modifier.padding(end = 12.dp))
-            SearchField(query = query, onQueryChange = onQueryChange, hint = stringResource(R.string.search_item), modifier = Modifier.weight(1f))
+            ScreenTitle(stringResource(Res.string.items_title), Modifier.padding(end = 12.dp))
+            SearchField(query = query, onQueryChange = onQueryChange, hint = stringResource(Res.string.search_item), modifier = Modifier.weight(1f))
         }
         Row(
             modifier = Modifier
@@ -185,7 +174,7 @@ private fun Top(query: String, onQueryChange: (query: String) -> Unit, sections:
                 .padding(horizontal = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            FilterChip(stringResource(R.string.items_all), picked == null, onClick = { onPick(null) }, count = sections.sumOf { it.items.size })
+            FilterChip(stringResource(Res.string.items_all), picked == null, onClick = { onPick(null) }, count = sections.sumOf { it.items.size })
             sections.forEach { section ->
                 FilterChip(sectionTitle(section.title), picked == section.title, onClick = { onPick(section.title) }, count = section.items.size)
             }
@@ -211,12 +200,12 @@ private fun ItemCard(item: ItemUI.Body, onItemClick: (item: ItemUI.Body) -> Unit
             .background(StyleKit.tile)
             .clickable(role = Role.Button) { onItemClick(item) },
     ) {
-        AsyncImage(
+        Picture(
             modifier = Modifier.fillMaxSize(),
-            model = item.imageUrl,
+            source = item.imageUrl,
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            placeholder = painterResource(R.drawable.item_placeholder),
+            placeholder = painterResource(Res.drawable.item_placeholder),
         )
         Text(
             modifier = Modifier
