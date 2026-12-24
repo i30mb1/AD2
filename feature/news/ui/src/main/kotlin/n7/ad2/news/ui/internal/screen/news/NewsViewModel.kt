@@ -10,8 +10,6 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.map
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,16 +18,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import n7.ad2.database_guides.api.AppDatabase
-import n7.ad2.news.ui.internal.common.formatShortNewsDate
-import n7.ad2.news.ui.internal.screen.news.model.NewsFilter
-import n7.ad2.news.ui.internal.screen.news.model.NewsVO
+import n7.ad2.news.api.NewsFilter
+import n7.ad2.news.api.NewsVO
+import n7.ad2.news.api.toVO
 
-internal class NewsViewModel @AssistedInject constructor(private val database: AppDatabase, newsRemoteMediator: NewsRemoteMediator) : ViewModel() {
-
-    @AssistedFactory
-    interface Factory {
-        fun create(): NewsViewModel
-    }
+internal class NewsViewModel(private val database: AppDatabase, newsRemoteMediator: NewsRemoteMediator) : ViewModel() {
 
     private val _filter = MutableStateFlow(NewsFilter.ALL)
     val filter: StateFlow<NewsFilter> = _filter.asStateFlow()
@@ -45,9 +38,7 @@ internal class NewsViewModel @AssistedInject constructor(private val database: A
             }.flow
         }
         .map { pagingData ->
-            pagingData.map { news ->
-                NewsVO(news.id, news.title, news.urlImage, news.source, formatShortNewsDate(news.date), news.isOfficial)
-            }
+            pagingData.map { news -> news.toNews().toVO(id = news.id.toString()) }
         }
         .cachedIn(viewModelScope)
 

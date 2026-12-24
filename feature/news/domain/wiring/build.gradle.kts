@@ -7,8 +7,6 @@ dependencies {
     implementation(projects.feature.news.domain.impl)
 
     implementation(projects.core.logger.appLogger)
-    implementation(projects.core.database)
-    implementation(projects.core.commonJvm)
     implementation(projects.core.coroutines)
     implementation(projects.core.dagger)
 

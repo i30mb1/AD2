@@ -4,42 +4,60 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
 import n7.ad2.android.DependenciesMap
 import n7.ad2.android.DrawerPercentListener
 import n7.ad2.android.HasDependencies
 import n7.ad2.android.findDependencies
 import n7.ad2.android.getMainFragmentNavigator
-import n7.ad2.app.logger.Logger
-import n7.ad2.ktx.viewModel
-import n7.ad2.news.ui.internal.di.DaggerNewsComponent
-import n7.ad2.news.ui.internal.screen.article.ArticleFragment
-import n7.ad2.news.ui.internal.screen.news.compose.NewsScreen
+import n7.ad2.android.rememberDrawerPercent
 import n7.ad2.core.ui.content
-import javax.inject.Inject
+import n7.ad2.ktx.lazyUnsafe
+import n7.ad2.ktx.viewModel
+import n7.ad2.news.api.NewsList
+import n7.ad2.news.api.NewsPosts
+import n7.ad2.news.api.NewsVO
+import n7.ad2.news.ui.api.NewsDependencies
+import n7.ad2.news.ui.internal.screen.article.ArticleFragment
 
 internal class NewsFragment @JvmOverloads constructor(override var dependenciesMap: DependenciesMap = emptyMap()) :
     Fragment(),
     HasDependencies {
 
-    @Inject lateinit var newsViewModelFactory: NewsViewModel.Factory
-
-    @Inject lateinit var logger: Logger
-
-    private val viewModel: NewsViewModel by viewModel { newsViewModelFactory.create() }
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        DaggerNewsComponent.factory().create(findDependencies()).inject(this)
+    private val dependencies: NewsDependencies by lazyUnsafe { findDependencies() }
+    private val viewModel: NewsViewModel by viewModel {
+        val database = dependencies.appDatabase
+        NewsViewModel(database, NewsRemoteMediator(database, dependencies.preference, dependencies.logger, dependencies.getNewsUseCase))
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View = content {
-        NewsScreen(viewModel, parentFragment as? DrawerPercentListener, ::onNewsClicked)
+        val filter by viewModel.filter.collectAsStateWithLifecycle()
+        val news = viewModel.news.collectAsLazyPagingItems()
+        val openPart = rememberDrawerPercent(parentFragment as? DrawerPercentListener)
+        NewsList(
+            posts = remember(news) { PagedPosts(news) },
+            filter = filter,
+            onFilter = viewModel::setFilter,
+            onPost = ::onNewsClicked,
+            openPart = { openPart.value },
+        )
     }
 
-    private fun onNewsClicked(newsID: Int) {
-        getMainFragmentNavigator?.setMainFragment(ArticleFragment.getInstance(newsID)) {
+    private fun onNewsClicked(id: String) {
+        getMainFragmentNavigator?.setMainFragment(ArticleFragment.getInstance(newsID = id.toInt())) {
             addToBackStack(null)
         }
     }
+}
+
+/** The pages of the database: asking for a post loads the pages around it. */
+private class PagedPosts(private val news: LazyPagingItems<NewsVO>) : NewsPosts {
+    override val count get() = news.itemCount
+
+    override fun get(index: Int): NewsVO? = news[index]
 }

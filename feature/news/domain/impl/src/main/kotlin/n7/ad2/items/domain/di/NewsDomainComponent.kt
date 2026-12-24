@@ -1,9 +1,9 @@
 package n7.ad2.items.domain.di
 
-import n7.ad2.items.domain.internal.usecase.GetArticleUseCaseImpl
-import n7.ad2.items.domain.internal.usecase.GetNewsUseCaseImpl
 import n7.ad2.items.domain.usecase.GetArticleUseCase
 import n7.ad2.items.domain.usecase.GetNewsUseCase
+import n7.ad2.news.domain.NewsData
+import n7.ad2.news.domain.httpGet
 
 interface NewsDomainComponent {
 
@@ -13,13 +13,13 @@ interface NewsDomainComponent {
 
 fun NewsDomainComponent(dependencies: NewsDomainDependencies): NewsDomainComponent = object : NewsDomainComponent {
 
-    override val getNewsUseCase = GetNewsUseCaseImpl(
-        dependencies.logger,
-        dependencies.appInformation,
-        dependencies.dispatcher,
+    private val data = NewsData(
+        httpGet = ::httpGet,
+        io = dependencies.dispatcher.IO,
+        log = { text -> dependencies.logger.log(text) },
     )
-    override val getArticleUseCase = GetArticleUseCaseImpl(
-        dependencies.newsDao,
-        dependencies.dispatcher,
-    )
+
+    override val getNewsUseCase = data.getNews
+
+    override val getArticleUseCase = data.getArticle
 }

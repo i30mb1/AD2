@@ -13,10 +13,9 @@ import n7.ad2.apppreference.Preference
 import n7.ad2.database_guides.api.AppDatabase
 import n7.ad2.database_guides.internal.model.NewsDB
 import n7.ad2.items.domain.usecase.GetNewsUseCase
-import javax.inject.Inject
 
 @OptIn(ExperimentalPagingApi::class)
-internal class NewsRemoteMediator @Inject constructor(private val database: AppDatabase, private val preference: Preference, private val logger: Logger, private val getNewsUseCase: GetNewsUseCase) :
+internal class NewsRemoteMediator(private val database: AppDatabase, private val preference: Preference, private val logger: Logger, private val getNewsUseCase: GetNewsUseCase) :
     RemoteMediator<Int, NewsDB>() {
 
     override suspend fun initialize(): InitializeAction {
@@ -42,7 +41,7 @@ internal class NewsRemoteMediator @Inject constructor(private val database: AppD
             }
             logger.log("loading remote news page=$page")
             val response: List<NewsDB> = getNewsUseCase(page).single()
-                .map(NewsToNewsDBMapper::invoke)
+                .map { it.toDB() }
             database.withTransaction {
                 if (loadType == LoadType.REFRESH) database.newsDao.clearAll()
                 database.newsDao.insert(response)

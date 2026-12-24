@@ -1,7 +1,11 @@
 plugins {
-    id("convention.kotlin-jvm")
+    id("convention.kmp-library")
 }
 
-dependencies {
-    implementation(libs.coroutines)
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            api(libs.coroutines)
+        }
+    }
 }

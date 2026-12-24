@@ -4,7 +4,6 @@ import android.app.Application
 import androidx.room.Room
 import n7.ad2.dagger.ApplicationScope
 import n7.ad2.database_guides.api.dao.GuidesDao
-import n7.ad2.database_guides.api.dao.NewsDao
 
 @dagger.Module
 class DatabaseModule {
@@ -22,7 +21,4 @@ class DatabaseModule {
 
     @dagger.Provides
     fun provideHeroesDao(database: AppDatabase): GuidesDao = database.guidesDao
-
-    @dagger.Provides
-    fun provideNewsDao(database: AppDatabase): NewsDao = database.newsDao
 }

@@ -1,10 +1,7 @@
 package n7.ad2.domain.wiring
 
-import n7.ad2.AppInformation
-import n7.ad2.Resources
 import n7.ad2.app.logger.Logger
 import n7.ad2.coroutines.DispatchersProvider
-import n7.ad2.database_guides.api.dao.NewsDao
 import n7.ad2.items.domain.di.NewsDomainComponent
 import n7.ad2.items.domain.di.NewsDomainDependencies
 import n7.ad2.items.domain.usecase.GetArticleUseCase
@@ -14,12 +11,9 @@ import n7.ad2.items.domain.usecase.GetNewsUseCase
 object NewsModule {
 
     @dagger.Provides
-    fun provideNewsDomainComponent(newsDao: NewsDao, logger: Logger, res: Resources, appInformation: AppInformation, dispatcher: DispatchersProvider): NewsDomainComponent = NewsDomainComponent(
+    fun provideNewsDomainComponent(logger: Logger, dispatcher: DispatchersProvider): NewsDomainComponent = NewsDomainComponent(
         object : NewsDomainDependencies {
-            override val newsDao: NewsDao = newsDao
             override val logger: Logger = logger
-            override val res: Resources = res
-            override val appInformation: AppInformation = appInformation
             override val dispatcher: DispatchersProvider = dispatcher
         },
     )
