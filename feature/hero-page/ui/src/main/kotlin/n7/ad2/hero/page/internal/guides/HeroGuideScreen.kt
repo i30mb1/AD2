@@ -37,7 +37,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -52,12 +51,16 @@ import n7.ad2.core.ui.compose.view.StyleKit
 import n7.ad2.feature.hero.page.ui.R
 import n7.ad2.hero.page.internal.guides.domain.vo.VOGuide
 import n7.ad2.hero.page.internal.guides.domain.vo.VOGuideBar
-import n7.ad2.hero.page.internal.guides.domain.vo.VOGuideHero
 import n7.ad2.hero.page.internal.guides.domain.vo.VOGuideItem
 import n7.ad2.hero.page.internal.guides.domain.vo.VOGuidePhase
 import n7.ad2.hero.page.internal.guides.domain.vo.VOSkillBuild
 import n7.ad2.hero.page.internal.guides.domain.vo.VOSkillRow
+import n7.ad2.hero.page.internal.matchups.MatchupLists
+import n7.ad2.hero.page.internal.matchups.VOMatchup
+import n7.ad2.hero.page.internal.matchups.VOMatchups
+import n7.ad2.hero.page.internal.matchups.matchupsSource
 import n7.ad2.hero.page.internal.pager.foldsHeroBanner
+import java.time.LocalDate
 
 private val goodColor = StyleKit.good
 private val badColor = StyleKit.bad
@@ -74,12 +77,12 @@ internal fun HeroGuideScreen(viewModel: HeroGuideViewModel) {
             Text(text = stringResource(R.string.guide_empty), style = AppTheme.style.H5, color = AppTheme.color.textSecondaryColor, textAlign = TextAlign.Center)
         }
         is HeroGuideViewModel.State.Error -> ErrorScreen(error = s.error)
-        is HeroGuideViewModel.State.Data -> GuideContent(s.guide)
+        is HeroGuideViewModel.State.Data -> GuideContent(s.guide, s.matchups)
     }
 }
 
 @Composable
-private fun GuideContent(guide: VOGuide) {
+private fun GuideContent(guide: VOGuide, matchups: VOMatchups?) {
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     LazyColumn(
         modifier = Modifier.foldsHeroBanner(),
@@ -110,14 +113,9 @@ private fun GuideContent(guide: VOGuide) {
                 }
             }
         }
-        if (guide.easyToWin.isNotEmpty() || guide.hardToWin.isNotEmpty()) {
+        if (matchups != null) {
             item(key = "matchups") {
-                Section(stringResource(R.string.guide_matchups)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        MatchupColumn(stringResource(R.string.easy_to_win_heroes), guide.easyToWin, goodColor, Modifier.weight(1f))
-                        MatchupColumn(stringResource(R.string.hard_to_win_heroes), guide.hardToWin, badColor, Modifier.weight(1f))
-                    }
-                }
+                Section(stringResource(R.string.guide_matchups), hint = matchupsSource(matchups)) { MatchupLists(matchups) }
             }
         }
         if (guide.durationWinrates.isNotEmpty()) {
@@ -350,42 +348,11 @@ private fun PhaseRow(title: String, time: String, color: Color, items: List<VOGu
     }
 }
 
-@Composable
-internal fun MatchupColumn(title: String, heroes: List<VOGuideHero>, color: Color, modifier: Modifier) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(text = title.uppercase(), fontSize = 11.sp, letterSpacing = 0.8.sp, fontWeight = FontWeight.Black, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        heroes.forEach { hero ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AsyncImage(
-                    model = hero.imageUrl,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(width = 44.dp, height = 26.dp)
-                        .clip(RoundedCornerShape(5.dp))
-                        .background(StyleKit.tile),
-                )
-                Text(
-                    text = hero.heroName,
-                    fontSize = 14.sp,
-                    color = AppTheme.color.textColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 8.dp),
-                )
-                NumberText(hero.winrateText, fontSize = 18.sp, color = color)
-            }
-        }
-    }
-}
-
 @Preview(heightDp = 1400)
 @Composable
 private fun GuideContentPreview() {
     val item = VOGuideItem("tango", "")
-    val hero = VOGuideHero("Magnus", "", 73.7, "73.7%")
+    val enemy = VOMatchup("Magnus", "", "+4%", "54%")
     AppTheme(isDarkTheme = true) {
         Box(Modifier.background(AppTheme.color.background)) {
             GuideContent(
@@ -415,9 +382,8 @@ private fun GuideContentPreview() {
                     ),
                     startingItems = List(5) { item },
                     phases = listOf(VOGuidePhase(VOGuidePhase.Phase.EARLY, List(4) { item }), VOGuidePhase(VOGuidePhase.Phase.LATE, List(6) { item })),
-                    easyToWin = List(5) { hero },
-                    hardToWin = List(5) { hero.copy(heroName = "Treant Protector", winrateText = "31.7%") },
                 ),
+                VOMatchups(LocalDate.of(2026, 12, 24), "52%", List(5) { enemy }, List(5) { enemy.copy(heroName = "Treant Protector", advantage = "\u22124%", winrate = "46%") }),
             )
         }
     }

@@ -16,6 +16,10 @@
     <string name="desc_hero_mini_avatar" translatable="false">hero mini avatar</string>
     <string name="easy_to_win_heroes">Best versus heroes</string>
     <string name="hard_to_win_heroes">Worst versus heroes</string>
+    <string name="matchups_source">Public matches · %1$s</string>
+    <string name="matchups_meaning">How much more or less often the hero wins than the strength of both heroes suggests</string>
+    <string name="matchups_usual">usually wins %1$s</string>
+    <string name="matchups_wins">wins %1$s</string>
     <string name="guide_items">Items and timings</string>
 
     <!-- hero info -->

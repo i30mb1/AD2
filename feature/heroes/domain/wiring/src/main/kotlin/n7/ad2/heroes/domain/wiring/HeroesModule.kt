@@ -12,6 +12,7 @@ import n7.ad2.heroes.domain.usecase.GetHeroByNameUseCase
 import n7.ad2.heroes.domain.usecase.GetHeroDescriptionUseCase
 import n7.ad2.heroes.domain.usecase.GetHeroSpellInputStreamUseCase
 import n7.ad2.heroes.domain.usecase.GetHeroesUseCase
+import n7.ad2.heroes.domain.usecase.GetMatchupsUseCase
 import n7.ad2.heroes.domain.usecase.UpdateStateViewedForHeroUseCase
 
 @dagger.Module
@@ -46,4 +47,7 @@ object HeroesModule {
 
     @dagger.Provides
     fun provideGetHeroDescriptionUseCase(component: HeroesDomainComponent): GetHeroDescriptionUseCase = component.getHeroDescriptionUseCase
+
+    @dagger.Provides
+    fun provideGetMatchupsUseCase(component: HeroesDomainComponent): GetMatchupsUseCase = component.getMatchupsUseCase
 }

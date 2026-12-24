@@ -17,14 +17,13 @@ import n7.ad2.heroes.domain.internal.data.model.OpenDotaHeroMatch
 import n7.ad2.heroes.domain.internal.data.model.OpenDotaHeroStat
 import n7.ad2.heroes.domain.internal.data.model.OpenDotaItemPopularity
 import n7.ad2.heroes.domain.internal.data.model.OpenDotaMatch
-import n7.ad2.heroes.domain.internal.data.model.OpenDotaMatchup
 import n7.ad2.heroes.domain.model.Guide
 import n7.ad2.heroes.domain.usecase.GetGuideForHeroUseCase
 import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Builds a hero guide (win-rate, popular item builds, skill order, easy/hard match-ups) from the public
+ * Builds a hero guide (win-rate, popular item builds, skill order) from the public
  * OpenDota JSON API. Each secondary call is best-effort: a failure leaves that section empty rather than
  * breaking the whole guide. The whole thing falls back to an empty emission on any hard failure.
  */
@@ -56,7 +55,6 @@ internal class GetGuideForHeroUseCaseImpl(
         val names = optional(emptyMap()) { heroNames() }
         val self = stats.firstOrNull { OpenDotaGuideMapper.matches(it, name, names) } ?: return@coroutineScope null
 
-        val matchups = async { optional(emptyList()) { json.decodeFromString<List<OpenDotaMatchup>>(httpGet("$BASE/heroes/${self.id}/matchups")) } }
         val itemPopularity = async { optional(null) { json.decodeFromString<OpenDotaItemPopularity>(httpGet("$BASE/heroes/${self.id}/itemPopularity")) } }
         val itemIds = async { optional(emptyMap()) { json.decodeFromString<Map<String, String>>(httpGet("$BASE/constants/item_ids")) } }
         val durations = async { optional(emptyList()) { json.decodeFromString<List<OpenDotaDuration>>(httpGet("$BASE/heroes/${self.id}/durations")) } }
@@ -65,7 +63,6 @@ internal class GetGuideForHeroUseCaseImpl(
         OpenDotaGuideMapper.toGuide(
             heroName = name,
             stats = stats,
-            matchups = matchups.await(),
             itemPopularity = itemPopularity.await(),
             itemIds = itemIds.await(),
             durations = durations.await(),

@@ -9,6 +9,7 @@ import n7.ad2.dagger.Dependencies
 import n7.ad2.heroes.domain.usecase.GetGuideForHeroUseCase
 import n7.ad2.heroes.domain.usecase.GetHeroByNameUseCase
 import n7.ad2.heroes.domain.usecase.GetHeroDescriptionUseCase
+import n7.ad2.heroes.domain.usecase.GetMatchupsUseCase
 import n7.ad2.navigator.Navigator
 import n7.ad2.spanparser.SpanParser
 
@@ -23,4 +24,5 @@ interface HeroPageDependencies : Dependencies {
     val getHeroByNameUseCase: GetHeroByNameUseCase
     val getGuideForHeroUseCase: GetGuideForHeroUseCase
     val getHeroDescriptionUseCase: GetHeroDescriptionUseCase
+    val getMatchupsUseCase: GetMatchupsUseCase
 }

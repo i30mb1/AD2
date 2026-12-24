@@ -9,14 +9,10 @@ class Guide(
     val proBans: Int,
     val rankWinrates: List<RankWinrate>,
     val durationWinrates: List<DurationWinrate>,
-    val hardToWinHeroList: List<HeroWithWinrate>,
-    val easyToWinHeroList: List<HeroWithWinrate>,
     val heroStartingHeroItemsList: List<HeroItem>,
     val heroItemsList: List<HeroItem>,
     val skillBuild: List<SkillUpgrade>,
 )
-
-class HeroWithWinrate(val heroName: String, val heroWinrate: Double, val avatarUrl: String)
 
 class HeroItem(val itemName: String, val itemTime: String)
 

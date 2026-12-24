@@ -21,8 +21,6 @@ class KeyItemsTest {
         skillBuild = null,
         startingItems = listOf(item("tango")),
         phases = phases,
-        easyToWin = emptyList(),
-        hardToWin = emptyList(),
     )
 
     @Test

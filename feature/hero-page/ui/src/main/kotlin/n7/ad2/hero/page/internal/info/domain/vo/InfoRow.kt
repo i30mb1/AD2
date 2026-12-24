@@ -5,8 +5,8 @@ enum class InfoRow { FACETS, TIPS, ITEMS, COUNTERS, CHANGES, LORE }
 
 /**
  * The rows this hero has data for, in the order they are shown. Wiki blocks exist only in some languages.
- * [hasMatchups] is true once the OpenDota guide with real matchups is loaded: then the matchups have a section
- * of their own on the page, which opens the same sheet.
+ * [hasMatchups] is false only for a hero newer than the numbers in the app: the others have a section of their own on the
+ * page, which opens the same sheet.
  */
 fun VOHeroInfo.rows(hasMatchups: Boolean = false): List<InfoRow> {
     val wiki = description.wiki

@@ -2,7 +2,6 @@ package n7.ad2.hero.page.internal.guides.domain.usecase
 
 import kotlinx.coroutines.withContext
 import n7.ad2.coroutines.DispatchersProvider
-import n7.ad2.hero.page.internal.guides.domain.adapter.toVOGuideHeroes
 import n7.ad2.hero.page.internal.guides.domain.adapter.toVOGuideItems
 import n7.ad2.hero.page.internal.guides.domain.adapter.toVODurationBars
 import n7.ad2.hero.page.internal.guides.domain.adapter.toVOGuidePhases
@@ -28,8 +27,6 @@ class ConvertGuideToVOGuideUseCase @Inject constructor(private val dispatchers: 
             skillBuild = guide.skillBuild.toVOSkillBuild(),
             startingItems = guide.heroStartingHeroItemsList.toVOGuideItems(),
             phases = guide.heroItemsList.toVOGuidePhases(),
-            easyToWin = guide.easyToWinHeroList.toVOGuideHeroes(),
-            hardToWin = guide.hardToWinHeroList.toVOGuideHeroes(),
         )
     }
 }

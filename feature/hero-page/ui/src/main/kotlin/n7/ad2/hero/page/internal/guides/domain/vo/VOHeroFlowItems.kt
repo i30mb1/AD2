@@ -12,8 +12,6 @@ data class VOGuide(
     val skillBuild: VOSkillBuild?,
     val startingItems: List<VOGuideItem>,
     val phases: List<VOGuidePhase>,
-    val easyToWin: List<VOGuideHero>,
-    val hardToWin: List<VOGuideHero>,
 )
 
 data class VOGuidePhase(val phase: Phase, val items: List<VOGuideItem>) {
@@ -21,9 +19,6 @@ data class VOGuidePhase(val phase: Phase, val items: List<VOGuideItem>) {
 }
 
 data class VOGuideItem(val itemName: String, val imageUrl: String)
-
-/** [winrate] is how often the hero wins against [heroName], [winrateText] is the same number ready to show. */
-data class VOGuideHero(val heroName: String, val imageUrl: String, val winrate: Double, val winrateText: String)
 
 /** One bar of a win-rate chart, [label] is a rank or a match length. */
 data class VOGuideBar(val label: Label, val winrate: Double) {

@@ -40,14 +40,6 @@ internal class OpenDotaHeroStat(
     val totalWin: Long get() = win1 + win2 + win3 + win4 + win5 + win6 + win7 + win8
 }
 
-/** https://api.opendota.com/api/heroes/{id}/matchups — the queried hero vs every other hero. */
-@Serializable
-internal class OpenDotaMatchup(
-    @SerialName("hero_id") val heroId: Int = 0,
-    @SerialName("games_played") val gamesPlayed: Int = 0,
-    val wins: Int = 0,
-)
-
 /** https://api.opendota.com/api/heroes/{id}/itemPopularity — maps are item-id -> usage count. */
 @Serializable
 internal class OpenDotaItemPopularity(

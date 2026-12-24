@@ -12,6 +12,10 @@
 
     <string name="easy_to_win_heroes">Силён против героев</string>
     <string name="hard_to_win_heroes">Слаб против героев</string>
+    <string name="matchups_source">Обычные матчи · %1$s</string>
+    <string name="matchups_meaning">На сколько чаще или реже побеждает, чем можно ждать по силе обоих героев</string>
+    <string name="matchups_usual">обычно %1$s побед</string>
+    <string name="matchups_wins">%1$s побед</string>
     <string name="guide_items">Предметы и тайминги</string>
 
     <!-- hero info -->

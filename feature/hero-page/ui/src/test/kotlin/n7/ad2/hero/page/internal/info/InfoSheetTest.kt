@@ -47,7 +47,7 @@ internal class InfoSheetTest {
 
     @Test
     fun `a row opens its sheet from the top, not where the previous sheet was scrolled to`() {
-        compose.setContent { AppTheme(isDarkTheme = true) { HeroInfoContent(info, guide = null) } }
+        compose.setContent { AppTheme(isDarkTheme = true) { HeroInfoContent(info, guide = null, matchups = null) } }
 
         compose.onNodeWithText("Lore").performScrollTo().performClick()
         sheetWith("Fact number 0 about Abaddon.").performScrollToNode(hasText("Fact number 39 about Abaddon."))

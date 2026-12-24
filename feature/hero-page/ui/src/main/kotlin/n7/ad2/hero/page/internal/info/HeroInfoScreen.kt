@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -54,9 +53,7 @@ import n7.ad2.core.ui.compose.view.LoadingAnimation
 import n7.ad2.core.ui.compose.view.SectionTitle
 import n7.ad2.core.ui.compose.view.StyleKit
 import n7.ad2.feature.hero.page.ui.R
-import n7.ad2.hero.page.internal.guides.MatchupColumn
 import n7.ad2.hero.page.internal.guides.domain.vo.VOGuide
-import n7.ad2.hero.page.internal.guides.domain.vo.VOGuideHero
 import n7.ad2.hero.page.internal.guides.domain.vo.VOGuideItem
 import n7.ad2.hero.page.internal.guides.domain.vo.VOGuidePhase
 import n7.ad2.hero.page.internal.info.components.AGHANIM_TAB
@@ -71,7 +68,6 @@ import n7.ad2.hero.page.internal.info.components.InfoDivider
 import n7.ad2.hero.page.internal.info.components.ItemsSection
 import n7.ad2.hero.page.internal.info.components.KeyItemsCard
 import n7.ad2.hero.page.internal.info.components.LoreSection
-import n7.ad2.hero.page.internal.info.components.MatchupsCards
 import n7.ad2.hero.page.internal.info.components.StrategySection
 import n7.ad2.hero.page.internal.info.components.TalentsSection
 import n7.ad2.hero.page.internal.info.components.revealTransition
@@ -83,6 +79,11 @@ import n7.ad2.hero.page.internal.info.domain.vo.aghanim
 import n7.ad2.hero.page.internal.info.domain.vo.hotkeys
 import n7.ad2.hero.page.internal.info.domain.vo.keyItems
 import n7.ad2.hero.page.internal.info.domain.vo.rows
+import n7.ad2.hero.page.internal.matchups.MatchupLists
+import n7.ad2.hero.page.internal.matchups.MatchupsCards
+import n7.ad2.hero.page.internal.matchups.VOMatchup
+import n7.ad2.hero.page.internal.matchups.VOMatchups
+import n7.ad2.hero.page.internal.matchups.matchupsSource
 import n7.ad2.hero.page.internal.pager.foldsHeroBanner
 import n7.ad2.heroes.domain.model.Ability
 import n7.ad2.heroes.domain.model.AbilityBehavior
@@ -100,6 +101,7 @@ import n7.ad2.heroes.domain.model.PatchNote
 import n7.ad2.heroes.domain.model.Role
 import n7.ad2.heroes.domain.model.SpellImmunity
 import n7.ad2.heroes.domain.model.TalentLevel
+import java.time.LocalDate
 
 @Composable
 internal fun HeroInfoScreen(viewModel: HeroInfoViewModel) {
@@ -111,19 +113,19 @@ internal fun HeroInfoScreen(viewModel: HeroInfoViewModel) {
         ) { LoadingAnimation() }
 
         is HeroInfoViewModel.State.Error -> ErrorScreen(error = s.error)
-        is HeroInfoViewModel.State.Data -> HeroInfoContent(s.info, s.guide)
+        is HeroInfoViewModel.State.Data -> HeroInfoContent(s.info, s.guide, s.matchups)
     }
 }
 
 /**
  * Laid out like the hero page of the game: the hero in numbers, the abilities one at a time with a separate entry for
- * Aghanim's Scepter and Shard, talents, then what OpenDota knows about matchups and items. Rarely needed parts are
+ * Aghanim's Scepter and Shard, talents, then the matchups and the items. Rarely needed parts are
  * rows at the bottom, each opening in a sheet.
  */
 @OptIn(ExperimentalMaterialApi::class)
 @Composable
-internal fun HeroInfoContent(info: VOHeroInfo, guide: VOGuide?) {
-    val rows = info.rows(hasMatchups = guide.hasMatchups())
+internal fun HeroInfoContent(info: VOHeroInfo, guide: VOGuide?, matchups: VOMatchups?) {
+    val rows = info.rows(hasMatchups = matchups != null)
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(ModalBottomSheetValue.Hidden, skipHalfExpanded = true)
     var openedRowName by rememberSaveable { mutableStateOf<String?>(null) }
@@ -157,8 +159,9 @@ internal fun HeroInfoContent(info: VOHeroInfo, guide: VOGuide?) {
                     .padding(top = 16.dp, bottom = bottomInset + 16.dp),
             ) {
                 if (openedRow != null) {
-                    Heading(stringResource(openedRow.title))
-                    RowContent(openedRow, info, guide)
+                    val source = matchups?.takeIf { openedRow == InfoRow.COUNTERS }?.let { stringResource(R.string.matchups_usual, it.winrate) }
+                    Heading(stringResource(openedRow.title), source)
+                    RowContent(openedRow, info, matchups)
                 } else {
                     // the sheet layout needs some content even while hidden
                     Box(Modifier.height(1.dp))
@@ -169,6 +172,7 @@ internal fun HeroInfoContent(info: VOHeroInfo, guide: VOGuide?) {
         InfoPage(
             info = info,
             guide = guide,
+            matchups = matchups,
             rows = rows,
             level = level,
             onLevelChange = { level = it },
@@ -186,6 +190,7 @@ internal fun HeroInfoContent(info: VOHeroInfo, guide: VOGuide?) {
 private fun InfoPage(
     info: VOHeroInfo,
     guide: VOGuide?,
+    matchups: VOMatchups?,
     rows: List<InfoRow>,
     level: Int,
     onLevelChange: (Int) -> Unit,
@@ -224,9 +229,9 @@ private fun InfoPage(
             Heading(stringResource(R.string.info_talents))
             TalentsSection(description.talents)
         }
-        if (guide != null && guide.hasMatchups()) {
-            Heading(stringResource(R.string.info_counters), source = OPENDOTA)
-            MatchupsCards(guide.easyToWin, guide.hardToWin) { onOpenRow(InfoRow.COUNTERS) }
+        if (matchups != null) {
+            Heading(stringResource(R.string.info_counters), source = matchupsSource(matchups))
+            MatchupsCards(matchups) { onOpenRow(InfoRow.COUNTERS) }
         }
         if (keyItems.isNotEmpty()) {
             Heading(stringResource(R.string.info_items_title), source = OPENDOTA)
@@ -282,21 +287,13 @@ private fun MoreRow(title: String, hint: String?, onClick: () -> Unit) {
 }
 
 @Composable
-private fun RowContent(row: InfoRow, info: VOHeroInfo, guide: VOGuide?) {
+private fun RowContent(row: InfoRow, info: VOHeroInfo, matchups: VOMatchups?) {
     val description = info.description
     when (row) {
         InfoRow.FACETS -> FacetsSection(description.facets)
         InfoRow.COUNTERS -> {
             // real matchups first: the RU wiki mostly has an unfilled template there
-            if (guide != null && guide.hasMatchups()) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    MatchupColumn(stringResource(R.string.easy_to_win_heroes), guide.easyToWin, prosColor, Modifier.weight(1f))
-                    MatchupColumn(stringResource(R.string.hard_to_win_heroes), guide.hardToWin, consColor, Modifier.weight(1f))
-                }
-            }
+            if (matchups != null) MatchupLists(matchups, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             if (description.wiki.counters.isNotEmpty()) CountersSection(description.wiki)
         }
         InfoRow.ITEMS -> ItemsSection(description.wiki)
@@ -306,11 +303,7 @@ private fun RowContent(row: InfoRow, info: VOHeroInfo, guide: VOGuide?) {
     }
 }
 
-private fun VOGuide?.hasMatchups(): Boolean = this != null && (easyToWin.isNotEmpty() || hardToWin.isNotEmpty())
-
 private const val OPENDOTA = "OpenDota"
-private val prosColor = Color(0xFF81C784)
-private val consColor = Color(0xFFFF8A80)
 
 private val InfoRow.title: Int
     get() = when (this) {
@@ -385,7 +378,7 @@ private val previewInfo = VOHeroInfo(
 
 @Composable
 private fun InfoPagePreview(selectedTab: String, level: Int) {
-    val hero = VOGuideHero("Magnus", "", 73.7, "73.7%")
+    val enemy = VOMatchup("Magnus", "", "+4%", "54%")
     val guide = VOGuide(
         winrate = "",
         matches = "",
@@ -397,14 +390,13 @@ private fun InfoPagePreview(selectedTab: String, level: Int) {
         skillBuild = null,
         startingItems = emptyList(),
         phases = listOf(VOGuidePhase(VOGuidePhase.Phase.MID, List(4) { VOGuideItem("item", "") })),
-        easyToWin = List(5) { hero },
-        hardToWin = List(5) { hero.copy(winrate = 31.7) },
     )
     AppTheme(isDarkTheme = true) {
         Box(Modifier.background(AppTheme.color.background)) {
             InfoPage(
                 info = previewInfo,
                 guide = guide,
+                matchups = VOMatchups(LocalDate.of(2026, 12, 24), "52%", List(5) { enemy }, List(5) { enemy.copy(advantage = "\u22124%", winrate = "46%") }),
                 rows = previewInfo.rows(hasMatchups = true),
                 level = level,
                 onLevelChange = {},

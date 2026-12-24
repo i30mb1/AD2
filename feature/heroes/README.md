@@ -58,6 +58,7 @@ HeroesFragment + HeroesListAdapter → RecyclerView (Grid, 3 колонки)
 | `GetHeroByNameUseCase` | `suspend (name): Hero` | ⚠️ TODO |
 | `GetHeroDescriptionUseCase` | `(name): Flow<HeroDescription>` | ⚠️ TODO |
 | `GetGuideForHeroUseCase` | `(name): Flow<List<Guide>>` | ⚠️ TODO |
+| `GetMatchupsUseCase` | `suspend (name): Matchups?` | ✅ Реализован, числа из `matchups.json` |
 | `UpdateStateViewedForHeroUseCase` | `suspend (name)` | ✅ Реализован |
 | `GetHeroSpellInputStreamUseCase` | `suspend (spellName): InputStream` | ⚠️ TODO |
 

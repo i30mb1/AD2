@@ -31,7 +31,7 @@ class InfoRowTest {
     }
 
     @Test
-    fun `with OpenDota matchups the counters open from their own section, not from a row`() {
+    fun `with matchups the counters open from their own section, not from a row`() {
         assertEquals(
             listOf(InfoRow.FACETS, InfoRow.TIPS, InfoRow.ITEMS, InfoRow.CHANGES, InfoRow.LORE),
             info(everything).rows(hasMatchups = true),

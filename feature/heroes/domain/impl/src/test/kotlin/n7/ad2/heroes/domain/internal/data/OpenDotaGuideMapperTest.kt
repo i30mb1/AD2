@@ -5,7 +5,6 @@ import n7.ad2.heroes.domain.internal.data.model.OpenDotaDuration
 import n7.ad2.heroes.domain.model.SkillUpgrade
 import n7.ad2.heroes.domain.internal.data.model.OpenDotaHeroStat
 import n7.ad2.heroes.domain.internal.data.model.OpenDotaItemPopularity
-import n7.ad2.heroes.domain.internal.data.model.OpenDotaMatchup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -16,22 +15,13 @@ class OpenDotaGuideMapperTest {
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    // Abaddon: bracket 1 55.0%, bracket 3 40.0%, together 750/1500 -> 50.0%. Axe & Bane only need id + name for the matchup map.
+    // Abaddon: bracket 1 55.0%, bracket 3 40.0%, together 750/1500 -> 50.0%. The others are only there to be passed by.
     private val statsJson = """
         [
           {"id":102,"name":"npc_dota_hero_abaddon","localized_name":"Abaddon","1_pick":1000,"1_win":550,"3_pick":500,"3_win":200,"pro_pick":12,"pro_win":9,"pro_ban":4},
           {"id":2,"name":"npc_dota_hero_axe","localized_name":"Axe"},
           {"id":3,"name":"npc_dota_hero_bane","localized_name":"Bane"},
           {"id":1,"name":"npc_dota_hero_antimage","localized_name":"Anti-Mage"}
-        ]
-    """.trimIndent()
-
-    // vs Axe: 600/1000 = 60% (easy). vs Bane: 400/1000 = 40% (hard). vs Anti-Mage: too few games even for a short list -> filtered out.
-    private val matchupsJson = """
-        [
-          {"hero_id":2,"games_played":1000,"wins":600},
-          {"hero_id":3,"games_played":1000,"wins":400},
-          {"hero_id":1,"games_played":20,"wins":16}
         ]
     """.trimIndent()
 
@@ -75,31 +65,27 @@ class OpenDotaGuideMapperTest {
     private fun buildGuide(heroName: String, sequences: List<List<String>> = upgradeSequences) = OpenDotaGuideMapper.toGuide(
         heroName = heroName,
         stats = json.decodeFromString<List<OpenDotaHeroStat>>(statsJson),
-        matchups = json.decodeFromString<List<OpenDotaMatchup>>(matchupsJson),
         itemPopularity = json.decodeFromString<OpenDotaItemPopularity>(itemPopularityJson),
         itemIds = json.decodeFromString<Map<String, String>>(itemIdsJson),
         durations = json.decodeFromString<List<OpenDotaDuration>>(durationsJson),
         upgradeSequences = sequences,
     )
 
-    // heroStats of OpenDota still say "Outworld Devourer" and "Ring Master": the guide of Outworld Destroyer was not found
-    // and Ringmaster had no picture among the matchups. The game's key of a hero is the same everywhere.
+    // heroStats of OpenDota still say "Outworld Devourer": the guide of Outworld Destroyer was not found. The game's key of a hero is the same everywhere.
     @Test
-    fun `heroes are found, named and pictured as in the app`() {
+    fun `a hero is found and named as in the app`() {
         val stats = json.decodeFromString<List<OpenDotaHeroStat>>(
             """
             [
-              {"id":76,"name":"npc_dota_hero_obsidian_destroyer","localized_name":"Outworld Devourer","1_pick":100,"1_win":50},
-              {"id":131,"name":"npc_dota_hero_ringmaster","localized_name":"Ring Master"}
+              {"id":76,"name":"npc_dota_hero_obsidian_destroyer","localized_name":"Outworld Devourer","1_pick":100,"1_win":50}
             ]
             """.trimIndent(),
         )
-        val heroNames = mapOf("npc_dota_hero_obsidian_destroyer" to "Outworld Destroyer", "npc_dota_hero_ringmaster" to "Ringmaster")
+        val heroNames = mapOf("npc_dota_hero_obsidian_destroyer" to "Outworld Destroyer")
 
         val guide = OpenDotaGuideMapper.toGuide(
             heroName = "Outworld Destroyer",
             stats = stats,
-            matchups = json.decodeFromString<List<OpenDotaMatchup>>("""[{"hero_id":131,"games_played":200,"wins":150}]"""),
             itemPopularity = null,
             itemIds = emptyMap(),
             durations = emptyList(),
@@ -109,9 +95,6 @@ class OpenDotaGuideMapperTest {
 
         assertNotNull(guide)
         assertEquals("Outworld Destroyer", guide!!.heroName)
-        val ringmaster = guide.easyToWinHeroList.single()
-        assertEquals("Ringmaster", ringmaster.heroName)
-        assertEquals("file:///android_asset/heroes/ringmaster/full.webp", ringmaster.avatarUrl)
         assertTrue(OpenDotaGuideMapper.matches(stats.first(), "Outworld Destroyer", heroNames))
     }
 
@@ -120,59 +103,6 @@ class OpenDotaGuideMapperTest {
         val guide = buildGuide("abaddon")!!
         assertEquals("Abaddon", guide.heroName)
         assertEquals("50.0%", guide.heroWinrate)
-    }
-
-    @Test
-    fun `easy matchups are highest winrate, hard are lowest, low-sample filtered out`() {
-        val guide = buildGuide("abaddon")!!
-        assertEquals("Axe", guide.easyToWinHeroList.first().heroName)
-        assertEquals(60.0, guide.easyToWinHeroList.first().heroWinrate, 0.001)
-        assertEquals("Bane", guide.hardToWinHeroList.first().heroName)
-        // Anti-Mage had only 20 games, below the lowest threshold, so it is excluded entirely.
-        assertTrue(guide.easyToWinHeroList.none { it.heroName == "Anti-Mage" })
-        assertTrue(guide.hardToWinHeroList.none { it.heroName == "Anti-Mage" })
-    }
-
-    @Test
-    fun `a hero is never both easy and hard to win against`() {
-        val guide = buildGuide("abaddon")!!
-        // with only two matchups the old top/bottom split put both heroes into both lists
-        assertEquals(listOf("Axe"), guide.easyToWinHeroList.map { it.heroName })
-        assertEquals(listOf("Bane"), guide.hardToWinHeroList.map { it.heroName })
-    }
-
-    @Test
-    fun `a short list takes matchups with fewer games, a full one does not`() {
-        // OpenDota has few games for most matchups: Abaddon had 2 heroes under 50% with 100+ games, 21 with 50+
-        val heroes = (1..12).joinToString(",") { id -> """{"id":$id,"name":"npc_dota_hero_h$id","localized_name":"H$id"}""" }
-        val stats = json.decodeFromString<List<OpenDotaHeroStat>>("""[{"id":102,"name":"npc_dota_hero_abaddon","localized_name":"Abaddon"},$heroes]""")
-        val matchups = buildList {
-            (1..8).forEach { id -> add("""{"hero_id":$id,"games_played":200,"wins":120}""") }
-            add("""{"hero_id":9,"games_played":60,"wins":50}""")
-            add("""{"hero_id":10,"games_played":150,"wins":60}""")
-            add("""{"hero_id":11,"games_played":80,"wins":24}""")
-            add("""{"hero_id":12,"games_played":20,"wins":2}""")
-        }
-        val guide = OpenDotaGuideMapper.toGuide(
-            heroName = "abaddon",
-            stats = stats,
-            matchups = json.decodeFromString<List<OpenDotaMatchup>>(matchups.joinToString(",", "[", "]")),
-            itemPopularity = null,
-            itemIds = emptyMap(),
-            durations = emptyList(),
-            upgradeSequences = emptyList(),
-        )!!
-
-        // 8 heroes with 200 games fill the easy list, H9 with 60 games is not needed there
-        assertEquals((1..8).map { "H$it" }.toSet(), guide.easyToWinHeroList.map { it.heroName }.toSet())
-        // the hard list has one hero with 100+ games, so heroes with 50+ join it; 20 games are never enough
-        assertEquals(listOf("H11", "H10"), guide.hardToWinHeroList.map { it.heroName })
-    }
-
-    @Test
-    fun `counter avatars point at bundled webp assets`() {
-        val guide = buildGuide("abaddon")!!
-        assertEquals("file:///android_asset/heroes/axe/full.webp", guide.easyToWinHeroList.first().avatarUrl)
     }
 
     @Test
