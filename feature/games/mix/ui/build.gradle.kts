@@ -5,16 +5,13 @@ plugins {
 }
 
 dependencies {
-    implementation(libs.palette)
-
     implementation(projects.core.commonAndroid)
     implementation(projects.core.dagger)
     implementation(projects.core.coroutines)
     implementation(projects.core.logger.appLogger)
     implementation(projects.core.navigator)
-    implementation(projects.core.repositories)
-    implementation(projects.core.secret)
 
+    implementation(projects.feature.games.mix.screen)
     implementation(projects.feature.games.mix.domain.api)
     implementation(projects.feature.games.xo.domain.api)
     implementation(projects.feature.games.xo.domain.wiring)
@@ -27,9 +24,6 @@ dependencies {
 
     testImplementation(libs.test.junit)
     testImplementation(libs.test.truth.jvm)
-    testImplementation(libs.test.robolectric)
-    testImplementation(libs.composeUITest)
-    testImplementation(libs.composeUITestManifest)
     // the rooms over real sockets on the loopback for the party tests
     testImplementation(projects.feature.games.room.impl)
 }

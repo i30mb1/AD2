@@ -1,4 +1,5 @@
 import com.google.common.truth.Truth
+import java.net.InetAddress
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -22,8 +23,8 @@ import n7.ad2.feature.games.xo.domain.model.NetworkState
 import n7.ad2.feature.games.xo.domain.model.Server
 import n7.ad2.feature.games.xo.domain.model.SimpleServer
 import n7.ad2.feature.games.xo.domain.model.WifiDirectRoom
+import n7.ad2.games.api.PartyState
 import n7.ad2.games.internal.party.Party
-import n7.ad2.games.internal.party.PartyState
 import n7.ad2.games.leaderboard.LeaderboardRepository
 import n7.ad2.games.leaderboard.LeaderboardSync
 import n7.ad2.games.leaderboard.Record
@@ -32,7 +33,6 @@ import n7.ad2.games.room.Player
 import n7.ad2.games.room.WebsocketRoomFactory
 import org.junit.After
 import org.junit.Test
-import java.net.InetAddress
 
 /** Three phones on the loopback: the real rooms over websocket, the network and Wi-Fi Direct faked */
 @OptIn(ExperimentalCoroutinesApi::class)

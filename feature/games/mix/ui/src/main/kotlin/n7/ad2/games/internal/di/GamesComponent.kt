@@ -3,7 +3,6 @@ package n7.ad2.games.internal.di
 import n7.ad2.feature.games.xo.wiring.XoModule
 import n7.ad2.games.api.GamesDependencies
 import n7.ad2.games.internal.GamesFragment
-import n7.ad2.games.internal.GamesViewModel
 import n7.ad2.games.internal.games.invoker.InvokerFragment
 import n7.ad2.games.internal.games.mid.MidFragment
 import n7.ad2.games.internal.games.show.ShowFragment
@@ -17,6 +16,7 @@ import n7.ad2.games.wiring.GamesModule
     modules = [
         XoModule::class,
         GamesModule::class,
+        GamesScreenModule::class,
     ],
 )
 internal interface GamesComponent {
@@ -31,6 +31,4 @@ internal interface GamesComponent {
     fun inject(invokerFragment: InvokerFragment)
     fun inject(showFragment: ShowFragment)
     fun inject(xoFragment: XoFragment)
-
-    val gamesViewModelFactory: GamesViewModel.Factory
 }

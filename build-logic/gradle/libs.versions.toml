@@ -63,6 +63,7 @@ exoPlayerSession = { module = "androidx.media3:media3-session", version.ref = "m
 
 coroutines = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 atomicfu = "org.jetbrains.kotlinx:atomicfu:0.33.0"
+datetime = "org.jetbrains.kotlinx:kotlinx-datetime:0.8.0"
 okio = "com.squareup.okio:okio:3.18.2"
 coroutinesAndroid = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" } # why
 

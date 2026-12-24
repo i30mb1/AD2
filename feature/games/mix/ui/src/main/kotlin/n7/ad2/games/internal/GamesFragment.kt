@@ -8,30 +8,27 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import javax.inject.Inject
-import kotlinx.coroutines.launch
 import n7.ad2.android.DependenciesMap
 import n7.ad2.android.DrawerPercentListener
 import n7.ad2.android.HasDependencies
 import n7.ad2.android.findDependencies
 import n7.ad2.android.getMainFragmentNavigator
-import n7.ad2.app.logger.Logger
 import n7.ad2.core.ui.content
-import n7.ad2.games.internal.compose.GamesScreen
-import n7.ad2.games.internal.data.GameVO
+import n7.ad2.games.api.GameIds
+import n7.ad2.games.api.Games
+import n7.ad2.games.api.GamesFactory
 import n7.ad2.games.internal.di.DaggerGamesComponent
 import n7.ad2.games.internal.games.invoker.InvokerFragment
-import n7.ad2.games.internal.games.invoker.InvokerViewModel
 import n7.ad2.games.internal.games.mid.MidFragment
-import n7.ad2.games.internal.games.mid.MidViewModel
 import n7.ad2.games.internal.games.show.ShowFragment
 import n7.ad2.games.internal.games.xo.XoFragment
-import n7.ad2.games.internal.games.xo.XoViewModel
+import n7.ad2.games.internal.party.PartyFactory
 import n7.ad2.games.room.GameMode
 import n7.ad2.ktx.viewModel
 
@@ -39,11 +36,11 @@ internal class GamesFragment @JvmOverloads constructor(override var dependencies
     Fragment(),
     HasDependencies {
 
-    @Inject lateinit var gamesViewModelFactory: GamesViewModel.Factory
+    @Inject lateinit var gamesFactory: GamesFactory
 
-    @Inject lateinit var logger: Logger
+    @Inject lateinit var partyFactory: PartyFactory
 
-    private val viewModel: GamesViewModel by viewModel { gamesViewModelFactory.create() }
+    private val viewModel: GamesViewModel by viewModel { gamesFactory.games(partyFactory::create) }
 
     private val permissionRequest = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         viewModel.onWifiDirectPermission(granted)
@@ -55,7 +52,20 @@ internal class GamesFragment @JvmOverloads constructor(override var dependencies
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View = content {
-        GamesScreen(viewModel, parentFragment as? DrawerPercentListener, ::onGameClicked, ::onDailyClicked)
+        val drawer = parentFragment as? DrawerPercentListener
+        // without a menu (the demo) the screen is always open
+        val percent = remember { mutableFloatStateOf(if (drawer == null) 1f else 0f) }
+        DisposableEffect(drawer) {
+            val listener: (Float) -> Unit = { percent.floatValue = it }
+            drawer?.setDrawerPercentListener(listener)
+            onDispose { drawer?.removeDrawerPercentListener(listener) }
+        }
+        Games(
+            viewModel = viewModel,
+            openPart = { percent.floatValue },
+            onGame = { gameId, mode -> open(gameFragment(gameId, mode)) },
+            onDaily = { open(ShowFragment.getInstance(GameMode.SOLO, daily = true)) },
+        )
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -65,35 +75,14 @@ internal class GamesFragment @JvmOverloads constructor(override var dependencies
         } else if (savedInstanceState == null) {
             permissionRequest.launch(Manifest.permission.NEARBY_WIFI_DEVICES)
         }
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.openGame.collect { game -> open(gameFragment(game.gameId, game.mode)) }
-            }
-        }
     }
-
-    // виден только список: в игре телефон не объявляется (сессия остается)
-    override fun onStart() {
-        super.onStart()
-        viewModel.setVisible(true)
-    }
-
-    override fun onStop() {
-        viewModel.setVisible(false)
-        super.onStop()
-    }
-
-    /** Из списка игра открывается соло; по сети игру выбирает хост комнаты, она откроется у всех сама */
-    private fun onGameClicked(game: GameVO) = open(gameFragment(game.id, GameMode.SOLO))
 
     private fun gameFragment(gameId: String, mode: GameMode): Fragment = when (gameId) {
-        MidViewModel.GAME_ID -> MidFragment.getInstance(mode)
-        InvokerViewModel.GAME_ID -> InvokerFragment.getInstance(mode)
-        XoViewModel.GAME_ID -> XoFragment.getInstance(mode)
+        GameIds.MID -> MidFragment.getInstance(mode)
+        GameIds.INVOKER -> InvokerFragment.getInstance(mode)
+        GameIds.XO -> XoFragment.getInstance(mode)
         else -> ShowFragment.getInstance(mode)
     }
-
-    private fun onDailyClicked() = open(ShowFragment.getInstance(GameMode.SOLO, daily = true))
 
     private fun open(fragment: Fragment) {
         getMainFragmentNavigator?.setMainFragment(fragment) {

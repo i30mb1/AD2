@@ -18,14 +18,21 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import n7.ad2.feature.games.xo.domain.DiscoverServicesInNetworkUseCase
 import n7.ad2.feature.games.xo.domain.GetNetworkStateUseCase
 import n7.ad2.feature.games.xo.domain.RegisterServiceInNetworkUseCase
 import n7.ad2.feature.games.xo.domain.WifiDirect
 import n7.ad2.feature.games.xo.domain.model.NetworkState
 import n7.ad2.feature.games.xo.domain.model.SimpleServer
-import n7.ad2.games.internal.ActiveRoom
+import n7.ad2.games.api.ActiveRoom
+import n7.ad2.games.api.GamesParty
+import n7.ad2.games.api.Lobby
+import n7.ad2.games.api.NearbyPlayer
+import n7.ad2.games.api.PartyFailure
+import n7.ad2.games.api.PartyState
+import n7.ad2.games.api.Pick
+import n7.ad2.games.api.Session
+import n7.ad2.games.api.Via
 import n7.ad2.games.leaderboard.LeaderboardSync
 import n7.ad2.games.room.GameMode
 import n7.ad2.games.room.MAX_PLAYERS
@@ -34,7 +41,6 @@ import n7.ad2.games.room.Room
 import n7.ad2.games.room.RoomFactory
 import n7.ad2.games.room.RoomMessage
 import n7.ad2.games.room.RoomState
-import java.net.InetAddress
 
 /**
  * Игра по сети до [MAX_PLAYERS] игроков без лобби у каждой игры.
@@ -53,18 +59,18 @@ internal class Party(
     private val registerServiceInNetworkUseCase: RegisterServiceInNetworkUseCase,
     private val wifiDirect: WifiDirect,
     private val clock: () -> Long = SystemClock::elapsedRealtime,
-) {
+) : GamesParty {
 
     private companion object {
         // сервер слушает все интерфейсы: и Wi-Fi сеть, и группу Wi-Fi Direct
-        val ANY_ADDRESS: InetAddress = InetAddress.getByAddress(byteArrayOf(0, 0, 0, 0))
+        const val ANY_ADDRESS = "0.0.0.0"
         const val LOBBY_CHANNEL = "lobby"
     }
 
     private val _state = MutableStateFlow(PartyState())
-    val state: StateFlow<PartyState> = _state.asStateFlow()
+    override val state: StateFlow<PartyState> = _state.asStateFlow()
     private val _openGame = MutableSharedFlow<RoomState.Playing>(extraBufferCapacity = 1)
-    val openGame: SharedFlow<RoomState.Playing> = _openGame.asSharedFlow()
+    override val openGame: SharedFlow<RoomState.Playing> = _openGame.asSharedFlow()
 
     /** Своя комната: пока один - чтобы нас нашли, с гостями - сессия, где мы хост */
     private var hostRoom: Room? = null
@@ -104,28 +110,28 @@ internal class Party(
     }
 
     /** Список игр (или комната) на экране: объявляемся и ищем; ушли с экрана - перестаем (сессия остается) */
-    fun setVisible(visible: Boolean) {
+    override fun setVisible(visible: Boolean) {
         if (this.visible == visible) return
         this.visible = visible
         if (visible) startPresence() else stopPresence()
     }
 
-    fun onWifiDirectPermission(granted: Boolean) {
+    override fun onWifiDirectPermission(granted: Boolean) {
         if (!granted || directPermission) return
         directPermission = true
         advertise()
         if (visible && sessionRoom == null) startDiscovery()
     }
 
-    fun play(player: NearbyPlayer) {
+    override fun play(player: NearbyPlayer) {
         if (sessionRoom != null || joinJob?.isActive == true) return
         joinRoom?.let(::leaveRoom)
         joinRoom = null
         _state.update { it.copy(connecting = true, failure = null) }
         joinJob = scope.launch {
             val address = when (player.via) {
-                Via.DIRECT -> player.deviceAddress?.let { wifiDirect.connect(it) }.also { directAdvertised = false }
-                Via.WIFI -> withContext(Dispatchers.IO) { runCatching { InetAddress.getByName(player.ip) }.getOrNull() }
+                Via.DIRECT -> player.deviceAddress?.let { wifiDirect.connect(it) }?.hostAddress.also { directAdvertised = false }
+                Via.WIFI -> player.ip
             }
             if (address == null) {
                 _state.update { it.copy(connecting = false, failure = PartyFailure.CONNECTION) }
@@ -140,22 +146,21 @@ internal class Party(
         }
     }
 
-    /** @param address "ip:port" */
-    fun joinManual(address: String) {
+    override fun joinManual(address: String) {
         val ip = address.substringBeforeLast(":").trim()
         val port = address.substringAfterLast(":").trim().toIntOrNull() ?: return
         if (ip.isNotEmpty()) play(NearbyPlayer(id = address, name = address, Via.WIFI, ip, port, deviceAddress = null))
     }
 
     /** Хост выбирает игру комнаты: к новой игре все снова жмут «Готов» */
-    fun pick(gameId: String, mode: GameMode) {
+    override fun pick(gameId: String, mode: GameMode) {
         if (!isHost) return
         lobby = lobby.pick(gameId, mode)
         publishLobby()
     }
 
     /** Гость готов или нет к игре, которую выбрал хост */
-    fun setReady(ready: Boolean) {
+    override fun setReady(ready: Boolean) {
         val room = sessionRoom ?: return
         if (isHost) return
         lobby = lobby.ready(me.id, ready)
@@ -164,7 +169,7 @@ internal class Party(
     }
 
     /** Хост запускает выбранную игру, когда готовы все */
-    fun start() {
+    override fun start() {
         val room = sessionRoom ?: return
         val ready = room.state.value as? RoomState.Ready ?: return
         val gameId = lobby.gameId ?: return
@@ -172,12 +177,12 @@ internal class Party(
     }
 
     /** «Ещё раз» с экрана итогов: хост выбирает ту же игру, гость готов к ней */
-    fun rematch(pick: Pick) {
+    override fun rematch(pick: Pick) {
         if (isHost) pick(pick.gameId, pick.mode) else setReady(true)
     }
 
     /** Выйти из комнаты; хост закрывает ее у всех */
-    fun leave() {
+    override fun leave() {
         val room = sessionRoom ?: return
         leaveRoom(room)
         if (room === hostRoom) {
@@ -189,7 +194,7 @@ internal class Party(
     }
 
     /** Экран игр закрыт насовсем */
-    fun release() {
+    override fun release() {
         listOfNotNull(hostRoom, joinRoom).forEach(::leaveRoom)
         hostRoom = null
         joinRoom = null

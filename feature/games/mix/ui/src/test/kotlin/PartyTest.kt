@@ -1,11 +1,11 @@
 import com.google.common.truth.Truth
 import n7.ad2.feature.games.xo.domain.model.WifiDirectRoom
+import n7.ad2.games.api.Lobby
+import n7.ad2.games.api.NearbyPlayer
+import n7.ad2.games.api.Via
 import n7.ad2.games.internal.party.LanPresence
-import n7.ad2.games.internal.party.NearbyPlayer
-import n7.ad2.games.internal.party.PartyCodec
-import n7.ad2.games.internal.party.Lobby
 import n7.ad2.games.internal.party.LobbyCodec
-import n7.ad2.games.internal.party.Via
+import n7.ad2.games.internal.party.PartyCodec
 import n7.ad2.games.internal.party.isPreferredHost
 import n7.ad2.games.internal.party.mergeNearby
 import n7.ad2.games.room.GameMode

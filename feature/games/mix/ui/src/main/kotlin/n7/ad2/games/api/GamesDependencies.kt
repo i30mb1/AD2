@@ -8,7 +8,6 @@ import n7.ad2.coroutines.DispatchersProvider
 import n7.ad2.dagger.Dependencies
 import n7.ad2.heroes.domain.usecase.GetHeroByNameUseCase
 import n7.ad2.heroes.domain.usecase.GetHeroDescriptionUseCase
-import n7.ad2.heroes.domain.usecase.GetHeroSpellInputStreamUseCase
 import n7.ad2.heroes.domain.usecase.GetHeroesUseCase
 
 interface GamesDependencies : Dependencies {
@@ -19,6 +18,5 @@ interface GamesDependencies : Dependencies {
     val appInformation: AppInformation
     val getHeroesUseCase: GetHeroesUseCase
     val getHeroByNameUseCase: GetHeroByNameUseCase
-    val getHeroSpellInputStreamUseCase: GetHeroSpellInputStreamUseCase
     val getHeroDescriptionUseCase: GetHeroDescriptionUseCase
 }

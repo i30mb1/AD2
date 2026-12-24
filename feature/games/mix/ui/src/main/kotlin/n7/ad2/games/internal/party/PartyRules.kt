@@ -1,40 +1,13 @@
 package n7.ad2.games.internal.party
 
-import androidx.compose.runtime.Immutable
 import n7.ad2.feature.games.xo.domain.model.WifiDirectRoom
-import n7.ad2.games.internal.data.maxPlayersOf
-import n7.ad2.games.internal.data.modesOf
+import n7.ad2.games.api.Lobby
+import n7.ad2.games.api.NearbyPlayer
+import n7.ad2.games.api.Via
 import n7.ad2.games.room.GameMode
-import n7.ad2.games.room.Player
 
-/**
- * Игра комнаты и кто к ней готов. Игру и режим выбирает хост, гости жмут «Готов»; новый выбор хоста снимает готовность
- * у всех. Хост всегда готов, [ready] - id готовых гостей.
- */
-@Immutable
-internal data class Lobby(val gameId: String? = null, val mode: GameMode = GameMode.VERSUS, val ready: Set<String> = emptySet()) {
-
-    fun pick(gameId: String, mode: GameMode): Lobby = if (gameId == this.gameId && mode == this.mode) this else Lobby(gameId, mode)
-
-    fun ready(playerId: String, isReady: Boolean): Lobby = copy(ready = if (isReady) ready + playerId else ready - playerId)
-
-    /** [players] - хост первый */
-    fun isReady(playerId: String, players: List<Player>): Boolean = playerId == players.firstOrNull()?.id || playerId in ready
-
-    fun readyCount(players: List<Player>): Int = players.count { isReady(it.id, players) }
-
-    /** Игра выбрана, подходит всем в комнате по числу игроков и режиму, и все готовы */
-    fun canStart(players: List<Player>): Boolean {
-        val gameId = gameId ?: return false
-        return players.size in 2..maxPlayersOf(gameId) && mode in modesOf(gameId) && readyCount(players) == players.size
-    }
-
-    /** После игры каждый снова жмет «Готов» */
-    fun reset(): Lobby = copy(ready = emptySet())
-
-    /** Ушедшие не готовы */
-    fun forPlayers(players: List<Player>): Lobby = copy(ready = ready.filterTo(mutableSetOf()) { id -> players.any { it.id == id } })
-}
+/** Сервис, найденный в Wi-Fi сети (NSD), как есть */
+internal data class LanPresence(val serviceName: String, val ip: String, val port: Int)
 
 /** Лобби от хоста всем: "l;gameId;MODE;id,id"; готовность гостя хосту: "r;1" или "r;0" */
 internal object LobbyCodec {
