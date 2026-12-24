@@ -67,8 +67,8 @@ internal val playing = LiveMatch(
     owned = mapOf("phase_boots" to 1, "ogre_axe" to 1),
 )
 
-internal fun live(match: LiveMatch? = playing, change: LiveState.() -> LiveState = { this }) =
-    CompanionState.Live(LiveState(Link.LIVE, match).change(), Reminders())
+internal fun live(match: LiveMatch? = playing, lastMatch: PlayedMatch? = null, change: LiveState.() -> LiveState = { this }) =
+    CompanionState.Live(LiveState(Link.LIVE, match).change(), Reminders(), lastMatch)
 
 internal fun played(hero: String, kda: String, isWin: Boolean?, playedAt: Long, items: List<String> = emptyList(), story: MatchStory? = null): PlayedMatch {
     val (kills, deaths, assists) = kda.split("/").map(String::toInt)

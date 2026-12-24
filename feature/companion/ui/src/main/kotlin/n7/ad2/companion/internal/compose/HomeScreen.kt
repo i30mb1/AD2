@@ -193,11 +193,14 @@ private fun MatchRow(match: PlayedMatch, catalog: Catalog, onOpen: () -> Unit) {
     }
 }
 
+/** @param hero null when the app does not know it yet */
+internal fun PlayedMatch.heroName(hero: Hero?): String = hero?.name ?: summary.heroValve.removePrefix("npc_dota_hero_")
+
 /** The score goes under the name when a word of the name would be torn beside it. */
 @Composable
 internal fun HeroAndScore(match: PlayedMatch, hero: Hero?, nameSize: Int, scoreSize: Int, modifier: Modifier = Modifier) {
     val summary = match.summary
-    val name = hero?.name ?: summary.heroValve.removePrefix("npc_dota_hero_")
+    val name = match.heroName(hero)
     val score = "${summary.kills}/${summary.deaths}/${summary.assists}"
     BoxWithConstraints(modifier) {
         val room = maxWidth - PICTURE - GAP * 2 - numberWidth(score, scoreSize)

@@ -4,6 +4,7 @@ import com.google.common.truth.Truth
 import n7.ad2.companion.engine.Link
 import n7.ad2.companion.engine.LiveMatch
 import n7.ad2.companion.engine.LiveState
+import n7.ad2.companion.engine.MatchSummary
 import n7.ad2.companion.engine.Phase
 import n7.ad2.companion.internal.CompanionState.Setup.Step
 import org.junit.Test
@@ -40,6 +41,13 @@ internal class CompanionStateTest {
         Truth.assertThat(state(ready.copy(silence = 14_000), idle)).isEqualTo(CompanionState.Ready(isDotaAround = true))
         Truth.assertThat(state(ready, match)).isEqualTo(CompanionState.Ready(isDotaAround = false))
         Truth.assertThat(state(connected, match)).isEqualTo(CompanionState.Live(match, Reminders()))
+    }
+
+    @Test
+    fun `a match knows the one before it`() {
+        val matches = listOf("2", "1").map { PlayedMatch(MatchSummary(it, "npc_dota_hero_axe", isFinished = true, isWin = true, 1, 2, 3, 2400, 500, 200, emptyList(), isComplete = true), it.toLong()) }
+        val state = companionState(connected, match, matches, Reminders()) as CompanionState.Live
+        Truth.assertThat(state.lastMatch?.summary?.matchId).isEqualTo("2")
     }
 
     @Test

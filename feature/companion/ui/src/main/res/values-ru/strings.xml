@@ -59,6 +59,7 @@
     <string name="companion_match_gold">Золото в\u00a0минуту</string>
     <string name="companion_match_last_hits">Добито крипов</string>
     <string name="companion_next_match">На следующую игру</string>
+    <string name="companion_last_match">С\u00a0прошлой игры · %1$s</string>
     <string name="companion_advice_bar">Нажимай Black King Bar в\u00a0начале драки</string>
     <string name="companion_advice_missing">Не\u00a0видно троих? Отходи</string>
     <string name="companion_advice_alone">Не\u00a0ходи за\u00a0реку без команды</string>

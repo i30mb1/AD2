@@ -110,8 +110,21 @@ private fun NextMatch(summary: MatchSummary, story: MatchStory?, isBeingRead: Bo
         return
     }
     val advice = remember(summary, story, hero) { story.advice(summary, hero, catalog) } ?: return
-    Column(Modifier.padding(vertical = 4.dp).wider().plate().padding(horizontal = 20.dp, vertical = 18.dp), Arrangement.spacedBy(6.dp)) {
-        Body(stringResource(R.string.companion_next_match), 14, color = Palette.gold, weight = FontWeight.SemiBold)
+    AdvicePlate(stringResource(R.string.companion_next_match), advice, Modifier.padding(vertical = 4.dp).wider())
+}
+
+/** What a match teaches, for the screen of the next one. */
+internal class Lesson(val advice: Advice, val heroName: String)
+
+internal fun PlayedMatch.lesson(catalog: Catalog): Lesson? {
+    val hero = catalog.hero(summary.heroValve)
+    return story?.advice(summary, hero, catalog)?.let { Lesson(it, heroName(hero)) }
+}
+
+@Composable
+internal fun AdvicePlate(title: String, advice: Advice, modifier: Modifier = Modifier) {
+    Column(modifier.plate().padding(horizontal = 20.dp, vertical = 18.dp), Arrangement.spacedBy(6.dp)) {
+        Body(title, 14, color = Palette.gold, weight = FontWeight.SemiBold)
         when (advice) {
             is Advice.Deaths -> {
                 Heading(stringResource(advice.cause.advice), 28)

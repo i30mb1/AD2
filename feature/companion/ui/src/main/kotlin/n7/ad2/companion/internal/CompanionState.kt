@@ -57,7 +57,8 @@ internal sealed interface CompanionState {
         val isOffline: Boolean = false,
     ) : CompanionState
 
-    data class Live(val live: LiveState, val reminders: Reminders) : CompanionState
+    /** @property lastMatch the newest of the played matches: what it teaches is said again before the next one */
+    data class Live(val live: LiveState, val reminders: Reminders, val lastMatch: PlayedMatch? = null) : CompanionState
 
     /** Dota went silent in the middle of a match. */
     data object Lost : CompanionState

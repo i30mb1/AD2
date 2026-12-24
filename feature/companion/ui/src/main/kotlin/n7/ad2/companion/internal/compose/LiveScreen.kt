@@ -22,13 +22,14 @@ import n7.ad2.companion.engine.LiveState
 import n7.ad2.companion.engine.Plate
 import n7.ad2.companion.engine.Signal
 import n7.ad2.companion.internal.CompanionActions
+import n7.ad2.companion.internal.PlayedMatch
 import n7.ad2.companion.internal.Reminders
 
 /** What the player opens over the match, the last one is on the screen. */
 private enum class LivePage { SETTINGS, PICK, SEARCH }
 
 @Composable
-internal fun LiveScreen(live: LiveState, reminders: Reminders, actions: CompanionActions, catalog: Catalog) {
+internal fun LiveScreen(live: LiveState, reminders: Reminders, lastMatch: PlayedMatch?, actions: CompanionActions, catalog: Catalog) {
     var pages by rememberSaveable { mutableStateOf(listOf<LivePage>()) }
     val touches = remember { Touches() }
     val isIdle = rememberIsIdle(touches, RETURN_AFTER)
@@ -64,6 +65,7 @@ internal fun LiveScreen(live: LiveState, reminders: Reminders, actions: Companio
     // above the pages: the hero is there at once when the player comes back
     val figure = match?.hero?.let { heroFigure(it) }
     val shift = rememberShift()
+    val lesson = remember(lastMatch, catalog) { lastMatch?.lesson(catalog) }
     Box(Modifier.fillMaxSize().countTouches(touches)) {
         val onBack = { pages = pages.dropLast(1) }
         when (pages.lastOrNull()) {
@@ -86,6 +88,7 @@ internal fun LiveScreen(live: LiveState, reminders: Reminders, actions: Companio
                 LiveContent(
                     match = match,
                     figure = figure,
+                    lesson = lesson,
                     actions = remember(actions) { LiveTaps({ open(LivePage.PICK) }, { actions.onGoalPicked(it.valve) }, { open(LivePage.SEARCH) }, { actions.onUltimateSeen(it.valve) }) },
                     isFaded = live.link == Link.FADING,
                     areKeysOn = reminders.areKeysOn,

@@ -47,7 +47,7 @@ internal fun companionState(connection: Connection, live: LiveState, matches: Li
     val isOffline = connection.address == null
     return when {
         connection.isReadyShown -> CompanionState.Ready(isDotaAround)
-        isInMatch && !isSettingUp -> CompanionState.Live(live, reminders)
+        isInMatch && !isSettingUp -> CompanionState.Live(live, reminders, matches.firstOrNull())
         !isSettingUp && !connection.isConnectedBefore -> CompanionState.Intro
         !connection.hasPermission -> CompanionState.Allow(connection.isPermissionBlocked)
         isOffline && !connection.isAddressKnown -> CompanionState.Loading

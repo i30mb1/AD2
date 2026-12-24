@@ -60,6 +60,7 @@
     <string name="companion_match_gold">Gold per minute</string>
     <string name="companion_match_last_hits">Last hits</string>
     <string name="companion_next_match">For the next match</string>
+    <string name="companion_last_match">From the last match · %1$s</string>
     <string name="companion_advice_bar">Use Black King Bar as the fight begins</string>
     <string name="companion_advice_missing">Three enemies missing? Back off</string>
     <string name="companion_advice_alone">Don\'t cross the river without your team</string>

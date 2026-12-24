@@ -22,7 +22,7 @@ internal fun CompanionScreen(state: CompanionState, actions: CompanionActions, c
             is CompanionState.Setup -> SetupScreen(state, actions)
             is CompanionState.Ready -> ReadyScreen(state.isDotaAround, actions)
             is CompanionState.Home -> HomeScreen(state, actions, catalog)
-            is CompanionState.Live -> LiveScreen(state.live, state.reminders, actions, catalog)
+            is CompanionState.Live -> LiveScreen(state.live, state.reminders, state.lastMatch, actions, catalog)
             CompanionState.Lost -> LostScreen(actions)
         }
     }

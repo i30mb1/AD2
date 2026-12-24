@@ -33,6 +33,7 @@ import com.google.common.truth.Truth.assertThat
 import n7.ad2.companion.engine.Buyback
 import n7.ad2.companion.engine.Craft
 import n7.ad2.companion.engine.Death
+import n7.ad2.companion.engine.DeathCause
 import n7.ad2.companion.engine.Enemy
 import n7.ad2.companion.engine.Forgotten
 import n7.ad2.companion.engine.LateBuyback
@@ -46,6 +47,8 @@ import n7.ad2.companion.engine.RuneTimer
 import n7.ad2.companion.engine.Skill
 import n7.ad2.companion.engine.Signal
 import n7.ad2.companion.engine.StartItem
+import n7.ad2.companion.engine.StoryDeath
+import n7.ad2.companion.engine.StoryPurchase
 import n7.ad2.companion.internal.CompanionState
 import n7.ad2.companion.internal.Reminders
 import n7.ad2.feature.companion.ui.R
@@ -288,6 +291,50 @@ class CompanionScreenTest {
         seen("Iron Branch \u00d72")
         seen(R.string.companion_against)
         compose.onNodeWithContentDescription("Zeus").assertIsDisplayed()
+    }
+
+    @Test
+    fun `while a hero is being picked the advice of the last match is back`() {
+        val picking = LiveMatch(Phase.PICK, hero = null, clock = null)
+        val last = played(LEGION, "11/4/17", isWin = true, playedAt = 1, story = story)
+        val title = text(R.string.companion_last_match, "Legion Commander")
+        show(live(picking, last))
+        seen(R.string.companion_pick_hero)
+        seen(title)
+        seen(R.string.companion_advice_missing)
+        seen(compose.activity.resources.getQuantityString(R.plurals.companion_advice_times, 2, 2, 4))
+
+        // the plate is needed for the first things to buy
+        state = live(LiveMatch(Phase.PICK, catalog.hero(LEGION), clock = null), last)
+        gone(title)
+
+        // no mistake was repeated, a part of the match was not seen, nobody has read its recording yet
+        listOf(story.copy(deaths = story.deaths.takeLast(1), purchases = emptyList()), story.copy(isWhole = false), null).forEach {
+            state = live(picking, last.copy(story = it))
+            seen(R.string.companion_pick_hero)
+            gone(title)
+        }
+    }
+
+    @Test
+    fun `an item that came late is named while a hero is being picked`() {
+        val usual = checkNotNull(catalog.hero(LEGION)?.builds?.minutes?.get("blink"))
+        val late = story.copy(deaths = emptyList(), purchases = listOf(StoryPurchase("blink", (usual + 6) * 60)))
+        show(live(LiveMatch(Phase.PICK, hero = null, clock = null), played(LEGION, "11/0/17", isWin = true, playedAt = 1, story = late)))
+
+        seen(R.string.companion_advice_sooner, "Blink Dagger")
+        seen(R.string.companion_advice_sooner_text, usual + 6, usual)
+    }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-xhdpi", fontScale = 1.3f)
+    fun `on a phone that lies the advice fits beside the words`() {
+        val last = played(LEGION, "11/4/17", isWin = false, playedAt = 1, story = story.copy(deaths = listOf(StoryDeath(2300, null, 95, 600, listOf(DeathCause.NO_BUYBACK)))))
+        show(live(LiveMatch(Phase.PICK, hero = null, clock = null), last))
+
+        seen(R.string.companion_pick_hero)
+        seen(R.string.companion_last_match, "Legion Commander")
+        seen(R.string.companion_advice_buyback)
     }
 
     @Test

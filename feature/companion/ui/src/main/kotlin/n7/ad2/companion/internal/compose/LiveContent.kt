@@ -55,12 +55,14 @@ internal class LiveTaps(val onOpen: () -> Unit, val onPick: (Item) -> Unit, val 
  * The screen of a match with nothing but the facts: the live one, the example and the small picture on the first screen.
  *
  * @param actions null when nothing can be tapped
+ * @param lesson of the last match, it is there while a hero is being picked
  */
 @Composable
 internal fun LiveContent(
     match: LiveMatch,
     figure: Figure?,
     actions: LiveTaps?,
+    lesson: Lesson? = null,
     isFaded: Boolean = false,
     isWithoutTeleport: Boolean = false,
     areKeysOn: Boolean = true,
@@ -71,6 +73,7 @@ internal fun LiveContent(
     val death = match.death
     val rune = match.rune
     val plate = match.plate
+    val isPicking = match.phase == Phase.PICK && match.hero == null
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val screen = remember(maxWidth, maxHeight) { ScreenShape(maxWidth, maxHeight) }
         val mood = if (death == null) Mood.EMBER else Mood.COLD
@@ -85,7 +88,7 @@ internal fun LiveContent(
                     }
                 }
                 val facts = @Composable {
-                    if (match.phase == Phase.PICK && match.hero == null) PickHero()
+                    if (isPicking) PickHero()
                     if (isWithoutTeleport) NoTeleport()
                     val forgotten = match.forgotten
                     if (forgotten != null) ForgottenLine(forgotten) else match.craft?.let { CraftLine(it) }
@@ -96,7 +99,13 @@ internal fun LiveContent(
                         Rune(rune, if (screen.isLarge) 96 else 74)
                     }
                 }
-                val goal = @Composable { minHeight: Dp -> if (plate != null) LivePlate(plate, match.against, actions, minHeight = minHeight) }
+                val goal = @Composable { minHeight: Dp ->
+                    if (plate != null) {
+                        LivePlate(plate, match.against, actions, minHeight = minHeight)
+                    } else if (isPicking && lesson != null) {
+                        AdvicePlate(stringResource(R.string.companion_last_match, lesson.heroName), lesson.advice, Modifier.fillMaxWidth())
+                    }
+                }
                 if (screen.isWide) WideColumns(screen, insets, top, facts, goal) else OneColumn(insets, top, facts, goal)
             }
         }
