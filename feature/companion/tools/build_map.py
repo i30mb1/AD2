@@ -1,4 +1,4 @@
-"""Makes the map of the second screen and the gravestone on it, ui/src/main/res/drawable-nodpi/companion_map.webp and companion_grave.webp,
+"""Makes the map of the second screen and the gravestone on it, screen/src/commonMain/composeResources/drawable-ldpi/companion_map.webp and companion_grave.webp,
 from the pictures of the installed Dota.
 
 Run it when a patch changes the map, Pillow is needed:
@@ -19,7 +19,7 @@ from build_catalog import ROOT, read_vpk_bytes
 PICTURE = "materials/overviews/dota_psd.vtex_c"
 PLACE = "resource/overviews/dota.txt"
 GRAVE = "panorama/images/compendium/international2018/underhollow_tombstone_psd.vtex_c"
-PICTURES = ROOT / "feature/companion/ui/src/main/res/drawable-nodpi"
+PICTURES = ROOT / "feature/companion/screen/src/commonMain/composeResources/drawable-ldpi"
 OUT = PICTURES / "companion_map.webp"
 BGRA = 28
 
