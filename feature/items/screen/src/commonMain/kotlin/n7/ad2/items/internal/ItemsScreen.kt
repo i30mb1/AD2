@@ -24,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +41,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
@@ -90,12 +93,7 @@ internal fun ItemsScreen(
         val perRow = (maxWidth / MIN_TILE_WIDTH).toInt().coerceAtLeast(3)
         LazyColumn(
             state = state,
-            contentPadding = PaddingValues(
-                start = 4.dp,
-                end = 4.dp,
-                top = 6.dp + insetsTop * openPart(),
-                bottom = 6.dp + insetsBottom * openPart(),
-            ),
+            contentPadding = remember(insetsTop, insetsBottom, openPart) { MenuPadding(insetsTop, insetsBottom, openPart) },
             verticalArrangement = Arrangement.spacedBy(GAP),
         ) {
             item(key = "top", contentType = "top") {
@@ -133,6 +131,15 @@ internal fun ItemsScreen(
             modifier = Modifier.align(Alignment.BottomStart),
         )
     }
+}
+
+/** Room for the bars of the phone, as much of it as the menu has opened. It is read while the list is laid out: a moving menu builds nothing anew. */
+@Stable
+private class MenuPadding(private val top: Dp, private val bottom: Dp, private val openPart: () -> Float) : PaddingValues {
+    override fun calculateLeftPadding(layoutDirection: LayoutDirection) = 4.dp
+    override fun calculateTopPadding() = 6.dp + top * openPart()
+    override fun calculateRightPadding(layoutDirection: LayoutDirection) = 4.dp
+    override fun calculateBottomPadding() = 6.dp + bottom * openPart()
 }
 
 private fun sectionsOf(items: List<ItemUI>): List<Section> {
