@@ -497,6 +497,39 @@ internal class GsiServerTest {
     }
 
     @Test
+    fun `start right after stop waits for its port, Dota knows only that one`() = runBlocking {
+        val asked = mutableListOf<Int>()
+        var isHeld = false
+        // on the iPhone the port is free only when the thread that waits for clients has left
+        server = server(bind = { port ->
+            synchronized(asked) { asked += port }
+            if (isHeld) throw IOException("busy")
+            isHeld = true
+            object : ServerSocket(0) {
+                override fun accept(): Socket = try {
+                    super.accept()
+                } catch (e: IOException) {
+                    Thread.sleep(200)
+                    isHeld = false
+                    throw e
+                }
+            }
+        })
+        server.start(3000)
+        server.awaitPort()
+
+        // the second one is stopped before it begins, the third still waits for the first
+        repeat(2) {
+            server.stop()
+            server.start(3000)
+        }
+        server.awaitPort()
+
+        assertThat(asked).containsExactly(3000, 3000)
+        assertServerAnswers()
+    }
+
+    @Test
     fun `the end of the scope closes the sockets`() = test {
         val browser = client()
         browser.status()

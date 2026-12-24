@@ -41,4 +41,19 @@ PY
 }
 for second in 0 1 2 3 4 5 6 7 8; do test "$(send $((1120 + second)) 1240)" = 200; sleep 1; done
 xcrun simctl io "$phone" screenshot "$out/match.png"
+
+# the player looks at another app and comes back: the phone must be heard on the same port again
+xcrun simctl launch "$phone" com.apple.Preferences
+sleep 5
+if curl -s -o /dev/null --max-time 3 http://127.0.0.1:3000/status; then echo "the hidden app still holds the port"; exit 1; fi
+xcrun simctl launch "$phone" n7.ad2
+sleep 5
+test "$(send 1140 1300)" = 200
+echo "it listens again after another app"
+shot back 1
+xcrun simctl terminate "$phone" n7.ad2
+
+# the app has no Ukrainian: it must be in Russian, the second language of this phone
+start -AppleLanguages '(uk, ru)'
+shot second_language 8
 ls -la "$out"

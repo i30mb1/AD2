@@ -4,6 +4,7 @@ package n7.ad2.companion.internal
 internal interface CompanionActions {
     /** False when the section is the whole app and nothing is being connected: there is nowhere to go back. */
     val hasBack: Boolean
+    val hasNetworkSettings: Boolean
     fun onBack()
     fun onConnect()
     fun onAllow()

@@ -752,6 +752,18 @@ class CompanionScreenTest {
     }
 
     @Test
+    fun `where the settings of Wi-Fi can not be opened there is no button for them`() {
+        actions.hasNetworkSettings = false
+        show(CompanionState.NoNetwork)
+        seen(Res.string.companion_network_text)
+        gone(Res.string.companion_network_button)
+
+        state = home(isOffline = true)
+        seen(Res.string.companion_home_offline)
+        gone(Res.string.companion_network_button)
+    }
+
+    @Test
     fun `without a network and without matches starting Dota is not enough`() {
         show(home(isOffline = true))
 

@@ -136,7 +136,7 @@ private fun Waiting(state: CompanionState.Home, actions: CompanionActions) {
             Body(stringResource(text), 18, weight = FontWeight.Medium)
         }
         when {
-            state.isOffline -> WideButton(stringResource(Res.string.companion_network_button), actions::onOpenNetworkSettings, icon = Res.drawable.companion_ic_wifi)
+            state.isOffline -> if (actions.hasNetworkSettings) WideButton(stringResource(Res.string.companion_network_button), actions::onOpenNetworkSettings, icon = Res.drawable.companion_ic_wifi)
             state.isAddressOld -> WideButton(stringResource(Res.string.companion_home_update), actions::onConnect, icon = Res.drawable.companion_ic_download)
         }
     }

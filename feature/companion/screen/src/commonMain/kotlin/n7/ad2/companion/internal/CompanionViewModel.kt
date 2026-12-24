@@ -44,6 +44,8 @@ class CompanionViewModel internal constructor(
     private val io: CoroutineDispatcher,
     private val default: CoroutineDispatcher,
     internal val catalog: Catalog,
+    /** False where the system may close the port of an app that is not on the screen without a word. */
+    private val listensUnseen: Boolean,
 ) : ViewModel() {
 
     private companion object {
@@ -159,8 +161,13 @@ class CompanionViewModel internal constructor(
         applyReminders(reminders)
     }
 
-    /** The app may not come back after it is left. */
-    fun saveMatch() {
+    /** The app may not come back after it is left. If it does, [keepFresh] listens again. */
+    fun onHidden() {
+        saveMatch()
+        if (!listensUnseen) link.stop()
+    }
+
+    private fun saveMatch() {
         save(live.value.summary ?: return, lastPacketAt ?: return)
     }
 

@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -83,6 +84,9 @@ class GsiServer internal constructor(
     private val box = EventBox()
     private val lock = SynchronizedObject()
     private var session: Session? = null
+
+    /** The sessions whose threads may not have left yet, the stopped ones too. */
+    private val jobs = mutableListOf<Job>()
     private val _port = MutableStateFlow<Int?>(null)
     private val _isFailed = MutableStateFlow(false)
 
@@ -106,6 +110,8 @@ class GsiServer internal constructor(
             val session = Session()
             this.session = session
             _isFailed.value = false
+            jobs.removeAll(Job::isCompleted)
+            val previous = jobs.toList()
             session.job = scope.launch(dispatcher) {
                 // the threads hang in accept() and read(), only closed sockets let them go
                 val closer = launch(start = CoroutineStart.UNDISPATCHED) {
@@ -115,10 +121,13 @@ class GsiServer internal constructor(
                         end(session)
                     }
                 }
+                // a port may be free only when the thread that listened on it has left, and the next port is not the one Dota knows
+                previous.joinAll()
                 listen(session, preferredPort)
                 end(session, isFailed = true)
                 closer.cancel()
             }
+            session.job?.let(jobs::add)
         }
     }
 

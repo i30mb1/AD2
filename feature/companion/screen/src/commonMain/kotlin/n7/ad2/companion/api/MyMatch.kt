@@ -35,6 +35,9 @@ import okio.Path
 interface MyMatchHost {
     /** False when "My match" is the whole app. */
     val hasBack: Boolean
+
+    /** False when the system does not let an app open its page of Wi-Fi: there is no button for it. */
+    val hasNetworkSettings: Boolean
     fun onBack()
 
     /** @param isBlocked the system does not ask about the local network any more, only its settings help */
@@ -48,7 +51,7 @@ fun MyMatch(viewModel: CompanionViewModel, host: MyMatchHost) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(viewModel, lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.keepFresh() } }
-    LifecycleStartEffect(viewModel) { onStopOrDispose { viewModel.saveMatch() } }
+    LifecycleStartEffect(viewModel) { onStopOrDispose { viewModel.onHidden() } }
     // back leads out of connecting first, then out of the section
     BackHandler(enabled = state is CompanionState.Setup || state is CompanionState.Allow || state is CompanionState.NoNetwork || state is CompanionState.Ready || state is CompanionState.Loading) {
         if (!viewModel.leaveSetup()) host.onBack()
@@ -58,6 +61,8 @@ fun MyMatch(viewModel: CompanionViewModel, host: MyMatchHost) {
 
 private class Actions(private val viewModel: CompanionViewModel, private val host: MyMatchHost) : CompanionActions {
     override val hasBack get() = host.hasBack || viewModel.isSettingUp
+
+    override val hasNetworkSettings get() = host.hasNetworkSettings
 
     // the arrow on the screen does the same as the back of the phone
     override fun onBack() {
@@ -82,7 +87,7 @@ private class Actions(private val viewModel: CompanionViewModel, private val hos
 private val catalog: Catalog = ResourceCatalog()
 
 /** @param folder where the played matches are */
-internal fun companionViewModel(handle: SavedStateHandle, settings: Settings, folder: Path): CompanionViewModel {
+internal fun companionViewModel(handle: SavedStateHandle, settings: Settings, folder: Path, listensUnseen: Boolean): CompanionViewModel {
     val store = CompanionStore(settings)
     val now = { Clock.System.now().toEpochMilliseconds() }
     return CompanionViewModel(
@@ -97,5 +102,6 @@ internal fun companionViewModel(handle: SavedStateHandle, settings: Settings, fo
         io = Dispatchers.IO,
         default = Dispatchers.Default,
         catalog = catalog,
+        listensUnseen = listensUnseen,
     )
 }

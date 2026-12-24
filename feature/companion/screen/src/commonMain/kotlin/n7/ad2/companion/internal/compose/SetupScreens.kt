@@ -114,7 +114,7 @@ internal fun NoNetworkScreen(actions: CompanionActions) {
         light = Color(0xFF4A1F1A),
         title = stringResource(Res.string.companion_network_title),
         text = stringResource(Res.string.companion_network_text),
-        button = stringResource(Res.string.companion_network_button),
+        button = if (actions.hasNetworkSettings) stringResource(Res.string.companion_network_button) else null,
         onButton = actions::onOpenNetworkSettings,
         onBack = actions.back,
     )
@@ -136,14 +136,14 @@ internal fun LostScreen(actions: CompanionActions) {
     )
 }
 
-/** One thought about the connection and one button. */
+/** One thought about the connection and one button, if there is one. */
 @Composable
 private fun Message(
     color: Color,
     light: Color,
     title: String,
     text: String,
-    button: String,
+    button: String?,
     onButton: () -> Unit,
     onBack: (() -> Unit)?,
     isMain: Boolean = true,
@@ -163,7 +163,7 @@ private fun Message(
             Heading(title, 36, Modifier.padding(top = 12.dp), TextAlign.Center)
             Body(text, 18, color = Palette.dim, align = TextAlign.Center)
         }
-        WideButton(button, onButton, Modifier.padding(start = 24.dp, end = 24.dp, bottom = bottom), isMain)
+        if (button != null) WideButton(button, onButton, Modifier.padding(start = 24.dp, end = 24.dp, bottom = bottom), isMain)
     }
 }
 

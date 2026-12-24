@@ -56,7 +56,7 @@ internal class CompanionViewModelTest {
     private val matchStore get() = MatchStore(folder.root.toOkioPath() / "matches.json")
     private val jobs = mutableListOf<Job>()
 
-    private fun TestScope.viewModel(hasPermission: Boolean = true): CompanionViewModel {
+    private fun TestScope.viewModel(hasPermission: Boolean = true, listensUnseen: Boolean = true): CompanionViewModel {
         val viewModel = CompanionViewModel(
             handle = handle,
             store = store,
@@ -69,6 +69,7 @@ internal class CompanionViewModelTest {
             io = dispatcher,
             default = dispatcher,
             catalog = CATALOG,
+            listensUnseen = listensUnseen,
         )
         viewModel.onPermission(hasPermission)
         jobs += launch { viewModel.keepFresh() }
@@ -178,6 +179,31 @@ internal class CompanionViewModelTest {
     }
 
     @Test
+    fun `where the system closes the port of a hidden app it is closed before that and opened again on return`() = test {
+        store.isConnectedBefore = true
+        store.sentAddress = "192.168.1.15:3002"
+        val viewModel = viewModel(listensUnseen = false)
+        assertThat(link.port.value).isEqualTo(3002)
+
+        jobs.forEach(Job::cancel)
+        viewModel.onHidden()
+        runCurrent()
+        assertThat(link.port.value).isNull()
+
+        jobs += launch { viewModel.keepFresh() }
+        runCurrent()
+        assertThat(link.port.value).isEqualTo(3002)
+    }
+
+    @Test
+    fun `where the port stays a hidden app goes on listening`() = test {
+        store.isConnectedBefore = true
+        viewModel().onHidden()
+        runCurrent()
+        assertThat(link.port.value).isEqualTo(3000)
+    }
+
+    @Test
     fun `listens on the port Dota knows and notices a new address`() = test {
         store.isConnectedBefore = true
         store.sentAddress = "192.168.1.15:3002"
@@ -245,7 +271,7 @@ internal class CompanionViewModelTest {
         store.isConnectedBefore = true
         val first = viewModel()
         repeat(MatchRecorder.FLUSH_EVERY) { packet(clock = 400 + it) }
-        first.saveMatch()
+        first.onHidden()
         jobs.forEach(Job::cancel)
         first.viewModelScope.cancel()
         assertThat(matchStore.read().single().story).isNull()
@@ -261,7 +287,7 @@ internal class CompanionViewModelTest {
         val viewModel = viewModel()
         repeat(MatchRecorder.FLUSH_EVERY) { packet(clock = 400 + it) }
         send(MENU)
-        viewModel.saveMatch()
+        viewModel.onHidden()
         viewModel.onMatchOpened("77")
         runCurrent()
         assertThat((viewModel.state.value as CompanionState.Home).replay).isEqualTo(OpenReplay("77", null))
@@ -285,7 +311,7 @@ internal class CompanionViewModelTest {
         runCurrent()
         val replay = (viewModel.state.value as CompanionState.Home).replay!!.replay!!
         packet(clock = 510, state = "POST_GAME", winner = "dire")
-        viewModel.saveMatch()
+        viewModel.onHidden()
         runCurrent()
         assertThat(matchStore.read().single().summary.durationSeconds).isEqualTo(510)
         assertThat((viewModel.state.value as CompanionState.Home).replay!!.replay).isSameInstanceAs(replay)
@@ -296,7 +322,7 @@ internal class CompanionViewModelTest {
         store.isConnectedBefore = true
         val first = viewModel()
         repeat(MatchRecorder.FLUSH_EVERY) { packet(clock = 400 + it) }
-        first.saveMatch()
+        first.onHidden()
         jobs.forEach(Job::cancel)
         first.viewModelScope.cancel()
         val story = MatchStory(emptyList(), emptyList(), isRadiant = true, isTurbo = false, isWhole = true, until = 424)
@@ -323,10 +349,10 @@ internal class CompanionViewModelTest {
         store.isConnectedBefore = true
         val viewModel = viewModel()
         packet(clock = 299)
-        viewModel.saveMatch()
+        viewModel.onHidden()
         assertThat(matchStore.read()).isEmpty()
         packet(clock = 300)
-        viewModel.saveMatch()
+        viewModel.onHidden()
         assertThat(matchStore.read().single().summary.isWin).isNull()
     }
 
