@@ -1,4 +1,6 @@
-Fixed: the Items screen could crash as soon as it opened.
+Matchups on the hero page now come from ordinary matches, not tournaments: see whom the hero beats more often and whom it loses to. Works without the internet too.
 
-New in the last versions: My match. While you play Dota 2 on the computer, the phone shows what to buy next, which skill to take, runes and buyback. After the match: your purchases and deaths on the map, and one advice for the next game.
+My match: while you pick a hero, the phone reminds you of the advice from your last game.
+
+The hero page, Quiz Show, Mid and Invoker now put less load on the phone.
 Tell us what to change: the gear in the menu.
