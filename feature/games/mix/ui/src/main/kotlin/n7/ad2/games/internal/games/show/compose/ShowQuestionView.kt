@@ -79,7 +79,7 @@ import n7.ad2.games.internal.paper.PaperEdge
 private val tilts = listOf(-1.2f, 0.8f, 0.6f, -0.7f)
 
 @Composable
-internal fun ColumnScope.QuestionView(state: ShowViewModel.State, question: ShowQuestion, now: Long, actions: ShowActions) {
+internal fun ColumnScope.QuestionView(state: ShowViewModel.State, question: ShowQuestion, actions: ShowActions) {
     when (question) {
         is ShowQuestion.Pick -> {
             if (question.kind == ShowKind.VOICE) VoiceCard(state, question, actions) else SpellCard(question)

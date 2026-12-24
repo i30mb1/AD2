@@ -37,7 +37,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -141,13 +140,13 @@ internal fun InvokerScreen(state: InvokerViewModel.State, elapsedMs: () -> Long,
 
 @Composable
 private fun ColumnScope.InvokerPlay(state: InvokerViewModel.State, elapsedMs: () -> Long, countdown: () -> Int, actions: InvokerActions) {
-    // a frame clock for the time left and the countdown
-    var now by remember { mutableLongStateOf(elapsedMs()) }
+    // the time left and the countdown in whole seconds: the screen changes once a second, not every frame
+    var secondsLeft by remember { mutableIntStateOf(secondsLeft(elapsedMs())) }
     var secondsToStart by remember { mutableIntStateOf(countdown()) }
     LaunchedEffect(Unit) {
         while (true) {
             withFrameMillis {
-                now = elapsedMs()
+                secondsLeft = secondsLeft(elapsedMs())
                 secondsToStart = countdown()
             }
         }
@@ -175,7 +174,7 @@ private fun ColumnScope.InvokerPlay(state: InvokerViewModel.State, elapsedMs: ()
             },
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        Header(state, timeLeftMs = (InvokerViewModel.RUN_MS - now.coerceAtLeast(0)).coerceAtLeast(0))
+        Header(state, secondsLeft)
         Box {
             TargetCard(run, actions)
             // the countdown lies over the card and fades away when the minute starts
@@ -194,10 +193,11 @@ private fun ColumnScope.InvokerPlay(state: InvokerViewModel.State, elapsedMs: ()
     }
 }
 
+private fun secondsLeft(elapsedMs: Long): Int = (((InvokerViewModel.RUN_MS - elapsedMs.coerceAtLeast(0)).coerceAtLeast(0) + 999) / 1000).toInt()
+
 /** The title, the score, the streak with the time left; over the network the team score or the best of the others */
 @Composable
-private fun Header(state: InvokerViewModel.State, timeLeftMs: Long) {
-    val seconds = ((timeLeftMs + 999) / 1000).toInt()
+private fun Header(state: InvokerViewModel.State, seconds: Int) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.invoker), color = Light, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)

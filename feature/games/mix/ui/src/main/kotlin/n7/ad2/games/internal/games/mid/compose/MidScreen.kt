@@ -25,6 +25,7 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -108,13 +109,14 @@ internal fun MidScreen(state: MidViewModel.State, sim: LaneSim, elapsedMs: () ->
 
 @Composable
 private fun ColumnScope.MidPlay(state: MidViewModel.State, sim: LaneSim, elapsedMs: () -> Long, countdown: () -> Int, actions: MidActions) {
-    // a frame clock: creeps, health and hits are pure functions of the match time
-    var now by remember { mutableLongStateOf(elapsedMs()) }
+    // a frame clock: creeps, health and hits are pure functions of the match time, read where they are placed and drawn
+    val frame = remember { mutableLongStateOf(elapsedMs()) }
+    val now = { frame.longValue }
     var secondsToStart by remember { mutableIntStateOf(countdown()) }
     LaunchedEffect(Unit) {
         while (true) {
             withFrameMillis {
-                now = elapsedMs()
+                frame.longValue = elapsedMs()
                 secondsToStart = countdown()
             }
         }
@@ -132,10 +134,10 @@ private fun ColumnScope.MidPlay(state: MidViewModel.State, sim: LaneSim, elapsed
 }
 
 @Composable
-private fun Hud(state: MidViewModel.State, sim: LaneSim, now: Long) {
+private fun Hud(state: MidViewModel.State, sim: LaneSim, now: () -> Long) {
     val match = state.match
-    val wave = (sim.creeps.lastOrNull { it.spawnAt <= now }?.wave ?: 0) + 1
-    val seconds = (now.coerceAtLeast(0) / 1000).toInt()
+    val wave by remember(sim, now) { derivedStateOf { (sim.creeps.lastOrNull { it.spawnAt <= now() }?.wave ?: 0) + 1 } }
+    val seconds by remember(now) { derivedStateOf { (now().coerceAtLeast(0) / 1000).toInt() } }
     val myLabel = when (state.mode) {
         GameMode.COOP -> stringResource(R.string.mid_team, state.peerName.orEmpty())
         else -> stringResource(R.string.mid_you)
@@ -238,7 +240,7 @@ private val previewHeroes = listOf(
     MidHero("Lina", "Lina", "", damage = 53, attackPointMs = 750, attackRateMs = 1_600, projectileSpeed = 1_000),
 )
 
-private fun previewState(phase: MidViewModel.State.Phase, mode: GameMode = GameMode.SOLO): MidViewModel.State {
+internal fun previewState(phase: MidViewModel.State.Phase, mode: GameMode = GameMode.SOLO): MidViewModel.State {
     val sim = LaneSim(seed = 4)
     val dire = sim.creeps.filter { it.side == Side.DIRE && it.wave == 0 }
     val radiant = sim.creeps.filter { it.side == Side.RADIANT && it.wave == 0 }

@@ -27,6 +27,9 @@ dependencies {
 
     testImplementation(libs.test.junit)
     testImplementation(libs.test.truth.jvm)
+    testImplementation(libs.test.robolectric)
+    testImplementation(libs.composeUITest)
+    testImplementation(libs.composeUITestManifest)
     // the rooms over real sockets on the loopback for the party tests
     testImplementation(projects.feature.games.room.impl)
 }

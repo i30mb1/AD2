@@ -40,10 +40,10 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -122,10 +122,11 @@ internal val PlayerColors = listOf(Color(0xFFD9483B), Color(0xFF3F7DD9), Color(0
 @Composable
 internal fun ShowScreen(state: ShowViewModel.State, actions: ShowActions, clock: () -> Long = SystemClock::elapsedRealtime) {
     BuzzOnAnswer(state.myAnswer?.correct)
-    // a frame clock for the fuse: it burns between the updates of the state
-    var now by remember { mutableLongStateOf(clock()) }
+    // a frame clock for the fuse: it burns between the updates of the state; read where things are drawn, not composed
+    val frame = remember { mutableLongStateOf(clock()) }
+    val now = { frame.longValue }
     LaunchedEffect(Unit) {
-        while (true) withFrameMillis { now = clock() }
+        while (true) withFrameMillis { frame.longValue = clock() }
     }
     // the play gives way to the result by a fade, not at once
     AnimatedContent(
@@ -150,7 +151,7 @@ internal fun ShowScreen(state: ShowViewModel.State, actions: ShowActions, clock:
 }
 
 @Composable
-private fun ColumnScope.ShowPlay(state: ShowViewModel.State, now: Long, actions: ShowActions) {
+private fun ColumnScope.ShowPlay(state: ShowViewModel.State, now: () -> Long, actions: ShowActions) {
     PlayersRow(state)
     Spacer(Modifier.height(16.dp))
     // a new round comes in with its title; inside a round only the stage changes
@@ -168,7 +169,7 @@ private fun ColumnScope.ShowPlay(state: ShowViewModel.State, now: Long, actions:
                     if (!shown.daily) Intro(shown, actions)
                     NextQuestion(shown, now)
                 }
-                else -> QuestionView(shown, question, now, actions)
+                else -> QuestionView(shown, question, actions)
             }
         }
     }
@@ -214,7 +215,7 @@ private val VerdictLate = Color(0xFF6B5F53)
 
 /** After my answer, in big letters on coloured paper: right, a miss or the time out, the points, and when the next round comes */
 @Composable
-private fun VerdictBanner(verdict: Verdict, state: ShowViewModel.State, now: Long) {
+private fun VerdictBanner(verdict: Verdict, state: ShowViewModel.State, now: () -> Long) {
     val answer = state.myAnswer ?: return
     val shape = RoundedCornerShape(16.dp)
     val paper = when (verdict) {
@@ -247,10 +248,11 @@ private fun VerdictBanner(verdict: Verdict, state: ShowViewModel.State, now: Lon
         if (nextAt == null && waiting.isNotEmpty()) {
             Text(stringResource(R.string.show_waiting, waiting.joinToString()), color = PaperEdge.copy(alpha = 0.85f), fontSize = 13.sp, fontWeight = FontWeight.Bold)
         } else {
-            val left = ((nextAt ?: now) - now).coerceAtLeast(0)
+            val left = { if (nextAt == null) 0L else (nextAt - now()).coerceAtLeast(0) }
+            val seconds by remember(left) { derivedStateOf { secondsOf(left()) } }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PaperBar(left.toFloat() / ShowViewModel.REVEAL_MS, track = Color.Black.copy(alpha = 0.18f), fill = PaperEdge, modifier = Modifier.weight(1f))
-                Text(stringResource(R.string.show_next_in, secondsOf(left)), color = PaperEdge.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = FontWeight.Bold, style = Digits)
+                PaperBar({ left().toFloat() / ShowViewModel.REVEAL_MS }, track = Color.Black.copy(alpha = 0.18f), fill = PaperEdge, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.show_next_in, seconds), color = PaperEdge.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = FontWeight.Bold, style = Digits)
             }
         }
     }
@@ -262,12 +264,13 @@ private fun waitingFor(state: ShowViewModel.State): List<String> =
 
 /** Between the rounds: when the question comes, then that it is still on its way */
 @Composable
-private fun NextQuestion(state: ShowViewModel.State, now: Long) {
+private fun NextQuestion(state: ShowViewModel.State, now: () -> Long) {
     val endsAt = state.introEndsAt ?: return
-    val left = (endsAt - now).coerceAtLeast(0)
+    val left = { (endsAt - now()).coerceAtLeast(0) }
+    val seconds by remember(left) { derivedStateOf { secondsOf(left()) } }
     val total = if (state.daily) ShowViewModel.DAILY_INTRO_MS else ShowViewModel.INTRO_MS
     val text = when {
-        left > 0 -> stringResource(R.string.show_question_in, secondsOf(left))
+        seconds > 0 -> stringResource(R.string.show_question_in, seconds)
         state.match.current.kind == ShowKind.VOICE -> stringResource(R.string.show_loading_voice)
         else -> stringResource(R.string.show_loading_question)
     }
@@ -276,17 +279,17 @@ private fun NextQuestion(state: ShowViewModel.State, now: Long) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(text, color = AppTheme.color.textColor, fontSize = 15.sp, fontWeight = FontWeight.Bold, style = Digits)
-        if (left > 0) PaperBar(1f - left.toFloat() / total, track = LineColor, fill = ShowGold) else LoadingBar()
+        if (seconds > 0) PaperBar({ 1f - left().toFloat() / total }, track = LineColor, fill = ShowGold) else LoadingBar()
     }
 }
 
 /** A thin rounded bar filled to [fraction] */
 @Composable
-private fun PaperBar(fraction: Float, track: Color, fill: Color, modifier: Modifier = Modifier) {
+private fun PaperBar(fraction: () -> Float, track: Color, fill: Color, modifier: Modifier = Modifier) {
     Canvas(modifier.fillMaxWidth().height(6.dp)) {
         val radius = CornerRadius(size.height / 2)
         drawRoundRect(track, cornerRadius = radius)
-        val width = size.width * fraction.coerceIn(0f, 1f)
+        val width = size.width * fraction().coerceIn(0f, 1f)
         if (width > 0f) drawRoundRect(fill, size = Size(width, size.height), cornerRadius = radius)
     }
 }
@@ -489,15 +492,15 @@ private fun Countdown(seconds: Int) {
 
 /** A burning rope: the fire eats it from the right, a freeze turns it blue; after «Я первый» - the time for the answer */
 @Composable
-private fun FuseBar(state: ShowViewModel.State, now: Long) {
+private fun FuseBar(state: ShowViewModel.State, now: () -> Long) {
     val fuse: Fuse = state.answerFuse ?: state.fuse ?: return
-    val left = fuse.left(now)
-    val share = left.toFloat() / fuse.lengthMs
-    val frozen = fuse.isFrozen(now)
+    val seconds by remember(fuse, now) { derivedStateOf { secondsOf(fuse.left(now())) } }
+    val frozen by remember(fuse, now) { derivedStateOf { fuse.isFrozen(now()) } }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Canvas(Modifier.weight(1f).height(14.dp)) {
             val radius = CornerRadius(size.height / 2)
             drawRoundRect(LineColor, cornerRadius = radius)
+            val share = fuse.share(now())
             if (share > 0f) {
                 val width = size.width * share
                 drawRoundRect(
@@ -508,7 +511,6 @@ private fun FuseBar(state: ShowViewModel.State, now: Long) {
                 drawCircle(if (frozen) Color.White else Color(0xFFFFE08A), radius = size.height * 0.75f, center = Offset(width, size.height / 2))
             }
         }
-        val seconds = secondsOf(left)
         val label = when {
             frozen -> stringResource(R.string.show_fuse_frozen)
             state.answerFuse != null -> stringResource(R.string.show_answer_fuse, seconds)

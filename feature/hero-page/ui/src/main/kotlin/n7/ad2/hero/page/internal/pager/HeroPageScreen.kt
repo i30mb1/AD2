@@ -43,7 +43,7 @@ internal fun HeroPageScreen(heroName: String, artUrl: String, viewModel: HeroPag
             .fillMaxSize()
             .statusBarsPadding(),
     ) {
-        HeroBanner(heroName = description?.name?.ifEmpty { null } ?: heroName, artUrl = artUrl, description = description, collapse = collapse.fraction,
+        HeroBanner(heroName = description?.name?.ifEmpty { null } ?: heroName, artUrl = artUrl, description = description, collapse = { collapse.fraction },
             trailing = shownLocale?.let { locale -> { LocaleToggle(locale, responsesLanguage.onPick) } },
         )
         HeroPageTabs(

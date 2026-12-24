@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -91,7 +92,7 @@ internal class FieldMapping(width: Float, height: Float, private val flipped: Bo
 }
 
 @Composable
-internal fun MidField(state: MidViewModel.State, sim: LaneSim, now: Long, elapsedMs: () -> Long, actions: MidActions, modifier: Modifier) {
+internal fun MidField(state: MidViewModel.State, sim: LaneSim, now: () -> Long, elapsedMs: () -> Long, actions: MidActions, modifier: Modifier) {
     val flipped = state.mySide == Side.DIRE
     val latest by rememberUpdatedState(state)
     val density = LocalDensity.current
@@ -123,8 +124,9 @@ internal fun MidField(state: MidViewModel.State, sim: LaneSim, now: Long, elapse
         val mapping = remember(width, height, flipped) { FieldMapping(width, height, flipped) }
         PaperLaneBackground(Modifier.matchParentSize().graphicsLayer { rotationZ = if (flipped) 180f else 0f })
 
-        sim.creeps.forEach { creep ->
-            if (sim.isAlive(creep, now) && !state.match.isTaken(creep.id)) {
+        val alive by remember(sim, now) { derivedStateOf { sim.creeps.filter { sim.isAlive(it, now()) } } }
+        alive.forEach { creep ->
+            if (!state.match.isTaken(creep.id)) {
                 key(creep.id) { CreepOnLane(creep, sim, now, state, mapping) }
             }
         }
@@ -149,11 +151,11 @@ internal fun MidField(state: MidViewModel.State, sim: LaneSim, now: Long, elapse
         if (state.botHero != null) {
             val point = mapping.screen(LaneSim.heroPoint(state.opponentSide))
             HeroOnLane(state.botHero, point, PeerColor)
-            state.botPlan.forEach { plan ->
-                if (plan.startAt <= now && now < plan.landAt) {
-                    val release = plan.startAt + state.botHero.attackPointMs
-                    SwingView(Attack(plan.creepId, plan.startAt, release, plan.landAt), state.botHero, point, sim, now, mapping, PeerColor)
-                }
+            val plans = state.botPlan
+            val swings by remember(plans, now) { derivedStateOf { plans.filter { now() in it.startAt until it.landAt } } }
+            swings.forEach { plan ->
+                val release = plan.startAt + state.botHero.attackPointMs
+                SwingView(Attack(plan.creepId, plan.startAt, release, plan.landAt), state.botHero, point, sim, now, mapping, PeerColor)
             }
         }
         state.floats.forEach { float -> key(float.id) { FloatView(float, mapping) } }
@@ -169,26 +171,27 @@ private fun myHeroPoint(state: MidViewModel.State): LanePoint {
 private const val COOP_ASIDE = 0.75f
 
 @Composable
-private fun CreepOnLane(creep: Creep, sim: LaneSim, now: Long, state: MidViewModel.State, mapping: FieldMapping) {
-    val density = LocalDensity.current
+private fun CreepOnLane(creep: Creep, sim: LaneSim, now: () -> Long, state: MidViewModel.State, mapping: FieldMapping) {
     val size = CreepSize * creep.type.size
-    val sizePx = with(density) { size.toPx() }
-    val center = mapping.screen(sim.positionAt(creep, now))
-    val hp = sim.hpAt(creep, now)
     val reach = ((state.myHero?.damage ?: 0) * creep.type.heroDamage).toInt()
+    val inReach by remember(creep, sim, now, reach) { derivedStateOf { sim.hpAt(creep, now()) <= reach } }
     // creeps of the far side face the near one
     val facesDown = creep.side != state.mySide
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),
-        modifier = Modifier.offset { IntOffset((center.x - sizePx / 2).roundToInt(), (center.y - sizePx * 0.8f).roundToInt()) },
+        modifier = Modifier.offset {
+            val center = mapping.screen(sim.positionAt(creep, now()))
+            val sizePx = size.toPx()
+            IntOffset((center.x - sizePx / 2).roundToInt(), (center.y - sizePx * 0.8f).roundToInt())
+        },
     ) {
-        HpBar(hp, creep.type.hp, reach, creep.side.color(), Modifier.size(width = size, height = 6.dp))
+        HpBar({ sim.hpAt(creep, now()) }, creep.type.hp, reach, creep.side.color(), Modifier.size(width = size, height = 6.dp))
         PaperCreep(
             type = creep.type,
             side = creep.side,
             // the hint that a creep is in reach is only for training: in a game the health bar is all there is
-            killable = state.training && hp <= reach,
+            killable = state.training && inReach,
             modifier = Modifier.size(size).graphicsLayer { scaleX = if (facesDown) -1f else 1f },
         )
     }
@@ -196,10 +199,10 @@ private fun CreepOnLane(creep: Creep, sim: LaneSim, now: Long, state: MidViewMod
 
 /** Health with a gold mark at my hit: when the health is left of the mark, a hit landing now takes the creep */
 @Composable
-private fun HpBar(hp: Int, maxHp: Int, reach: Int, color: Color, modifier: Modifier) {
+private fun HpBar(hp: () -> Int, maxHp: Int, reach: Int, color: Color, modifier: Modifier) {
     Canvas(modifier.clip(RoundedCornerShape(2.dp))) {
         drawRect(Color(0xFF14110F))
-        drawRect(color, size = Size(size.width * hp / maxHp, size.height))
+        drawRect(color, size = Size(size.width * hp() / maxHp, size.height))
         val mark = size.width * reach / maxHp
         drawRect(GoldColor, topLeft = Offset(mark, 0f), size = Size(2.dp.toPx(), size.height))
     }
@@ -216,24 +219,29 @@ private fun HeroOnLane(hero: MidHero?, center: Offset, ring: Color) {
 
 /** A swing: a ring fills around the hero, then a ranged hero's projectile flies to the creep */
 @Composable
-private fun SwingView(attack: Attack, hero: MidHero?, heroCenter: Offset, sim: LaneSim, now: Long, mapping: FieldMapping, color: Color) {
+private fun SwingView(attack: Attack, hero: MidHero?, heroCenter: Offset, sim: LaneSim, now: () -> Long, mapping: FieldMapping, color: Color) {
     val density = LocalDensity.current
     val ringSize = HeroSize + 12.dp
     val half = with(density) { ringSize.toPx() / 2 }
-    if (now < attack.releaseAt) {
-        val progress = ((now - attack.startAt).toFloat() / (attack.releaseAt - attack.startAt)).coerceIn(0f, 1f)
+    val isWinding by remember(attack, now) { derivedStateOf { now() < attack.releaseAt } }
+    val isLanded by remember(attack, now) { derivedStateOf { now() >= attack.landAt } }
+    if (isWinding) {
         Canvas(Modifier.offset { IntOffset((heroCenter.x - half).roundToInt(), (heroCenter.y - half).roundToInt()) }.size(ringSize)) {
+            val progress = ((now() - attack.startAt).toFloat() / (attack.releaseAt - attack.startAt)).coerceIn(0f, 1f)
             val stroke = 4.dp.toPx()
             drawArc(Color.Black.copy(alpha = 0.35f), 0f, 360f, useCenter = false, topLeft = Offset(stroke / 2, stroke / 2), size = Size(size.width - stroke, size.height - stroke), style = Stroke(stroke))
             drawArc(color, -90f, 360f * progress, useCenter = false, topLeft = Offset(stroke / 2, stroke / 2), size = Size(size.width - stroke, size.height - stroke), style = Stroke(stroke))
         }
-    } else if ((hero?.projectileSpeed ?: 0) > 0 && now < attack.landAt) {
+    } else if ((hero?.projectileSpeed ?: 0) > 0 && !isLanded) {
         val creep = sim.creep(attack.creepId)
-        val target = mapping.screen(sim.positionAt(creep, now))
-        val flight = ((now - attack.releaseAt).toFloat() / (attack.landAt - attack.releaseAt).coerceAtLeast(1)).coerceIn(0f, 1f)
-        val position = heroCenter + (target - heroCenter) * flight
-        val dot = with(density) { 12.dp.toPx() }
-        Canvas(Modifier.offset { IntOffset((position.x - dot / 2).roundToInt(), (position.y - dot / 2).roundToInt()) }.size(12.dp)) {
+        val fly = Modifier.offset {
+            val target = mapping.screen(sim.positionAt(creep, now()))
+            val flight = ((now() - attack.releaseAt).toFloat() / (attack.landAt - attack.releaseAt).coerceAtLeast(1)).coerceIn(0f, 1f)
+            val position = heroCenter + (target - heroCenter) * flight
+            val dot = 12.dp.toPx()
+            IntOffset((position.x - dot / 2).roundToInt(), (position.y - dot / 2).roundToInt())
+        }
+        Canvas(fly.size(12.dp)) {
             drawCircle(Color(0xFF2B2622))
             drawCircle(color, radius = size.minDimension / 2 - 2.dp.toPx())
         }

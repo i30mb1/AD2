@@ -20,18 +20,19 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
@@ -39,6 +40,7 @@ import coil.compose.AsyncImage
 import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.core.ui.compose.view.NumberText
 import n7.ad2.core.ui.compose.view.SegmentedTabs
+import n7.ad2.core.ui.compose.view.StyleKit
 import n7.ad2.core.ui.compose.view.TileButton
 import n7.ad2.feature.hero.page.ui.R
 import n7.ad2.hero.page.internal.info.components.AttributeIcon
@@ -59,24 +61,24 @@ private const val ROLES_IN_BANNER = 2
 /**
  * Hero art with the name, the short facts and the attributes. [collapse] 0 is the open banner, 1 is a plain
  * toolbar with a small avatar: the banner folds while a tab's list scrolls, so the page keeps its height for content.
+ * It changes every frame of a scroll, so it is read where things are placed and drawn, not where they are composed.
  */
 @Composable
 internal fun HeroBanner(
     heroName: String,
     artUrl: String,
     description: HeroDescription?,
-    collapse: Float,
+    collapse: () -> Float,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-    val height: Dp = lerp(BANNER_HEIGHT, TOOLBAR_HEIGHT, collapse)
     // the details fade out in the first half of the fold, the toolbar avatar fades in during the second half
-    val detailsAlpha = (1f - collapse * 2f).coerceIn(0f, 1f)
-    val toolbarAlpha = (collapse * 2f - 1f).coerceIn(0f, 1f)
+    val fadeOut = Modifier.graphicsLayer { alpha = (1f - collapse() * 2f).coerceIn(0f, 1f) }
+    val fadeIn = Modifier.graphicsLayer { alpha = (collapse() * 2f - 1f).coerceIn(0f, 1f) }
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(height)
+            .foldedHeight(collapse)
             .clip(androidx.compose.ui.graphics.RectangleShape),
     ) {
         AsyncImage(
@@ -87,7 +89,7 @@ internal fun HeroBanner(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(BANNER_HEIGHT)
-                .alpha(1f - collapse),
+                .graphicsLayer { alpha = 1f - collapse() },
         )
         // the art fills the banner: dark on the left under the text, and fading into the page at the bottom
         Box(
@@ -120,7 +122,8 @@ internal fun HeroBanner(
                 icon = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = stringResource(R.string.hero_back),
                 onClick = { backDispatcher?.onBackPressed() },
-                background = Color.Black.copy(alpha = 0.4f * (1f - collapse)),
+                modifier = Modifier.clip(StyleKit.tileShape).drawBehind { drawRect(Color.Black, alpha = 0.4f * (1f - collapse())) },
+                background = Color.Transparent,
             )
             AsyncImage(
                 model = artUrl,
@@ -128,7 +131,7 @@ internal fun HeroBanner(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .padding(start = 8.dp)
-                    .alpha(toolbarAlpha)
+                    .then(fadeIn)
                     .size(32.dp)
                     .clip(RoundedCornerShape(9.dp))
                     .background(AppTheme.color.surface),
@@ -142,7 +145,7 @@ internal fun HeroBanner(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .weight(1f)
-                    .alpha(toolbarAlpha)
+                    .then(fadeIn)
                     .padding(start = 10.dp),
             )
             trailing?.invoke()
@@ -151,7 +154,7 @@ internal fun HeroBanner(
             modifier = Modifier
                 .padding(start = 16.dp, top = 58.dp)
                 .width(300.dp)
-                .graphicsLayer { alpha = detailsAlpha },
+                .then(fadeOut),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -181,6 +184,12 @@ internal fun HeroBanner(
             }
         }
     }
+}
+
+private fun Modifier.foldedHeight(collapse: () -> Float): Modifier = layout { measurable, constraints ->
+    val height = constraints.constrainHeight(lerp(BANNER_HEIGHT, TOOLBAR_HEIGHT, collapse()).roundToPx())
+    val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
+    layout(placeable.width, height) { placeable.place(0, 0) }
 }
 
 /** "Melee · Complexity 1/3 · Carry, Escape": the strongest roles only, the rest is in the "Info" tab. */
@@ -243,10 +252,10 @@ private fun HeroBannerPreview() {
     )
     AppTheme(isDarkTheme = true) {
         Column(Modifier.background(AppTheme.color.background)) {
-            HeroBanner("Juggernaut", "", description, collapse = 0f)
+            HeroBanner("Juggernaut", "", description, collapse = { 0f })
             HeroPageTabs(listOf("Инфа", "Реплики", "Гайды"), selected = 0, onSelect = {})
             Box(Modifier.height(16.dp))
-            HeroBanner("Juggernaut", "", description, collapse = 1f)
+            HeroBanner("Juggernaut", "", description, collapse = { 1f })
         }
     }
 }
