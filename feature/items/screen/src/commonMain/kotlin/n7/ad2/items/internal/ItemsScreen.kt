@@ -7,24 +7,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,8 +35,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
@@ -54,6 +46,7 @@ import n7.ad2.core.ui.compose.view.ScrollToTopFab
 import n7.ad2.core.ui.compose.view.SearchField
 import n7.ad2.core.ui.compose.view.SectionTitle
 import n7.ad2.core.ui.compose.view.StyleKit
+import n7.ad2.core.ui.compose.view.rememberMenuPadding
 import n7.ad2.items.internal.model.ItemUI
 import n7.ad2.items.resources.*
 import org.jetbrains.compose.resources.painterResource
@@ -82,8 +75,6 @@ internal fun ItemsScreen(
     val scope = rememberCoroutineScope()
     // title of the only section shown, null shows all of them
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
-    val insetsTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val insetsBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val isTopScrolledAway by remember { derivedStateOf { state.firstVisibleItemIndex > 0 } }
     val sections = remember(items) { sectionsOf(items) }
     // a search may leave nothing of the picked section: then every section is shown again
@@ -93,7 +84,7 @@ internal fun ItemsScreen(
         val perRow = (maxWidth / MIN_TILE_WIDTH).toInt().coerceAtLeast(3)
         LazyColumn(
             state = state,
-            contentPadding = remember(insetsTop, insetsBottom, openPart) { MenuPadding(insetsTop, insetsBottom, openPart) },
+            contentPadding = rememberMenuPadding(openPart),
             verticalArrangement = Arrangement.spacedBy(GAP),
         ) {
             item(key = "top", contentType = "top") {
@@ -131,15 +122,6 @@ internal fun ItemsScreen(
             modifier = Modifier.align(Alignment.BottomStart),
         )
     }
-}
-
-/** Room for the bars of the phone, as much of it as the menu has opened. It is read while the list is laid out: a moving menu builds nothing anew. */
-@Stable
-private class MenuPadding(private val top: Dp, private val bottom: Dp, private val openPart: () -> Float) : PaddingValues {
-    override fun calculateLeftPadding(layoutDirection: LayoutDirection) = 4.dp
-    override fun calculateTopPadding() = 6.dp + top * openPart()
-    override fun calculateRightPadding(layoutDirection: LayoutDirection) = 4.dp
-    override fun calculateBottomPadding() = 6.dp + bottom * openPart()
 }
 
 private fun sectionsOf(items: List<ItemUI>): List<Section> {

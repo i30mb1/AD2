@@ -74,7 +74,7 @@ class ItemsRepositoryTest {
 
     /** The iPhone has no database, it takes the list made by feature/items/tools/build_shop.py: run it when this fails. */
     @Test
-    fun `right after the installation the database has the items of the shop of the iPhone in the same order`() = runBlocking(Dispatchers.IO) {
+    fun `the iPhone has the shop of a fresh database`() = runBlocking(Dispatchers.IO) {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val assets = File("../../../../core/database/src/main/assets")
         val installed = Room.databaseBuilder(context, ItemsDatabase::class.java, "installed.db").createFromFile(File("src/main/assets/items.db")).build()
