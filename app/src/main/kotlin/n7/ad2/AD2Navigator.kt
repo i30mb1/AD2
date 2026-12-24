@@ -16,10 +16,8 @@ import n7.ad2.navigator.api.HeroesApi
 import n7.ad2.navigator.api.ItemPageApi
 import n7.ad2.navigator.api.ItemsApi
 import n7.ad2.navigator.api.NewsApi
-import n7.ad2.navigator.api.SettingsApi
 import n7.ad2.navigator.api.StreamsApi
 import n7.ad2.news.ui.api.NewsProvider
-import n7.ad2.settings.api.SettingsProvider
 import n7.ad2.streams.api.StreamsProvider
 import n7.ad2.tournaments.api.TournamentsProvider
 
@@ -34,5 +32,4 @@ object AD2Navigator : Navigator {
     override val heroPageApi: HeroPageApi = HeroPageProvider()
     override val itemPageApi: ItemPageApi = ItemPageProvider()
     override val companionApi: CompanionApi = CompanionProvider()
-    override val settingsApi: SettingsApi = SettingsProvider()
 }

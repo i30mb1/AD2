@@ -3,7 +3,6 @@ package n7.ad2.streams.internal.di
 import dagger.Lazy
 import n7.ad2.streams.internal.data.remote.retrofit.TwitchApi
 import n7.ad2.streams.internal.data.remote.retrofit.TwitchGQLApi
-import n7.ad2.streams.internal.data.remote.retrofit.TwitchHLSApi
 import n7.ad2.streams.internal.data.remote.retrofit.TwitchInterceptor
 import okhttp3.OkHttpClient
 import javax.inject.Qualifier
@@ -26,8 +25,4 @@ internal object StreamsModule {
     @dagger.Provides
     @dagger.Reusable
     fun provideTwitchGQL(client: Lazy<OkHttpClient>): TwitchGQLApi = TwitchGQLApi.get(client)
-
-    @dagger.Provides
-    @dagger.Reusable
-    fun provideTwitchHLSApi(client: Lazy<OkHttpClient>): TwitchHLSApi = TwitchHLSApi.get(client)
 }

@@ -155,7 +155,6 @@ dependencies {
     implementation(projects.feature.heroPage.ui)
 
     implementation(projects.feature.itemPage)
-    implementation(projects.feature.settings)
     implementation(projects.feature.companion.ui)
 
     androidTestImplementation(libs.test.espresso)

@@ -10,8 +10,6 @@ android {
 }
 
 dependencies {
-    api(libs.room.ktx)
-    implementation(libs.workManager)
     implementation(libs.jsoup)
 
     implementation(projects.core.commonAndroid)
@@ -21,7 +19,6 @@ dependencies {
     implementation(projects.core.navigator)
 
     ksp(libs.daggerAnnotation)
-    ksp(libs.room.compiler)
 
     testImplementation(libs.test.junit.kotlin)
     testImplementation(libs.test.robolectric)

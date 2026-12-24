@@ -8,12 +8,10 @@ import n7.ad2.navigator.api.HeroesApi
 import n7.ad2.navigator.api.ItemPageApi
 import n7.ad2.navigator.api.ItemsApi
 import n7.ad2.navigator.api.NewsApi
-import n7.ad2.navigator.api.SettingsApi
 import n7.ad2.navigator.api.StreamsApi
 import n7.ad2.navigator.api.TournamentsApi
 
 interface Navigator {
-    val settingsApi: SettingsApi
     val streamApi: StreamsApi
     val heroesApi: HeroesApi
     val newsApi: NewsApi
@@ -27,8 +25,6 @@ interface Navigator {
 
     companion object {
         fun empty(): Navigator = object : Navigator {
-            override val settingsApi: SettingsApi
-                get() = error("empty realization for demo app's")
             override val streamApi: StreamsApi
                 get() = error("empty realization for demo app's")
             override val heroesApi: HeroesApi
