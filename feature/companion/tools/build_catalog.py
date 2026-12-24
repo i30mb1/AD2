@@ -1,4 +1,4 @@
-"""Makes the catalog of the second screen: engine/src/main/resources/companion/{items,heroes,neutrals}.json.
+"""Makes the catalog of the second screen: engine/src/commonMain/resources/companion/{items,heroes,neutrals}.json.
 
 Run it again after every patch, standard library only:
 
@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 ASSETS = ROOT / "core/database/src/main/assets"
-OUT = ROOT / "feature/companion/engine/src/main/resources/companion"
+OUT = ROOT / "feature/companion/engine/src/commonMain/resources/companion"
 HERO_ART = Path(__file__).with_name("hero_art.json")
 
 # The sections of shops.txt that are on the screen of a normal match. The others are side shops that the map has no more,

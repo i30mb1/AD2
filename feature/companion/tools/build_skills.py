@@ -1,4 +1,4 @@
-"""Makes the skill builds of the second screen: engine/src/main/resources/companion/skills.json.
+"""Makes the skill builds of the second screen: engine/src/commonMain/resources/companion/skills.json.
 
 Run it two or three weeks after a big patch, standard library only:
 

@@ -1,4 +1,4 @@
-"""Makes what to buy before the horn: engine/src/main/resources/companion/starts.json.
+"""Makes what to buy before the horn: engine/src/commonMain/resources/companion/starts.json.
 
 Run it together with build_skills.py, standard library only:
 

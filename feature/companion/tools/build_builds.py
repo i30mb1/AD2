@@ -1,4 +1,4 @@
-"""Makes what the professionals build: engine/src/main/resources/companion/builds.json.
+"""Makes what the professionals build: engine/src/commonMain/resources/companion/builds.json.
 
 Run it together with build_skills.py, after build_catalog.py, standard library only:
 
