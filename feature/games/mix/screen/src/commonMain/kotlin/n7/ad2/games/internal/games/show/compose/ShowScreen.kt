@@ -114,7 +114,7 @@ private val Burn = Color(0xFFE8743B)
 private val Ice = Color(0xFF8EC9F0)
 
 @Composable
-internal fun ShowScreen(state: ShowViewModel.State, actions: ShowActions, clock: () -> Long = ::elapsedRealtime) {
+internal fun ShowScreen(state: ShowViewModel.State, actions: ShowActions, online: Boolean, clock: () -> Long = ::elapsedRealtime) {
     BuzzOnAnswer(state.myAnswer?.correct)
     // a frame clock for the fuse: it burns between the updates of the state; read where things are drawn, not composed
     val frame = remember { mutableLongStateOf(clock()) }
@@ -136,7 +136,7 @@ internal fun ShowScreen(state: ShowViewModel.State, actions: ShowActions, clock:
     ) { shown ->
         Column(Modifier.fillMaxSize()) {
             if (shown.phase == ShowViewModel.State.Phase.END) {
-                if (shown.daily) DailyEnd(shown, actions) else ShowEnd(shown, actions)
+                if (shown.daily) DailyEnd(shown, actions, online) else ShowEnd(shown, actions)
             } else {
                 ShowPlay(shown, now, actions)
             }

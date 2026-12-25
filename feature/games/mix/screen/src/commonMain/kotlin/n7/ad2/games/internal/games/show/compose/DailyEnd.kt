@@ -43,7 +43,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** The result of the day: how many right, the points, a cell per question, the streak and who nearby played it today */
 @Composable
-internal fun ColumnScope.DailyEnd(state: ShowViewModel.State, actions: ShowActions) {
+internal fun ColumnScope.DailyEnd(state: ShowViewModel.State, actions: ShowActions, online: Boolean) {
     val match = state.match
     val answers = match.rounds.map { match.answerOf(state.meId, it.index) }
     val correct = answers.count { it?.correct == true }
@@ -68,17 +68,7 @@ internal fun ColumnScope.DailyEnd(state: ShowViewModel.State, actions: ShowActio
         }
         if (state.streak > 0) Text(pluralStringResource(Res.plurals.daily_streak, state.streak, state.streak), color = AppTheme.color.textColor, fontSize = 14.sp)
         XpLine(state.xp)
-        Text(stringResource(Res.string.daily_nearby), color = DimColor, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-        if (state.nearby.none { it.playerId != state.meId }) {
-            Text(stringResource(Res.string.daily_nearby_empty), color = AppTheme.color.textSecondaryColor, fontSize = 13.sp, lineHeight = 18.sp)
-        } else {
-            // the result of mine and of the others comes in as they are saved: the table grows smoothly
-            Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                state.nearby.forEachIndexed { place, record ->
-                    StandingRow(place + 1, record.playerName, record.score, isMe = record.playerId == state.meId, PlayerColors[place % PlayerColors.size])
-                }
-            }
-        }
+        if (online) Nearby(state)
     }
     Spacer(Modifier.height(12.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -106,5 +96,20 @@ private fun BigNumber(value: String, label: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(value, color = Ink, fontSize = 40.sp, fontWeight = FontWeight.ExtraBold)
         Text(label, color = InkDim, fontSize = 13.sp)
+    }
+}
+
+@Composable
+private fun Nearby(state: ShowViewModel.State) {
+    Text(stringResource(Res.string.daily_nearby), color = DimColor, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+    if (state.nearby.none { it.playerId != state.meId }) {
+        Text(stringResource(Res.string.daily_nearby_empty), color = AppTheme.color.textSecondaryColor, fontSize = 13.sp, lineHeight = 18.sp)
+    } else {
+        // the result of mine and of the others comes in as they are saved: the table grows smoothly
+        Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            state.nearby.forEachIndexed { place, record ->
+                StandingRow(place + 1, record.playerName, record.score, isMe = record.playerId == state.meId, PlayerColors[place % PlayerColors.size])
+            }
+        }
     }
 }

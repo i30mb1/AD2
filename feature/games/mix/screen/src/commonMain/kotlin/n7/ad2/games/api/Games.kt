@@ -116,9 +116,10 @@ fun Mid(viewModel: MidViewModel, onExit: () -> Unit) {
  *
  * @param onExit back to the list of the games
  * @param onShare the result of the day goes to any chat as text with squares
+ * @param online there is a play over the network, the players nearby share their results of the day
  */
 @Composable
-fun Show(viewModel: ShowViewModel, onExit: () -> Unit, onShare: (text: String) -> Unit) {
+fun Show(viewModel: ShowViewModel, onExit: () -> Unit, onShare: (text: String) -> Unit, online: Boolean) {
     WhileStarted(viewModel.exit) { onExit() }
     val state = viewModel.state.collectAsState().value
     val shareTitle = stringResource(Res.string.daily_share_title, dayTitle(state.date))
@@ -140,6 +141,7 @@ fun Show(viewModel: ShowViewModel, onExit: () -> Unit, onShare: (text: String) -
                 onShare = { share() },
             )
         },
+        online = online,
     )
 }
 

@@ -88,7 +88,7 @@ internal fun GamesScreen(viewModel: GamesViewModel, openPart: () -> Float, onGam
                                 onGameClicked = onGameClicked,
                                 header = {
                                     data.party?.let { party -> NearbyCard(party, onPlay = viewModel::play, onHelp = { showHelp = true }) }
-                                    DailyCard(data.daily, onClick = onDailyClicked)
+                                    DailyCard(data.daily, online = data.party != null, onClick = onDailyClicked)
                                 },
                             )
                         }

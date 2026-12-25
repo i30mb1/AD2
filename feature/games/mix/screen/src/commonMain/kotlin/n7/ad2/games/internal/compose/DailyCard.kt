@@ -32,7 +32,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** The challenge of the day above the games: play it, or today's result once it is played */
 @Composable
-internal fun DailyCard(daily: GamesViewModel.DailyCard, onClick: () -> Unit) {
+internal fun DailyCard(daily: GamesViewModel.DailyCard, online: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
     Column(
         modifier = Modifier
@@ -61,7 +61,7 @@ internal fun DailyCard(daily: GamesViewModel.DailyCard, onClick: () -> Unit) {
                 )
             }
         }
-        Text(stringResource(Res.string.daily_rules), color = InkDim, fontSize = 13.sp, lineHeight = 18.sp)
+        Text(stringResource(if (online) Res.string.daily_rules else Res.string.daily_rules_alone), color = InkDim, fontSize = 13.sp, lineHeight = 18.sp)
         val result = daily.result
         if (result == null) {
             Text(

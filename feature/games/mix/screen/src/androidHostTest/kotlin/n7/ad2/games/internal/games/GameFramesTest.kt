@@ -51,12 +51,12 @@ class GameFramesTest {
 
     @Test
     fun `the fuse of the show burns without building the question anew`() = cheapFrames(from = 5_000) {
-        ShowScreen(showSample(), ShowActions(), clock = { time })
+        ShowScreen(showSample(), ShowActions(), online = true, clock = { time })
     }
 
     @Test
     fun `the wait for the next question does not build the show anew`() = cheapFrames(from = 0) {
-        ShowScreen(showSample(ShowViewModel.State.Phase.INTRO).copy(question = null, bet = false, introEndsAt = 1_600), ShowActions(), clock = { time })
+        ShowScreen(showSample(ShowViewModel.State.Phase.INTRO).copy(question = null, bet = false, introEndsAt = 1_600), ShowActions(), online = true, clock = { time })
     }
 
     @Test

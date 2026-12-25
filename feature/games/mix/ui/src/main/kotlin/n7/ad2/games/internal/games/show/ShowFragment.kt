@@ -38,7 +38,7 @@ internal class ShowFragment : Fragment() {
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View = content {
-        Show(viewModel, onExit = { parentFragmentManager.popBackStack() }, onShare = ::share)
+        Show(viewModel, onExit = { parentFragmentManager.popBackStack() }, onShare = ::share, online = true)
     }
 
     private fun share(text: String) {

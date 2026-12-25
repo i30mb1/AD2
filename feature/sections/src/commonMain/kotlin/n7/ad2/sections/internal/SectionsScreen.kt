@@ -125,7 +125,7 @@ private fun OpenedPage(app: SectionsApp, page: Page) {
             GameIds.XO -> Xo(viewModel { app.games.xo(page.mode) }, route::back)
             GameIds.INVOKER -> Invoker(viewModel { app.games.invoker(page.mode) }, route::back)
             GameIds.MID -> Mid(viewModel { app.games.mid(page.mode) }, route::back)
-            else -> Show(viewModel { app.games.show(page.mode, page.isDaily) }, route::back, phone::share)
+            else -> Show(viewModel { app.games.show(page.mode, page.isDaily) }, route::back, phone::share, online = false)
         }
     }
 }

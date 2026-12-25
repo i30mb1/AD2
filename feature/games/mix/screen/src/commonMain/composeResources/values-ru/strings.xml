@@ -146,6 +146,7 @@
     <string name="show_short_final">финал</string>
     <string name="daily">Вызов дня</string>
     <string name="daily_rules">10 вопросов, одинаковых у всех. Сравните счёт с теми, кто рядом в сети.</string>
+    <string name="daily_rules_alone">10 вопросов, одинаковых у всех. Поделитесь результатом с друзьями.</string>
     <string name="daily_play">Играть</string>
     <string name="daily_done">%1$d из %2$d · %3$s</string>
     <string name="daily_question">ВОПРОС %1$d ИЗ %2$d</string>

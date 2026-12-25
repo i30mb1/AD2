@@ -146,6 +146,7 @@
     <string name="show_short_final">final</string>
     <string name="daily">Daily challenge</string>
     <string name="daily_rules">10 questions, the same for everyone today. Compare the score with the players nearby.</string>
+    <string name="daily_rules_alone">10 questions, the same for everyone today. Share the result with your friends.</string>
     <string name="daily_play">Play</string>
     <string name="daily_done">%1$d of %2$d · %3$s</string>
     <string name="daily_question">QUESTION %1$d OF %2$d</string>
