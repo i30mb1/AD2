@@ -8,9 +8,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import javax.inject.Inject
@@ -19,6 +16,7 @@ import n7.ad2.android.DrawerPercentListener
 import n7.ad2.android.HasDependencies
 import n7.ad2.android.findDependencies
 import n7.ad2.android.getMainFragmentNavigator
+import n7.ad2.android.rememberDrawerPercent
 import n7.ad2.core.ui.content
 import n7.ad2.games.api.GameIds
 import n7.ad2.games.api.Games
@@ -52,17 +50,10 @@ internal class GamesFragment @JvmOverloads constructor(override var dependencies
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View = content {
-        val drawer = parentFragment as? DrawerPercentListener
-        // without a menu (the demo) the screen is always open
-        val percent = remember { mutableFloatStateOf(if (drawer == null) 1f else 0f) }
-        DisposableEffect(drawer) {
-            val listener: (Float) -> Unit = { percent.floatValue = it }
-            drawer?.setDrawerPercentListener(listener)
-            onDispose { drawer?.removeDrawerPercentListener(listener) }
-        }
+        val openPart = rememberDrawerPercent(parentFragment as? DrawerPercentListener)
         Games(
             viewModel = viewModel,
-            openPart = { percent.floatValue },
+            openPart = { openPart.value },
             onGame = { gameId, mode -> open(gameFragment(gameId, mode)) },
             onDaily = { open(ShowFragment.getInstance(GameMode.SOLO, daily = true)) },
         )
