@@ -1,17 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="hero_sound">Sounds</string>
-
-    <!-- hero info: wiki and patches -->
-    <string name="response_play">Play</string>
-    <string name="response_pause">Pause</string>
-    <string name="response_actions">Download or set as ringtone</string>
-    <string name="response_download">Download</string>
-    <string name="response_downloading">Downloading…</string>
-    <string name="response_downloaded">Downloaded</string>
-    <string name="response_arcana">Arcana or persona voice</string>
-    <string name="responses_empty">The wiki has no voice lines of this hero in this language yet</string>
-    <string name="response_download_hint">Save the mp3 on the phone</string>
     <string name="response_set_as">Set as</string>
     <string name="response_target_call">Call</string>
     <string name="response_target_notification">Notification</string>

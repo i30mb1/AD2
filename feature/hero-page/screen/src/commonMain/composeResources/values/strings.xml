@@ -148,4 +148,19 @@
     <string name="info_patches_short">Patches</string>
     <string name="info_items_title">Items</string>
     <string name="info_items_mid">Most bought by mid game</string>
+
+    <!-- the voice of the hero -->
+    <string name="hero_sound">Sounds</string>
+    <string name="response_play">Play</string>
+    <string name="response_pause">Pause</string>
+    <string name="response_actions">Download or set as ringtone</string>
+    <string name="response_download">Download</string>
+    <string name="response_downloading">Downloading…</string>
+    <string name="response_downloaded">Downloaded</string>
+    <string name="response_arcana">Arcana or persona voice</string>
+    <string name="responses_empty">The wiki has no voice lines of this hero in this language yet</string>
+    <string name="response_download_hint">Save the mp3 on the phone</string>
+    <string name="response_actions_share">Download or share</string>
+    <string name="response_share">Share</string>
+    <string name="response_share_hint">Send the mp3 or put it into Files</string>
 </resources>

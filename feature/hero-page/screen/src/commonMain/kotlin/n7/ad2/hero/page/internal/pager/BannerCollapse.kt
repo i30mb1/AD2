@@ -33,8 +33,5 @@ internal class BannerCollapse(private val rangePx: Float) : NestedScrollConnecti
     }
 }
 
-/**
- * On Android the replies are a fragment with its own ComposeView, the View nested scroll interop between it and the pager
- * loses the events. Compose inside AndroidView inherits the parent composition, so the pager hands its connection down.
- */
+/** The pager hands it down to the lists of the tabs. */
 internal val LocalBannerCollapse = staticCompositionLocalOf<NestedScrollConnection?> { null }

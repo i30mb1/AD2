@@ -5,7 +5,6 @@ package n7.ad2.mediaplayer
 import android.app.Application
 import android.net.Uri
 import androidx.annotation.OptIn
-import androidx.annotation.RawRes
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -15,24 +14,13 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.AssetDataSource
-import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.RawResourceDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
 
-class AudioExoPlayer @AssistedInject constructor(private val context: Application, @Assisted private val lifecycle: Lifecycle) :
+class AudioExoPlayer(private val context: Application, private val lifecycle: Lifecycle) :
     Player.Listener,
     DefaultLifecycleObserver {
-
-    @AssistedFactory
-    interface Factory {
-        fun create(lifecycle: Lifecycle): AudioExoPlayer
-    }
 
     private lateinit var exoPlayer: ExoPlayer
     var playerStateListener: (playerState: PlayerState) -> Unit = { }
@@ -82,19 +70,6 @@ class AudioExoPlayer @AssistedInject constructor(private val context: Applicatio
             .setContentType(C.AUDIO_CONTENT_TYPE_SPEECH)
             .build()
         exoPlayer.setAudioAttributes(audioAttributes, true)
-    }
-
-    fun playFromAssets(url: String) {
-        val dataSpec = DataSpec(Uri.parse(url))
-
-        val assetDataSource = AssetDataSource(context)
-        assetDataSource.open(dataSpec)
-
-        play(assetDataSource.uri!!)
-    }
-
-    fun play(@RawRes id: Int) {
-        play(RawResourceDataSource.buildRawResourceUri(id))
     }
 
     fun play(url: String) {

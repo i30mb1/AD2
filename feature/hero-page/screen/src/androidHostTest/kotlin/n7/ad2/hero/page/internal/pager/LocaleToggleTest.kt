@@ -5,7 +5,6 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import n7.ad2.AppLocale
 import n7.ad2.core.ui.compose.AppTheme
 import org.junit.Rule
 import org.junit.Test
@@ -22,7 +21,7 @@ internal class LocaleToggleTest {
 
     @Test
     fun `the language the responses are in is the selected one`() {
-        compose.setContent { AppTheme(isDarkTheme = true) { LocaleToggle(AppLocale.English, onLocaleChange = {}) } }
+        compose.setContent { AppTheme(isDarkTheme = true) { LocaleToggle("en", onLanguage = {}) } }
 
         compose.onNodeWithText("EN").assertIsSelected()
         compose.onNodeWithText("RU").assertIsNotSelected()

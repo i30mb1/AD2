@@ -14,21 +14,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
-import n7.ad2.hero.page.api.HeroPageTab
 import n7.ad2.hero.page.api.HeroPageViewModel
+import n7.ad2.hero.page.api.HeroResponses
+import n7.ad2.hero.page.api.ResponsesViewModel
 import n7.ad2.hero.page.internal.guides.HeroGuideScreen
 import n7.ad2.hero.page.internal.info.HeroInfoScreen
 import n7.ad2.hero.page.internal.info.InfoState
+import n7.ad2.hero.page.internal.responses.ResponsesScreen
 import n7.ad2.hero.page.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun HeroPageScreen(heroName: String, viewModel: HeroPageViewModel, onBack: () -> Unit, responses: HeroPageTab?) {
+internal fun HeroPageScreen(heroName: String, viewModel: HeroPageViewModel, onBack: () -> Unit, responses: HeroResponses?) {
     val info by viewModel.info.collectAsStateWithLifecycle()
     val guide by viewModel.guide.collectAsStateWithLifecycle()
     // without the description the banner shows only the name and the art
     val description = (info as? InfoState.Data)?.info?.description
-    val tabTitles = listOfNotNull(stringResource(Res.string.hero_info), responses?.title, stringResource(Res.string.hero_guide))
+    val tabTitles = listOfNotNull(stringResource(Res.string.hero_info), responses?.let { stringResource(Res.string.hero_sound) }, stringResource(Res.string.hero_guide))
     val pagerState = rememberPagerState(pageCount = { tabTitles.size })
     val scope = rememberCoroutineScope()
     val rangePx = with(LocalDensity.current) { (BANNER_HEIGHT - TOOLBAR_HEIGHT).toPx() }
@@ -45,7 +47,7 @@ internal fun HeroPageScreen(heroName: String, viewModel: HeroPageViewModel, onBa
             description = description,
             collapse = { collapse.fraction },
             onBack = onBack,
-            trailing = responses?.trailing?.takeIf { pagerState.currentPage == RESPONSES_PAGE },
+            trailing = if (responses != null && pagerState.currentPage == RESPONSES_PAGE) ({ ResponsesLanguage(responses.viewModel) }) else null,
         )
         HeroPageTabs(
             titles = tabTitles,
@@ -56,12 +58,18 @@ internal fun HeroPageScreen(heroName: String, viewModel: HeroPageViewModel, onBa
             HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
                 when {
                     page == 0 -> HeroInfoScreen(info)
-                    page == RESPONSES_PAGE && responses != null -> responses.content()
+                    page == RESPONSES_PAGE && responses != null -> ResponsesScreen(responses)
                     else -> HeroGuideScreen(guide)
                 }
             }
         }
     }
+}
+
+@Composable
+private fun ResponsesLanguage(viewModel: ResponsesViewModel) {
+    val language by viewModel.language.collectAsStateWithLifecycle()
+    LocaleToggle(language, onLanguage = { viewModel.load(it) })
 }
 
 /** The files of a hero are kept under its name in small letters. */

@@ -1,5 +1,6 @@
 plugins {
     id("convention.kmp-compose")
+    id("convention.kotlin-serialization")
 }
 
 /** The page of a hero, one for Android and the iPhone. */
@@ -15,6 +16,9 @@ kotlin {
             implementation(libs.cmpLifecycle)
             implementation(libs.cmpMaterialIcons)
             implementation(libs.cmpResources)
+        }
+        iosMain.dependencies {
+            implementation(libs.okio)
         }
         getByName("androidHostTest").dependencies {
             implementation(libs.test.junit)

@@ -145,4 +145,19 @@
     <string name="info_patches_short">Патчи</string>
     <string name="info_items_title">Предметы</string>
     <string name="info_items_mid">Чаще всего к середине игры</string>
+
+    <!-- the voice of the hero -->
+    <string name="hero_sound">Реплики</string>
+    <string name="response_play">Воспроизвести</string>
+    <string name="response_pause">Пауза</string>
+    <string name="response_actions">Скачать или поставить на звонок</string>
+    <string name="response_download">Скачать</string>
+    <string name="response_downloading">Скачивается…</string>
+    <string name="response_downloaded">Скачано</string>
+    <string name="response_arcana">Голос арканы или персоны</string>
+    <string name="responses_empty">В вики пока нет реплик этого героя на этом языке</string>
+    <string name="response_download_hint">Сохранить mp3 на телефон</string>
+    <string name="response_actions_share">Скачать или поделиться</string>
+    <string name="response_share">Поделиться</string>
+    <string name="response_share_hint">Отправить mp3 или положить в «Файлы»</string>
 </resources>

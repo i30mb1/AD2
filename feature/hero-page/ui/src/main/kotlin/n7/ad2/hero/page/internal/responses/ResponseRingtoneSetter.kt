@@ -12,7 +12,7 @@ import android.provider.Settings
 import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import n7.ad2.hero.page.internal.responses.domain.vo.VOResponse
+import n7.ad2.hero.page.api.HeroResponse
 import java.io.File
 import java.io.InputStream
 import java.net.URL
@@ -37,8 +37,8 @@ internal class ResponseRingtoneSetter(private val context: Context) {
     fun writeSettingsIntent(): Intent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, "package:${context.packageName}".toUri())
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
-    suspend fun set(response: VOResponse.Body, target: Target) = withContext(Dispatchers.IO) {
-        val uri = findInMediaStore(response.titleForFile, target) ?: insertIntoMediaStore(response, target)
+    suspend fun set(response: HeroResponse, target: Target) = withContext(Dispatchers.IO) {
+        val uri = findInMediaStore(response.fileName, target) ?: insertIntoMediaStore(response, target)
         RingtoneManager.setActualDefaultRingtoneUri(context, target.ringtoneType, uri)
     }
 
@@ -54,18 +54,18 @@ internal class ResponseRingtoneSetter(private val context: Context) {
         return null
     }
 
-    private fun insertIntoMediaStore(response: VOResponse.Body, target: Target): Uri {
+    private fun insertIntoMediaStore(response: HeroResponse, target: Target): Uri {
         val resolver = context.contentResolver
         val collection = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
         val details = ContentValues().apply {
-            put(MediaStore.Audio.Media.DISPLAY_NAME, response.titleForFile)
+            put(MediaStore.Audio.Media.DISPLAY_NAME, response.fileName)
             put(MediaStore.Audio.Media.TITLE, "${response.heroName}: ${response.title}")
             put(MediaStore.Audio.Media.MIME_TYPE, "audio/mpeg")
             put(MediaStore.Audio.Media.RELATIVE_PATH, relativePath(target))
             put(target.flagColumn, 1)
             put(MediaStore.Audio.Media.IS_PENDING, 1)
         }
-        val uri = resolver.insert(collection, details) ?: error("media store refused to create ${response.titleForFile}")
+        val uri = resolver.insert(collection, details) ?: error("media store refused to create ${response.fileName}")
         try {
             openSource(response).use { input ->
                 resolver.openOutputStream(uri).use { output -> input.copyTo(requireNotNull(output)) }
@@ -79,6 +79,6 @@ internal class ResponseRingtoneSetter(private val context: Context) {
     }
 
     // a downloaded response points at the local file, otherwise it is streamed straight from the wiki
-    private fun openSource(response: VOResponse.Body): InputStream =
-        if (response.isSavedInMemory) File(response.audioUrl).inputStream() else URL(response.audioUrl).openStream()
+    private fun openSource(response: HeroResponse): InputStream =
+        if (response.isSaved) File(response.address).inputStream() else URL(response.address).openStream()
 }

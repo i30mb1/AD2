@@ -1,17 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="hero_sound">Реплики</string>
-
-    <!-- hero info: wiki and patches -->
-    <string name="response_play">Воспроизвести</string>
-    <string name="response_pause">Пауза</string>
-    <string name="response_actions">Скачать или поставить на звонок</string>
-    <string name="response_download">Скачать</string>
-    <string name="response_downloading">Скачивается…</string>
-    <string name="response_downloaded">Скачано</string>
-    <string name="response_arcana">Голос арканы или персоны</string>
-    <string name="responses_empty">В вики пока нет реплик этого героя на этом языке</string>
-    <string name="response_download_hint">Сохранить mp3 на телефон</string>
     <string name="response_set_as">Установить как</string>
     <string name="response_target_call">Звонок</string>
     <string name="response_target_notification">Уведомление</string>

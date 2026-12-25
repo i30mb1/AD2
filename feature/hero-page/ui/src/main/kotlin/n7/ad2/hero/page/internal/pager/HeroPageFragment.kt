@@ -4,23 +4,19 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.stringResource
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.FragmentManager
-import androidx.fragment.compose.AndroidFragment
 import n7.ad2.android.findDependencies
 import n7.ad2.core.ui.content
-import n7.ad2.feature.hero.page.ui.R
 import n7.ad2.hero.page.api.HeroPage
 import n7.ad2.hero.page.api.HeroPageDependencies
-import n7.ad2.hero.page.api.HeroPageTab
 import n7.ad2.hero.page.api.HeroPageViewModel
-import n7.ad2.hero.page.internal.responses.ResponsesFragment
+import n7.ad2.hero.page.api.HeroResponses
+import n7.ad2.hero.page.api.ResponsesViewModel
+import n7.ad2.hero.page.internal.responses.ResponseRingtone
+import n7.ad2.hero.page.internal.responses.ResponseSound
+import n7.ad2.hero.page.internal.responses.RingtoneTargets
+import n7.ad2.hero.page.internal.responses.SavedResponses
 import n7.ad2.ktx.lazyUnsafe
 import n7.ad2.ktx.viewModel
 
@@ -39,28 +35,38 @@ class HeroPageFragment : Fragment() {
         dependencies.logger.log("HeroInfoLoaded", mapOf("Hero" to heroName))
         HeroPageViewModel(heroName, dependencies.getHeroDescriptionUseCase, dependencies.getGuideForHeroUseCase, dependencies.getMatchupsUseCase, dependencies.dispatchersProvider.IO)
     }
+    private val responsesViewModel: ResponsesViewModel by viewModel {
+        // the view model lives longer than the fragment and must not hold it
+        val dependencies: HeroPageDependencies = findDependencies()
+        val resources = dependencies.resources
+        val io = dependencies.dispatchersProvider.IO
+        ResponsesViewModel(
+            heroName = heroName,
+            language = dependencies.appInformation.appLocale.value,
+            readAsset = { path -> resources.getAssets(path).bufferedReader().use { it.readText() } },
+            hasAsset = { path -> runCatching { resources.getAssets(path).close() }.isSuccess },
+            files = SavedResponses(dependencies.application, io),
+            io = io,
+        )
+    }
+    private val ringtone = ResponseRingtone(this)
+    private val responses by lazyUnsafe {
+        HeroResponses(responsesViewModel, ResponseSound(this)) { response ->
+            RingtoneTargets(ringtone.target, onSet = { target -> ringtone.set(response, target) })
+        }
+    }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View = content {
-        val language = remember { ResponsesLanguage() }
         HeroPage(
             heroName = heroName,
             viewModel = viewModel,
             onBack = { requireActivity().onBackPressedDispatcher.onBackPressed() },
-            responses = HeroPageTab(
-                title = stringResource(R.string.hero_sound),
-                trailing = { language.current?.let { locale -> LocaleToggle(locale, language.onPick) } },
-            ) { CompositionLocalProvider(LocalResponsesLanguage provides language) { Responses(heroName) } },
+            responses = responses,
         )
     }
-}
 
-/**
- * Пейджер готовит соседнюю вкладку заранее и может сделать это, когда экран героя уже закрыт: фрагмент-хозяин
- * уничтожен, и AndroidFragment падает на поиске FragmentManager (Play vitals, 28.11.2026). Тогда вкладку не строим.
- */
-@Composable
-private fun Responses(heroName: String) {
-    val view = LocalView.current
-    val hostAlive = remember(view) { runCatching { FragmentManager.findFragmentManager(view) }.isSuccess }
-    if (hostAlive) AndroidFragment<ResponsesFragment>(arguments = bundleOf("HERO_NAME" to heroName))
+    override fun onResume() {
+        super.onResume()
+        ringtone.onResume()
+    }
 }
