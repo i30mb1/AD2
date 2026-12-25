@@ -63,7 +63,6 @@ import n7.ad2.companion.engine.MatchSummary
 import n7.ad2.companion.internal.CompanionActions
 import n7.ad2.companion.internal.CompanionState
 import n7.ad2.companion.internal.PlayedMatch
-import n7.ad2.companion.internal.back
 import n7.ad2.companion.resources.*
 import n7.ad2.core.ui.BackHandler
 import n7.ad2.core.ui.dateText
@@ -110,7 +109,7 @@ internal fun HomeScreen(state: CompanionState.Home, actions: CompanionActions, c
 
 @Composable
 private fun Matches(state: CompanionState.Home, actions: CompanionActions, catalog: Catalog, onSettings: () -> Unit, onOpen: (String) -> Unit) {
-    Page(header = { PageHeader(stringResource(Res.string.companion_title), actions.back) { SettingsButton(onSettings) } }) { bottom ->
+    Page(header = { PageHeader(stringResource(Res.string.companion_title), actions::onBack) { SettingsButton(onSettings) } }) { bottom ->
         if (state.matches.isEmpty()) {
             NoMatches(state, actions, bottom)
         } else {

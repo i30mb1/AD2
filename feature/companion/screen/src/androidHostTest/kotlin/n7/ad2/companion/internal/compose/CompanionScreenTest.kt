@@ -96,16 +96,12 @@ class CompanionScreenTest {
     }
 
     @Test
-    fun `there is no arrow when the section is the whole app`() {
-        fun arrows() = compose.onAllNodesWithContentDescription(text(Res.string.companion_back))
+    fun `every screen that is not a match has an arrow back`() {
         show(CompanionState.Intro)
-        arrows().assertCountEquals(1)
-
-        actions.hasBack = false
-        listOf(home(), home(listOf(played(LEGION, "1/2/3", true, 1L))), CompanionState.Lost, CompanionState.Intro).forEach { next ->
+        listOf(CompanionState.Intro, home(), home(listOf(played(LEGION, "1/2/3", true, 1L))), CompanionState.Lost).forEach { next ->
             state = next
             compose.waitForIdle()
-            arrows().assertCountEquals(0)
+            compose.onAllNodesWithContentDescription(text(Res.string.companion_back)).assertCountEquals(1)
         }
     }
 

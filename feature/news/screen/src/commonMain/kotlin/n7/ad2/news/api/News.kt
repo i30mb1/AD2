@@ -38,7 +38,7 @@ fun NewsList(posts: NewsPosts, filter: NewsFilter, onFilter: (filter: NewsFilter
 /**
  * The list of the news right from the internet, for the iPhone.
  *
- * @param openPart 0 leaves no room for the clock of the phone: there is something else above the list
+ * @param openPart how much of the screen is open from under the menu, 1 is all of it
  */
 @Composable
 fun NewsList(viewModel: NewsFeedViewModel, onPost: (id: String) -> Unit, openPart: () -> Float = { 1f }) {

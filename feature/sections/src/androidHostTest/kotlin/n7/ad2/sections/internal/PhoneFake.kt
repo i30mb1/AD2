@@ -20,12 +20,15 @@ import n7.ad2.games.leaderboard.LocalPlayerProvider
 import n7.ad2.games.leaderboard.Record
 import n7.ad2.games.room.GameMode
 import n7.ad2.games.room.Player
+import n7.ad2.core.ui.performance.ResourceUsage
+import n7.ad2.core.ui.performance.ResourceUsage.Status.GOOD
 import n7.ad2.hero.page.api.HeroResponse
 import n7.ad2.hero.page.api.ResponseFiles
 import n7.ad2.hero.page.api.ResponsesPhone
 import n7.ad2.heroes.domain.usecase.GetHeroByNameUseCase
 import n7.ad2.heroes.domain.usecase.GetHeroDescriptionUseCase
 import n7.ad2.heroes.domain.usecase.GetHeroesUseCase
+import n7.ad2.sections.api.DeviceUsage
 import n7.ad2.sections.api.SectionsPhone
 import n7.ad2.streams.api.StreamPlayer
 import n7.ad2.streams.api.StreamsPhone
@@ -36,6 +39,10 @@ import n7.ad2.streams.api.VideoSize
 internal class PhoneFake(override var section: String? = null, override val language: String = "en", private val answer: (url: String) -> String = { throw IOException("no internet") }) : SectionsPhone {
 
     override val io = Dispatchers.Unconfined
+    override val version = "1.0"
+    override var newsSeenAt: Long? = null
+    override var isMatchOpened = false
+    override val usage: Flow<DeviceUsage> = flowOf(DeviceUsage(ResourceUsage(cpu = ResourceUsage.Info(12, GOOD), ram = ResourceUsage.Info(240, GOOD), fps = ResourceUsage.Info(60, GOOD)), isJank = false))
     val played = mutableListOf<String>()
 
     /** The address and the name of the browser the page was asked for with. */

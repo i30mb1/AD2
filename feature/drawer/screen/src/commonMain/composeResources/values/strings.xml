@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_companion">My match</string>
+    <string name="menu_heroes">Heroes</string>
+    <string name="menu_items">Items</string>
+    <string name="menu_news">News</string>
+    <string name="menu_tournaments">Tournaments</string>
+    <string name="menu_games">Games</string>
+    <string name="menu_streams">Streams</string>
+    <string name="menu_companion_subtitle">Tips while you play</string>
+    <string name="menu_new">new</string>
+    <string name="menu_heroes_subtitle">Abilities and guides</string>
+    <string name="menu_items_subtitle">Builds and recipes</string>
+    <string name="menu_news_subtitle">Patches and events</string>
+    <string name="menu_tournaments_subtitle">Matches and results</string>
+    <string name="menu_streams_subtitle">Live broadcasts</string>
+    <string name="menu_games_subtitle">Quizzes and records</string>
+    <string name="menu_tagline">Dota 2 guide</string>
+    <string name="menu_device">Device</string>
+    <string name="menu_smooth">smooth</string>
+    <string name="menu_jank">jank</string>
+    <string name="menu_disabled">Temporarily unavailable</string>
+    <string name="menu_viewers">LIVE · %1$s watching</string>
+    <plurals name="menu_heroes_count">
+        <item quantity="one">%1$d hero</item>
+        <item quantity="other">%1$d heroes</item>
+    </plurals>
+    <plurals name="menu_items_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <plurals name="menu_news_unread">
+        <item quantity="one">%1$d new post</item>
+        <item quantity="other">%1$d new posts</item>
+    </plurals>
+    <plurals name="menu_live_matches">
+        <item quantity="one">LIVE · %1$d match</item>
+        <item quantity="other">LIVE · %1$d matches</item>
+    </plurals>
+    <string name="menu_thousands">%1$sK</string>
+    <string name="menu_millions">%1$sM</string>
+</resources>

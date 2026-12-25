@@ -29,7 +29,7 @@ internal class PageStackTest {
     @Test
     fun `a page that slides in is built once`() {
         val route = Route(Section.HEROES) {}
-        compose.setContent { PageStack(route.pages(Section.HEROES), route::back) { page -> Text(if (page is Page.Hero) page.name else "the list") } }
+        compose.setContent { PageStack(route.pages, route::back) { page -> Text(if (page is Page.Hero) page.name else "the list") } }
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
         fun frames(count: Int) = repeat(count) {

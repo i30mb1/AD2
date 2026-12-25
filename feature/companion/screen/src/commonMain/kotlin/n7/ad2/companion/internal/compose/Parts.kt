@@ -127,11 +127,11 @@ private fun Modifier.glass(shape: Shape): Modifier = background(Color(0xFF14100F
 
 // ---- pages
 
-/** No [onBack] - no arrow; [end] is something of the page at the right edge of its header. */
+/** [end] is something of the page at the right edge of its header. */
 @Composable
-internal fun PageHeader(title: String, onBack: (() -> Unit)?, end: @Composable () -> Unit = {}) {
+internal fun PageHeader(title: String, onBack: () -> Unit, end: @Composable () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-        if (onBack != null) RoundButton(Res.drawable.companion_ic_back, stringResource(Res.string.companion_back), onBack)
+        RoundButton(Res.drawable.companion_ic_back, stringResource(Res.string.companion_back), onBack)
         BoxWithConstraints(Modifier.weight(1f)) {
             Number(title, fittingSize(title, listOf(30, 26, 22, 19), maxWidth), Modifier.semantics { heading() })
         }

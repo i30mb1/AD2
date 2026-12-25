@@ -2,8 +2,10 @@ package n7.ad2.sections.internal
 
 import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.clickable
 import androidx.compose.material.Text
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import java.io.IOException
 import n7.ad2.sections.api.SectionsApp
@@ -46,9 +49,11 @@ internal class SectionsScreenTest {
         else -> throw IOException("no internet")
     }
 
-    private fun open() = compose.setContent { SectionsScreen(app) { Text("the match is here") } }
+    private fun open() = compose.setContent { SectionsScreen(app) { onBack -> Text("the match is here", Modifier.clickable(onClick = onBack)) } }
 
     private fun tab(name: String) = compose.onNode(hasText(name) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+
+    private fun assertMenuGone() = compose.onAllNodesWithText("My match").assertCountEquals(0)
 
     private fun wait(text: String) = compose.waitUntil(10_000) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
 
@@ -57,29 +62,58 @@ internal class SectionsScreenTest {
         compose.waitForIdle()
     }
 
+    /** The tournaments and the streams were once hidden inside the news. */
+    @Test
+    fun `every section is in the menu as on Android`() {
+        open()
+        listOf("My match", "Heroes", "Items", "News", "Tournaments", "Streams", "Games").forEach { tab(it).performScrollTo().assertIsDisplayed() }
+        tab("Heroes").assertIsSelected()
+        wait("128 heroes")
+        wait("LIVE · 1 match")
+        wait("LIVE · 321 watching")
+        compose.onNodeWithText("v1.0").assertIsDisplayed()
+        compose.onNodeWithText("DEVICE").assertIsDisplayed()
+    }
+
     @Test
     fun `the search of a section waits while the player looks at the others`() {
         open()
-        tab("Heroes").assertIsSelected()
         type("axe")
-        tab("My match").performClick()
-        compose.onNodeWithText("the match is here").assertIsDisplayed()
+        tab("Items").performClick()
+        compose.onAllNodesWithText("axe").assertCountEquals(0)
+        assertEquals("ITEMS", phone.section)
         tab("Heroes").performClick()
         compose.onNodeWithText("axe").assertIsDisplayed()
         assertEquals("HEROES", phone.section)
     }
 
     @Test
-    fun `a hero is opened over the list without the bar and back leads to the list`() {
+    fun `my match opens over the menu, leads back to it and is not new any more`() {
         open()
+        tab("Streams").performClick()
+        compose.onNodeWithText("new").assertIsDisplayed()
+        tab("My match").performClick()
+        compose.onNodeWithText("the match is here").assertIsDisplayed()
+        assertMenuGone()
+        compose.onNodeWithText("the match is here").performClick()
+        tab("Streams").assertIsSelected()
+        compose.onAllNodesWithText("new").assertCountEquals(0)
+        assertEquals(true, phone.isMatchOpened)
+        assertEquals("STREAMS", phone.section)
+    }
+
+    @Test
+    fun `a hero is opened over the menu and back leads to the list as it was`() {
+        open()
+        compose.runOnUiThread { app.menu.openAtOnce() }
         type("axe")
         compose.onNode(hasText("Axe") or hasContentDescription("Axe")).performClick()
         wait("Berserker's Call")
-        compose.onAllNodesWithText("My match").assertCountEquals(0)
+        assertMenuGone()
         compose.runOnUiThread { app.route.back() }
         compose.waitForIdle()
-        tab("Heroes").assertIsSelected()
         compose.onNodeWithText("axe").assertIsDisplayed()
+        assertEquals(1f, app.menu.openPart, 0f)
     }
 
     @Test
@@ -87,7 +121,7 @@ internal class SectionsScreenTest {
         open()
         compose.runOnUiThread { app.route.open(Page.Hero("Axe")) }
         wait("Berserker's Call")
-        compose.onAllNodesWithText("My match").assertCountEquals(0)
+        assertMenuGone()
         val back = compose.activity.onBackPressedDispatcher
         fun event(progress: Float) = BackEventCompat(progress * 400f, 300f, progress, BackEventCompat.EDGE_LEFT)
 
@@ -98,7 +132,7 @@ internal class SectionsScreenTest {
         compose.onAllNodesWithText("My match").assertCountEquals(1)
         compose.runOnUiThread { back.dispatchOnBackCancelled() }
         compose.waitForIdle()
-        compose.onAllNodesWithText("My match").assertCountEquals(0)
+        assertMenuGone()
 
         compose.runOnUiThread {
             back.dispatchOnBackStarted(event(0f))
@@ -107,18 +141,15 @@ internal class SectionsScreenTest {
         }
         compose.waitForIdle()
         tab("Heroes").assertIsSelected()
-        assertEquals(listOf<Page>(Page.Root(Section.HEROES)), app.route.pages(Section.HEROES).toList())
+        assertEquals(listOf<Page>(Page.Menu), app.route.pages.toList())
     }
 
     @Test
-    fun `two quick touches of the bar do not leave the screen in the middle`() {
+    fun `a card touched while a page leaves the menu closes the page`() {
         open()
         compose.runOnUiThread { app.route.open(Page.Hero("Axe")) }
         compose.waitForIdle()
-        compose.runOnUiThread {
-            app.route.pick(Section.HEROES)
-            app.route.pick(Section.ITEMS)
-        }
+        compose.runOnUiThread { app.route.pick(Section.ITEMS) }
         compose.waitForIdle()
         tab("Items").assertIsSelected()
     }
@@ -140,17 +171,35 @@ internal class SectionsScreenTest {
     }
 
     @Test
-    fun `the matches and the streams are beside the news and stay picked`() {
+    fun `the matches and the streams are sections of their own`() {
         open()
-        tab("News").performClick()
         tab("Tournaments").performClick()
         wait("Team Spirit")
         assertEquals(TournamentsData.USER_AGENT, phone.loaded.last().second)
+        assertEquals("TOURNAMENTS", phone.section)
         tab("Streams").performClick()
         wait("Topson")
-        tab("Heroes").performClick()
-        tab("News").performClick()
-        wait("Topson")
+        tab("Streams").assertIsSelected()
+    }
+
+    /** What iosApp/check.sh asks for is looked at without the menu. */
+    @Test
+    fun `an asked section takes the whole screen`() {
+        phone.section = "tournaments"
+        app.open("")
+        open()
+        wait("Team Spirit")
+        assertEquals(1f, app.menu.openPart, 0f)
+        compose.runOnUiThread { app.open("companion") }
+        compose.onNodeWithText("the match is here").assertIsDisplayed()
+    }
+
+    /** The section was written down by the version where the match was one of them. */
+    @Test
+    fun `an unknown section leads to the heroes`() {
+        phone.section = "MATCH"
+        open()
+        tab("Heroes").assertIsSelected()
     }
 
     @Test
@@ -161,18 +210,18 @@ internal class SectionsScreenTest {
         wait("no internet")
         assertEquals("https://dota2.ru/esport/dota2/match/1/", phone.loaded.last().first)
         compose.onNode(hasContentDescription("Back")).performClick()
-        wait("My match")
+        compose.waitForIdle()
+        assertEquals(listOf<Page>(Page.Menu), app.route.pages.toList())
     }
 
     @Test
     fun `a stream is opened over the list and its player is let go with the page`() {
         open()
-        tab("News").performClick()
         tab("Streams").performClick()
         wait("Topson")
         compose.onNodeWithText("Topson", substring = true).performClick()
         wait("the video")
-        compose.onAllNodesWithText("My match").assertCountEquals(0)
+        assertMenuGone()
         compose.runOnUiThread { app.route.back() }
         wait("Topson")
         assertEquals("release", phone.players.last())
@@ -194,17 +243,17 @@ internal class SectionsScreenTest {
         phone.section = "games"
         compose.mainClock.autoAdvance = false
         open()
-        val games = app.stores.of(Page.Root(Section.GAMES))
+        val games = app.stores.of(Section.GAMES)
         compose.runOnUiThread { app.route.pick(Section.HEROES) }
         Snapshot.sendApplyNotifications()
         compose.mainClock.advanceTimeBy(1_000)
-        val heroes = app.stores.of(Page.Root(Section.HEROES))
-        assertNotSame(games, app.stores.of(Page.Root(Section.GAMES)))
+        val heroes = app.stores.of(Section.HEROES)
+        assertNotSame(games, app.stores.of(Section.GAMES))
 
         compose.runOnUiThread { app.route.pick(Section.GAMES) }
         Snapshot.sendApplyNotifications()
         compose.mainClock.advanceTimeBy(1_000)
-        assertSame(heroes, app.stores.of(Page.Root(Section.HEROES)))
+        assertSame(heroes, app.stores.of(Section.HEROES))
         tab("Games").assertIsSelected()
     }
 
@@ -218,7 +267,7 @@ internal class SectionsScreenTest {
         compose.runOnUiThread { app.open("game/invoker") }
         Snapshot.sendApplyNotifications()
         compose.mainClock.advanceTimeBy(1_000)
-        compose.onAllNodesWithText("My match").assertCountEquals(0)
+        assertMenuGone()
     }
 }
 

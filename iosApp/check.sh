@@ -46,12 +46,15 @@ shot() {
 }
 
 # the settings of the app may be given at the start: it is connected already and knows its key
-start() { xcrun simctl launch "$phone" n7.ad2 -section MATCH -is_connected_before YES -token "$token" "$@"; }
+start() { xcrun simctl launch "$phone" n7.ad2 -open companion -is_connected_before YES -token "$token" "$@"; }
 
-# $1 - the picture, $2 - the section, $3 - a page in it, may be empty. If the app falls the rest is checked all the same
-look() {
+# $1 - the picture, $2 - the section, $3 - a page over it, empty - the section itself. If the app falls the rest is checked all the same
+look() { look_with "$1" -section "$2" -open "$3"; }
+
+# $1 - the picture, then the settings of the app
+look_with() {
     local words="$out/$1.log"
-    xcrun simctl launch --stdout="$words" --stderr="$words" "$phone" n7.ad2 -AppleLanguages '(ru)' -section "$2" -open "$3"
+    xcrun simctl launch --stdout="$words" --stderr="$words" "$phone" n7.ad2 -AppleLanguages '(ru)' "${@:2}"
     shot "$1" 9
     if xcrun simctl terminate "$phone" n7.ad2 2> /dev/null; then return; fi
     failed="$failed; the app falls in $1"
@@ -89,15 +92,16 @@ PY
 }
 
 look_around() {
+    look_with "$1menu" -section HEROES
     look "$1heroes" HEROES ""
     look "$1hero" HEROES hero/Axe
     look "$1items" ITEMS ""
     look "$1item" ITEMS item/battle_fury
     look "$1news" NEWS ""
-    look "$1matches" NEWS part/TOURNAMENTS
-    look "$1streams" NEWS part/STREAMS
-    look "$1next_match" NEWS "match/$(next_match)"
-    look "$1stream" NEWS "stream/$(live_channel)"
+    look "$1matches" TOURNAMENTS ""
+    look "$1streams" STREAMS ""
+    look "$1next_match" TOURNAMENTS "match/$(next_match)"
+    look "$1stream" STREAMS "stream/$(live_channel)"
     look "$1games" GAMES ""
     look_at_games "$1"
 }
@@ -136,7 +140,7 @@ play() { for second in $(seq 0 "$1"); do test "$(send $((1120 + second)) 1240)" 
 # ---- a usual iPhone
 usual=$(grep -E ' iPhone [0-9]+( Pro)?$' <<< "$phones" | tail -1 | cut -d' ' -f1)
 turn_on "$usual"
-xcrun simctl launch "$phone" n7.ad2 -section MATCH
+xcrun simctl launch "$phone" n7.ad2 -open companion
 shot intro 12
 xcrun simctl terminate "$phone" n7.ad2
 
@@ -194,7 +198,8 @@ look_around ipad_lying_
 xcrun simctl shutdown "$phone"
 turn_on "$usual"
 lay_down
-look lying_intro MATCH ""
+look_with lying_menu -section HEROES
+look lying_intro HEROES companion
 look_at_games lying_
 ls -la "$out"
 test -z "$failed" || { echo "failed${failed}"; exit 1; }

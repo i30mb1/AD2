@@ -1,9 +1,0 @@
-<resources>
-    <string name="section_heroes">Heroes</string>
-    <string name="section_items">Items</string>
-    <string name="section_match">My match</string>
-    <string name="section_news">News</string>
-    <string name="section_games">Games</string>
-    <string name="section_tournaments">Tournaments</string>
-    <string name="section_streams">Streams</string>
-</resources>

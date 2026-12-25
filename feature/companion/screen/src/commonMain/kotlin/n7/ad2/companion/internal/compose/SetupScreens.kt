@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import n7.ad2.companion.engine.Catalog
 import n7.ad2.companion.internal.CompanionActions
 import n7.ad2.companion.internal.CompanionState
-import n7.ad2.companion.internal.back
 import n7.ad2.companion.resources.*
 import n7.ad2.core.ui.BackHandler
 import org.jetbrains.compose.resources.DrawableResource
@@ -74,7 +73,7 @@ internal fun IntroScreen(actions: CompanionActions, catalog: Catalog) {
                 Column(Modifier.heightIn(max = windowSize.height * WORDS_SHARE).verticalScroll(rememberScrollState()).windowInsetsPadding(screenInsets)) { words() }
             }
         }
-        BackButton(actions.back, Modifier.windowInsetsPadding(screenInsets).padding(horizontal = 16.dp))
+        BackButton(actions::onBack, Modifier.windowInsetsPadding(screenInsets).padding(horizontal = 16.dp))
     }
 }
 
@@ -103,7 +102,7 @@ internal fun AllowScreen(isBlocked: Boolean, actions: CompanionActions) = Messag
     text = stringResource(Res.string.companion_allow_text),
     button = stringResource(if (isBlocked) Res.string.companion_allow_settings else Res.string.companion_allow_button),
     onButton = actions::onAllow,
-    onBack = actions.back,
+    onBack = actions::onBack,
 )
 
 @Composable
@@ -117,7 +116,7 @@ internal fun NoNetworkScreen(actions: CompanionActions) {
         text = stringResource(Res.string.companion_network_text),
         button = if (actions.hasNetworkSettings) stringResource(Res.string.companion_network_button) else null,
         onButton = actions::onOpenNetworkSettings,
-        onBack = actions.back,
+        onBack = actions::onBack,
     )
 }
 
@@ -132,7 +131,7 @@ internal fun LostScreen(actions: CompanionActions) {
         text = stringResource(Res.string.companion_lost_text),
         button = stringResource(Res.string.companion_connect_again),
         onButton = actions::onConnect,
-        onBack = actions.back,
+        onBack = actions::onBack,
         isMain = false,
     )
 }
@@ -146,7 +145,7 @@ private fun Message(
     text: String,
     button: String?,
     onButton: () -> Unit,
-    onBack: (() -> Unit)?,
+    onBack: () -> Unit,
     isMain: Boolean = true,
 ) {
     Page(header = { BackButton(onBack) }, light) { bottom ->
@@ -173,7 +172,7 @@ internal fun SetupScreen(state: CompanionState.Setup, actions: CompanionActions)
     KeepScreenOn(true)
     // a phone on its side: the address must be seen without scrolling
     val isLow = windowSize.height < 500.dp
-    Page(header = { BackButton(actions.back) }) { bottom ->
+    Page(header = { BackButton(actions::onBack) }) { bottom ->
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = bottom)) {
             Steps(state.step, if (isLow) Modifier.padding(top = 10.dp, bottom = 20.dp) else Modifier.padding(top = 28.dp, bottom = 56.dp))
             when (state.step) {
@@ -287,10 +286,8 @@ private fun readyWide(width: Dp, height: Dp): Placement {
 }
 
 @Composable
-private fun BackButton(onBack: (() -> Unit)?, modifier: Modifier = Modifier) {
-    if (onBack == null) return
+private fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) =
     RoundButton(Res.drawable.companion_ic_back, stringResource(Res.string.companion_back), onBack, modifier)
-}
 
 /** Of the height, not more for the words: the picture has the rest. */
 private const val WORDS_SHARE = .72f

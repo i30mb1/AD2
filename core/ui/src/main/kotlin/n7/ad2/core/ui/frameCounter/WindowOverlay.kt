@@ -133,15 +133,6 @@ fun ResourceUsage.Status.toColor(): Int = when (this) {
     ResourceUsage.Status.EXCELLENT -> R.color.performance_widget_excellent_color
 }
 
-fun ResourceUsage.Status.toComposeColor(): androidx.compose.ui.graphics.Color = when (this) {
-    ResourceUsage.Status.VERY_BAD -> androidx.compose.ui.graphics.Color.Red
-    ResourceUsage.Status.POOR -> androidx.compose.ui.graphics.Color(0xFFFF6B35) // Orange Red
-    ResourceUsage.Status.FAIR -> androidx.compose.ui.graphics.Color(0xFFFFA500) // Orange
-    ResourceUsage.Status.GOOD -> androidx.compose.ui.graphics.Color(0xFFFFD700) // Gold
-    ResourceUsage.Status.VERY_GOOD -> androidx.compose.ui.graphics.Color(0xFF9ACD32) // Yellow Green
-    ResourceUsage.Status.EXCELLENT -> androidx.compose.ui.graphics.Color.Green
-}
-
 class ViewOwner(scope: CoroutineScope, private val context: Context, private val windowManager: WindowManager, private val dispatcher: DispatchersProvider) {
 
     val layoutParams: LayoutParams = createLayoutParams()

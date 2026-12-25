@@ -8,10 +8,13 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -121,11 +124,11 @@ class CompanionViewModel internal constructor(
         listen()
     }
 
-    internal val isSettingUp: Boolean get() = connection.value.setupStep != null
+    internal val isSettingUp: Flow<Boolean> = connection.map { it.setupStep != null }.distinctUntilChanged()
 
     /** @return false when there is nothing to leave but the whole section */
     fun leaveSetup(): Boolean {
-        if (!isSettingUp) return false
+        if (connection.value.setupStep == null) return false
         setStep(null)
         return true
     }

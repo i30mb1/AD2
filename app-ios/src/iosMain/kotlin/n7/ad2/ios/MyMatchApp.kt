@@ -35,9 +35,7 @@ object MyMatchApp {
 }
 
 private object Host : MyMatchHost {
-    override val hasBack = false
     override val hasNetworkSettings = false
-    override fun onBack() = Unit
 
     /** The iPhone asks about the local network by itself, the answer is changed in its settings. */
     override fun onAllow(isBlocked: Boolean) = openSettings()

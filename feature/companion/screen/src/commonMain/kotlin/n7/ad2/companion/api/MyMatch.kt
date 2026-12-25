@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -33,12 +34,8 @@ import okio.Path
 
 /** What "My match" can not do itself, the app around it does. */
 interface MyMatchHost {
-    /** False when "My match" is the whole app. */
-    val hasBack: Boolean
-
     /** False when the system does not let an app open its page of Wi-Fi: there is no button for it. */
     val hasNetworkSettings: Boolean
-    fun onBack()
 
     /** @param isBlocked the system does not ask about the local network any more, only its settings help */
     fun onAllow(isBlocked: Boolean)
@@ -47,9 +44,9 @@ interface MyMatchHost {
 
 /** The whole section: it listens while it is on the screen. */
 @Composable
-fun MyMatch(viewModel: CompanionViewModel, host: MyMatchHost) {
+fun MyMatch(viewModel: CompanionViewModel, host: MyMatchHost, onBack: () -> Unit) {
     ListenToMatch(viewModel)
-    MyMatchScreen(viewModel, host)
+    MyMatchScreen(viewModel, host, onBack)
 }
 
 /** The phone hears Dota while this is on the screen, whatever else is there: a match goes on when the player looks at a hero. */
@@ -62,23 +59,21 @@ fun ListenToMatch(viewModel: CompanionViewModel) {
 
 /** Only what is seen, [ListenToMatch] is somewhere around it. */
 @Composable
-fun MyMatchScreen(viewModel: CompanionViewModel, host: MyMatchHost) {
+fun MyMatchScreen(viewModel: CompanionViewModel, host: MyMatchHost, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    // back leads out of connecting first, then out of the section
-    BackHandler(enabled = state is CompanionState.Setup || state is CompanionState.Allow || state is CompanionState.NoNetwork || state is CompanionState.Ready || state is CompanionState.Loading) {
-        if (!viewModel.leaveSetup()) host.onBack()
-    }
-    CompanionScreen(state, remember(viewModel, host) { Actions(viewModel, host) }, viewModel.catalog)
+    // back leads out of connecting first, then out of the section: that is the business of the one who has opened it
+    val isSettingUp by viewModel.isSettingUp.collectAsStateWithLifecycle(false)
+    BackHandler(enabled = isSettingUp) { viewModel.leaveSetup() }
+    val currentOnBack by rememberUpdatedState(onBack)
+    CompanionScreen(state, remember(viewModel, host) { Actions(viewModel, host, onLeave = { currentOnBack() }) }, viewModel.catalog)
 }
 
-private class Actions(private val viewModel: CompanionViewModel, private val host: MyMatchHost) : CompanionActions {
-    override val hasBack get() = host.hasBack || viewModel.isSettingUp
-
+private class Actions(private val viewModel: CompanionViewModel, private val host: MyMatchHost, private val onLeave: () -> Unit) : CompanionActions {
     override val hasNetworkSettings get() = host.hasNetworkSettings
 
     // the arrow on the screen does the same as the back of the phone
     override fun onBack() {
-        if (!viewModel.leaveSetup()) host.onBack()
+        if (!viewModel.leaveSetup()) onLeave()
     }
 
     override fun onConnect() = viewModel.connect()

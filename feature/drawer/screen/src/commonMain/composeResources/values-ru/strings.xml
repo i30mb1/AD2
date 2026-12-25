@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_companion">Мой матч</string>
+    <string name="menu_heroes">Герои</string>
+    <string name="menu_items">Предметы</string>
+    <string name="menu_news">Новости</string>
+    <string name="menu_tournaments">Турниры</string>
+    <string name="menu_games">Игры</string>
+    <string name="menu_streams">Стримы</string>
+    <string name="menu_companion_subtitle">Подсказки в игре</string>
+    <string name="menu_new">новое</string>
+    <string name="menu_heroes_subtitle">Способности и гайды</string>
+    <string name="menu_items_subtitle">Сборки и рецепты</string>
+    <string name="menu_news_subtitle">Патчи и события</string>
+    <string name="menu_tournaments_subtitle">Матчи и результаты</string>
+    <string name="menu_streams_subtitle">Прямые эфиры</string>
+    <string name="menu_games_subtitle">Викторины и рекорды</string>
+    <string name="menu_tagline">справочник Dota 2</string>
+    <string name="menu_device">Устройство</string>
+    <string name="menu_smooth">плавно</string>
+    <string name="menu_jank">рывки</string>
+    <string name="menu_disabled">Временно недоступно</string>
+    <string name="menu_viewers">LIVE · смотрят %1$s</string>
+    <plurals name="menu_heroes_count">
+        <item quantity="one">%1$d герой</item>
+        <item quantity="few">%1$d героя</item>
+        <item quantity="many">%1$d героев</item>
+        <item quantity="other">%1$d героя</item>
+    </plurals>
+    <plurals name="menu_items_count">
+        <item quantity="one">%1$d предмет</item>
+        <item quantity="few">%1$d предмета</item>
+        <item quantity="many">%1$d предметов</item>
+        <item quantity="other">%1$d предмета</item>
+    </plurals>
+    <plurals name="menu_news_unread">
+        <item quantity="one">%1$d новая</item>
+        <item quantity="few">%1$d новые</item>
+        <item quantity="many">%1$d новых</item>
+        <item quantity="other">%1$d новых</item>
+    </plurals>
+    <plurals name="menu_live_matches">
+        <item quantity="one">LIVE · %1$d матч</item>
+        <item quantity="few">LIVE · %1$d матча</item>
+        <item quantity="many">LIVE · %1$d матчей</item>
+        <item quantity="other">LIVE · %1$d матча</item>
+    </plurals>
+    <string name="menu_thousands">%1$s тыс.</string>
+    <string name="menu_millions">%1$s млн</string>
+</resources>

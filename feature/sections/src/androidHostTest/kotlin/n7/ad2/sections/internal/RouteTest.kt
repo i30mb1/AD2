@@ -10,39 +10,36 @@ internal class RouteTest {
     private val route = Route(Section.HEROES, onSection = { saved += it })
 
     @Test
-    fun `every section keeps what was opened in it`() {
+    fun `a page is opened over the menu and the section under it stays`() {
+        route.pick(Section.STREAMS)
+        route.open(Page.MyMatch)
+        assertEquals(listOf(Page.Menu, Page.MyMatch), route.pages.toList())
+        route.back()
+        assertEquals(listOf<Page>(Page.Menu), route.pages.toList())
+        assertEquals(Section.STREAMS, route.section)
+        assertEquals(listOf(Section.STREAMS), saved)
+    }
+
+    @Test
+    fun `the open section picked once more is not opened anew`() {
+        route.pick(Section.HEROES)
+        assertEquals(emptyList<Section>(), saved)
+    }
+
+    /** Two fingers: one opens a hero, the other touches the menu that is leaving. */
+    @Test
+    fun `a section picked under a page closes the page`() {
         route.open(Page.Hero("Axe"))
         route.pick(Section.ITEMS)
-        assertEquals(listOf<Page>(Page.Root(Section.ITEMS)), route.pages(route.section).toList())
-        route.pick(Section.HEROES)
-        assertEquals(listOf(Page.Root(Section.HEROES), Page.Hero("Axe")), route.pages(route.section).toList())
-        assertEquals(listOf(Section.ITEMS, Section.HEROES), saved)
+        assertEquals(listOf<Page>(Page.Menu), route.pages.toList())
     }
 
     @Test
-    fun `the section that is open leads to its beginning`() {
-        route.open(Page.Hero("Axe"))
-        route.open(Page.Item("blink"))
-        route.pick(Section.HEROES)
-        assertEquals(listOf<Page>(Page.Root(Section.HEROES)), route.pages(Section.HEROES).toList())
-    }
-
-    /** The others in the room would wait for a player who looks at something else. */
-    @Test
-    fun `a game with the others ends with its section and a game alone waits`() {
-        route.pick(Section.GAMES)
-        route.openGame("mid", GameMode.SOLO)
-        route.openGame("xo", GameMode.VERSUS)
-        route.pick(Section.NEWS)
-        assertEquals(listOf(Page.Root(Section.GAMES), Page.Game("mid", GameMode.SOLO, isDaily = false, number = 1)), route.pages(Section.GAMES).toList())
-    }
-
-    @Test
-    fun `back never leaves a section empty`() {
+    fun `back never leaves the app without the menu`() {
         route.open(Page.Hero("Axe"))
         route.back()
         route.back()
-        assertEquals(listOf<Page>(Page.Root(Section.HEROES)), route.pages(Section.HEROES).toList())
+        assertEquals(listOf<Page>(Page.Menu), route.pages.toList())
     }
 
     @Test
@@ -51,6 +48,14 @@ internal class RouteTest {
         route.open(Page.Item("bfury"))
         route.open(Page.Item("quelling_blade"))
         route.open(Page.Item("bfury"))
-        assertEquals(listOf(Page.Root(Section.HEROES), Page.Item("bfury")), route.pages(Section.HEROES).toList())
+        assertEquals(listOf(Page.Menu, Page.Item("bfury")), route.pages.toList())
+    }
+
+    @Test
+    fun `the same game played again is a new page`() {
+        route.openGame("mid", GameMode.SOLO)
+        route.back()
+        route.openGame("mid", GameMode.SOLO)
+        assertEquals(listOf(Page.Menu, Page.Game("mid", GameMode.SOLO, isDaily = false, number = 2)), route.pages.toList())
     }
 }

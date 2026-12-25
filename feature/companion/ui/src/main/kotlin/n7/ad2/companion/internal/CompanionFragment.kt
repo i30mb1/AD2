@@ -31,7 +31,7 @@ internal class CompanionFragment :
         viewModel.onPermission(isGranted, isBlocked)
     }
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View = content { MyMatch(viewModel, host = this) }
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View = content { MyMatch(viewModel, host = this, onBack = parentFragmentManager::popBackStack) }
 
     override fun onStart() {
         super.onStart()
@@ -39,10 +39,7 @@ internal class CompanionFragment :
         viewModel.onPermission(hasPermission())
     }
 
-    override val hasBack = true
     override val hasNetworkSettings = true
-
-    override fun onBack() = parentFragmentManager.popBackStack()
 
     override fun onAllow(isBlocked: Boolean) {
         if (isBlocked) {

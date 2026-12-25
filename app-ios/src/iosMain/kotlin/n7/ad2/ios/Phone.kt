@@ -31,6 +31,7 @@ import platform.Foundation.NSHTTPURLResponse
 import platform.Foundation.NSLog
 import platform.Foundation.NSURL
 import platform.Foundation.NSMutableURLRequest
+import platform.Foundation.NSNumber
 import platform.Foundation.NSURLRequestUseProtocolCachePolicy
 import platform.Foundation.NSURLSession
 import platform.Foundation.NSUserDefaults
@@ -53,9 +54,21 @@ internal class Phone(private val window: () -> UIViewController?) : SectionsPhon
     override val language: String
         get() = if ((NSBundle.mainBundle.preferredLocalizations.firstOrNull() as? String)?.startsWith("ru") == true) "ru" else "en"
 
+    override val version = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: ""
+
     override var section: String?
         get() = settings.stringForKey(SECTION)
         set(value) = settings.setObject(value, SECTION)
+
+    override var newsSeenAt: Long?
+        get() = (settings.objectForKey(NEWS_SEEN_AT) as? NSNumber)?.longLongValue
+        set(value) = settings.setObject(value?.let { NSNumber(longLong = it) }, NEWS_SEEN_AT)
+
+    override var isMatchOpened: Boolean
+        get() = settings.boolForKey(MATCH_OPENED)
+        set(value) = settings.setBool(value, MATCH_OPENED)
+
+    override val usage = deviceUsage()
 
     // ---- files and the internet
 
@@ -119,6 +132,8 @@ internal class Phone(private val window: () -> UIViewController?) : SectionsPhon
 
     private companion object {
         const val SECTION = "section"
+        const val NEWS_SEEN_AT = "news_seen_at"
+        const val MATCH_OPENED = "companion_opened"
         const val TIMEOUT = 20.0
         const val OK = 200L
     }

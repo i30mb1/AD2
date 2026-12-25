@@ -147,7 +147,7 @@ dependencies {
     implementation(projects.feature.news.domain.impl)
     implementation(projects.feature.news.domain.wiring)
 
-    implementation(projects.feature.drawer)
+    implementation(projects.feature.drawer.ui)
 
     implementation(projects.feature.heroPage.ui)
 

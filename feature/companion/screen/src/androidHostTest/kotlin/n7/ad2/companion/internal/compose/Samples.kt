@@ -133,7 +133,6 @@ internal val story = MatchStory(
 /** Writes down what the screens ask for. */
 internal class RecordedActions : CompanionActions {
     val calls = mutableListOf<String>()
-    override var hasBack = true
     override var hasNetworkSettings = true
     override fun onBack() = record("back")
     override fun onConnect() = record("connect")

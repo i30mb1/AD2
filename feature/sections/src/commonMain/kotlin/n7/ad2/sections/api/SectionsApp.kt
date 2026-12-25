@@ -1,6 +1,14 @@
 package n7.ad2.sections.api
 
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.Flow
+import n7.ad2.core.ui.performance.ResourceUsage
+import n7.ad2.drawer.menu.GetMenuInfoUseCase
+import n7.ad2.drawer.menu.MenuCards
+import n7.ad2.drawer.menu.MenuInfoSource
+import n7.ad2.drawer.menu.VOMenu
+import n7.ad2.drawer.menu.VOMenuType
 import n7.ad2.games.api.GamesFactory
 import n7.ad2.games.room.GameMode
 import n7.ad2.hero.page.api.ResponseFiles
@@ -12,15 +20,18 @@ import n7.ad2.heroes.domain.usecase.GetHeroesUseCase
 import n7.ad2.items.domain.ItemsData
 import n7.ad2.news.api.newsFeedViewModel
 import n7.ad2.news.domain.NewsData
-import n7.ad2.sections.internal.NewsPart
 import n7.ad2.sections.internal.Page
 import n7.ad2.sections.internal.PageStores
 import n7.ad2.sections.internal.Route
 import n7.ad2.sections.internal.Section
+import n7.ad2.sections.internal.SlidingMenuState
 import n7.ad2.streams.api.StreamPlayer
 import n7.ad2.streams.api.Streams
 import n7.ad2.streams.api.StreamsPhone
 import n7.ad2.tournaments.domain.TournamentsData
+
+/** @param isJank whether a frame was late since the last time */
+class DeviceUsage(val resources: ResourceUsage, val isJank: Boolean)
 
 /** What the sections ask of the phone. */
 interface SectionsPhone {
@@ -29,8 +40,24 @@ interface SectionsPhone {
     /** Of the texts, "ru" or "en". */
     val language: String
 
-    /** The section that was open the last time, it is kept here. */
+    /** Of the app, for the menu. */
+    val version: String
+
+    // ---- what is kept until the next start
+
+    /** The section that was open the last time. */
     var section: String?
+
+    /** Unix seconds of the newest news the player has seen, null before the first start. */
+    var newsSeenAt: Long?
+
+    /** Whether the player has ever opened "My match". */
+    var isMatchOpened: Boolean
+
+    // ----
+
+    /** What the device is busy with, a few times a second while somebody listens. */
+    val usage: Flow<DeviceUsage>
 
     /** The text of a file that comes with the app, it fails when there is no such file. */
     fun read(path: String): String
@@ -68,12 +95,14 @@ interface SectionsPhone {
 class SectionsApp(internal val phone: SectionsPhone) {
 
     internal val stores = PageStores()
+    internal val menu = SlidingMenuState()
     internal val route = Route(
         start = Section.entries.find { it.name.equals(phone.section, ignoreCase = true) } ?: Section.HEROES,
         onSection = { section ->
             phone.section = section.name
+            cards.pick(section.card)
             // the list of the games holds the room: the others would wait for a player who looks at something else
-            if (section != Section.GAMES) stores.reset(Page.Root(Section.GAMES))
+            if (section != Section.GAMES) stores.reset(Section.GAMES)
         },
     )
     internal val heroes = HeroesData(phone::read, { phone.load(it) }, { phone.language }, phone.io, phone::log)
@@ -86,16 +115,48 @@ class SectionsApp(internal val phone: SectionsPhone) {
     internal val feed by lazy { newsFeedViewModel(news::loadPage) }
     internal val games by lazy { phone.games(heroes.getListedHeroes, heroes.getHeroByName, heroes.getDescription) }
 
-    /** What iosApp/check.sh looks at: "hero/Axe", "item/blink_dagger", "game/xo", "stream/monstercat", "match/https://dota2.ru/…" or "part/STREAMS" of the news. */
+    internal val cards: MenuCards = MenuInfo().let { info ->
+        MenuCards(MainScope(), GetMenuInfoUseCase(heroes.getListedHeroes, items.getListedItems, news.getNews, info, phone.io, phone::log), info, menuItems())
+    }
+
+    private fun menuItems(): List<VOMenu> =
+        listOf(VOMenu(VOMenuType.COMPANION, isNew = !phone.isMatchOpened)) + Section.entries.map { VOMenu(it.card, isSelected = it == route.section) }
+
+    internal fun openCard(card: VOMenuType) {
+        val section = Section.entries.find { it.card == card }
+        if (section != null) return route.pick(section)
+        cards.onCompanionOpened()
+        route.open(Page.MyMatch)
+    }
+
+    /**
+     * What iosApp/check.sh looks at, without the menu: "companion", "hero/Axe", "item/blink_dagger", "game/xo", "stream/monstercat" or
+     * "match/https://dota2.ru/…". An empty one is the section itself.
+     */
     fun open(page: String) {
+        menu.openAtOnce()
         val name = page.substringAfter('/')
         when (page.substringBefore('/')) {
+            "companion" -> openCard(VOMenuType.COMPANION)
             "hero" -> route.open(Page.Hero(name))
             "item" -> route.open(Page.Item(name))
             "game" -> route.openGame(name, GameMode.SOLO)
             "stream" -> route.open(Page.Stream(name))
             "match" -> route.open(Page.Match(name))
-            "part" -> route.newsPart = NewsPart.valueOf(name)
+        }
+    }
+
+    private inner class MenuInfo : MenuInfoSource {
+        override suspend fun getLiveMatchesCount(): Int = tournaments.countLiveMatches()
+        override suspend fun getViewersCount(): Int = streams.viewersCount()
+        override suspend fun getNewsSeenAt(): Long? = phone.newsSeenAt
+        override suspend fun setNewsSeenAt(seconds: Long) {
+            phone.newsSeenAt = seconds
+        }
+
+        override suspend fun isCompanionOpened(): Boolean = phone.isMatchOpened
+        override suspend fun setCompanionOpened() {
+            phone.isMatchOpened = true
         }
     }
 }
