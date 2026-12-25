@@ -130,7 +130,7 @@ dependencies {
     implementation(projects.core.updateManager)
     implementation(projects.core.commonApplication)
 
-    implementation(projects.feature.streams)
+    implementation(projects.feature.streams.ui)
     implementation(projects.feature.heroes.ui)
     implementation(projects.feature.heroes.domain.impl)
     implementation(projects.feature.heroes.domain.wiring)
@@ -143,7 +143,7 @@ dependencies {
     implementation(projects.feature.games.mix.domain.impl)
     implementation(projects.feature.games.mix.domain.wiring)
 
-    implementation(projects.feature.tournaments)
+    implementation(projects.feature.tournaments.ui)
 
     implementation(projects.feature.news.ui)
     implementation(projects.feature.news.domain.impl)
