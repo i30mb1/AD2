@@ -49,6 +49,29 @@ print(report.get("exception"), report.get("termination"))
 for frame in next(t for t in report["threads"] if t.get("triggered"))["frames"][:30]: print("   ", frame.get("symbol") or frame.get("imageOffset"))
 PY
 }
+# the most watched stream of the game: a channel picked beforehand may be off the air. Asked for the way the app does it
+live_channel() {
+    python3 - feature/streams/screen/src/commonMain/kotlin/n7/ad2/streams/internal/data/TwitchApi.kt <<'PY' || echo monstercat
+import json, re, sys, urllib.request
+source = open(sys.argv[1], encoding="utf-8").read()
+value = lambda name: re.search(rf'const val {name} = "?([^"\s]+)', source).group(1)
+request = urllib.request.Request(f"{value('HELIX')}?first=1&game_id={value('GAME')}", headers={"client-id": value("CLIENT_ID"), "Authorization": "Bearer " + value("ACCESS_TOKEN")})
+login = json.load(urllib.request.urlopen(request, timeout=20))["data"][0]["user_login"]
+print(re.fullmatch(r"\w+", login).group())
+PY
+}
+
+# a match that has not begun, its page is the one without data
+next_match() {
+    python3 - <<'PY' || echo https://dota2.ru/none
+import re, urllib.request
+agent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+page = urllib.request.urlopen(urllib.request.Request("https://dota2.ru/esport/matches/", headers={"User-Agent": agent}), timeout=20).read().decode()
+rows = [row for row in page.split("list-match-item")[1:] if 'class="live' not in row and 'class="score' not in row]
+print("https://dota2.ru" + next(filter(None, (re.search(r"/esport/dota2/match/[\w-]+/", row) for row in rows))).group())
+PY
+}
+
 look_around() {
     look "$1heroes" HEROES ""
     look "$1hero" HEROES hero/Axe
@@ -57,8 +80,8 @@ look_around() {
     look "$1news" NEWS ""
     look "$1matches" NEWS part/TOURNAMENTS
     look "$1streams" NEWS part/STREAMS
-    # a channel that is on day and night
-    look "$1stream" NEWS stream/monstercat
+    look "$1next_match" NEWS "match/$(next_match)"
+    look "$1stream" NEWS "stream/$(live_channel)"
     look "$1games" GAMES ""
     look "$1game" GAMES game/invoker
 }

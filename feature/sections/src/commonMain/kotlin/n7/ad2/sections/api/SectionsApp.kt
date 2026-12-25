@@ -86,7 +86,7 @@ class SectionsApp(internal val phone: SectionsPhone) {
     internal val feed by lazy { newsFeedViewModel(news::loadPage) }
     internal val games by lazy { phone.games(heroes.getListedHeroes, heroes.getHeroByName, heroes.getDescription) }
 
-    /** What iosApp/check.sh looks at: "hero/Axe", "item/blink_dagger", "game/xo", "stream/monstercat" or "part/STREAMS" of the news. */
+    /** What iosApp/check.sh looks at: "hero/Axe", "item/blink_dagger", "game/xo", "stream/monstercat", "match/https://dota2.ru/…" or "part/STREAMS" of the news. */
     fun open(page: String) {
         val name = page.substringAfter('/')
         when (page.substringBefore('/')) {
@@ -94,6 +94,7 @@ class SectionsApp(internal val phone: SectionsPhone) {
             "item" -> route.open(Page.Item(name))
             "game" -> route.openGame(name, GameMode.SOLO)
             "stream" -> route.open(Page.Stream(name))
+            "match" -> route.open(Page.Match(name))
             "part" -> route.newsPart = NewsPart.valueOf(name)
         }
     }

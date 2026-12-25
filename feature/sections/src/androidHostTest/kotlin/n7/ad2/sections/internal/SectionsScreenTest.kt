@@ -154,6 +154,17 @@ internal class SectionsScreenTest {
     }
 
     @Test
+    fun `a match that does not come has a way back`() {
+        phone.section = "news"
+        open()
+        compose.runOnUiThread { app.open("match/https://dota2.ru/esport/dota2/match/1/") }
+        wait("no internet")
+        assertEquals("https://dota2.ru/esport/dota2/match/1/", phone.loaded.last().first)
+        compose.onNode(hasContentDescription("Back")).performClick()
+        wait("My match")
+    }
+
+    @Test
     fun `a stream is opened over the list and its player is let go with the page`() {
         open()
         tab("News").performClick()
