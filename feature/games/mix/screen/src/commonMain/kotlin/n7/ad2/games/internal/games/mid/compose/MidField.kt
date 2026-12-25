@@ -40,7 +40,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.max
 import kotlin.math.roundToInt
 import n7.ad2.games.internal.compose.GoldColor
 import n7.ad2.games.internal.compose.MeColor
@@ -56,6 +55,7 @@ import n7.ad2.games.internal.games.mid.Side
 import n7.ad2.games.internal.paper.PaperCreep
 import n7.ad2.games.internal.paper.PaperLane
 import n7.ad2.games.internal.paper.PaperLaneBackground
+import n7.ad2.games.internal.paper.PaperPlace
 import n7.ad2.games.resources.*
 import n7.ad2.games.room.GameMode
 import org.jetbrains.compose.resources.stringResource
@@ -79,16 +79,12 @@ internal object LaneDrawing {
     }
 }
 
-/** Paper coordinates to field pixels, the way the background is drawn: scaled to cover the field and centered */
+/** Paper coordinates to field pixels, the way the background is drawn: see [PaperPlace] */
 internal class FieldMapping(width: Float, height: Float, private val flipped: Boolean) {
-    private val unit = max(width / PaperLane.WIDTH, height / PaperLane.HEIGHT)
-    private val dx = (width - PaperLane.WIDTH * unit) / 2
-    private val dy = (height - PaperLane.HEIGHT * unit) / 2
+    val isTurned = width > height
+    private val place = PaperPlace(width, height, isTurned)
 
-    fun screen(point: LanePoint): Offset {
-        val p = LaneDrawing.paper(point, flipped)
-        return Offset(dx + p.x * unit, dy + p.y * unit)
-    }
+    fun screen(point: LanePoint): Offset = place.screen(LaneDrawing.paper(point, flipped))
 }
 
 @Composable
@@ -122,7 +118,7 @@ internal fun MidField(state: MidViewModel.State, sim: LaneSim, now: () -> Long, 
         val width = constraints.maxWidth.toFloat()
         val height = constraints.maxHeight.toFloat()
         val mapping = remember(width, height, flipped) { FieldMapping(width, height, flipped) }
-        PaperLaneBackground(Modifier.matchParentSize().graphicsLayer { rotationZ = if (flipped) 180f else 0f })
+        PaperLaneBackground(Modifier.matchParentSize().graphicsLayer { rotationZ = if (flipped) 180f else 0f }, mapping.isTurned)
 
         val alive by remember(sim, now) { derivedStateOf { sim.creeps.filter { sim.isAlive(it, now()) } } }
         alive.forEach { creep ->
@@ -168,7 +164,7 @@ private fun myHeroPoint(state: MidViewModel.State): LanePoint {
     return if (state.mode == GameMode.COOP) point.copy(aside = -COOP_ASIDE) else point
 }
 
-private const val COOP_ASIDE = 0.75f
+internal const val COOP_ASIDE = 0.75f
 
 @Composable
 private fun CreepOnLane(creep: Creep, sim: LaneSim, now: () -> Long, state: MidViewModel.State, mapping: FieldMapping) {

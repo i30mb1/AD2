@@ -5,10 +5,12 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -50,6 +52,9 @@ import n7.ad2.games.room.GameMode
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
+/** From this width the heroes stand in one row: a phone on its side and an iPad */
+private val FourInRow = 600.dp
+
 /** Before the lane: a hero, and in solo a bot of some level or training; over the network both say they are ready */
 @Composable
 internal fun ColumnScope.MidPick(state: MidViewModel.State, actions: MidActions) {
@@ -59,13 +64,16 @@ internal fun ColumnScope.MidPick(state: MidViewModel.State, actions: MidActions)
     ) {
         Text(stringResource(Res.string.mid), color = AppTheme.color.textColor, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
         Text(stringResource(Res.string.mid_pick_hint), color = AppTheme.color.textSecondaryColor, fontSize = 13.sp, lineHeight = 18.sp)
-        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            state.heroes.chunked(2).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    row.forEach { hero ->
-                        HeroCard(hero, isSelected = hero == state.myHero, isEnabled = !state.myReady, onClick = { actions.onPickHero(hero) }, Modifier.weight(1f))
+        BoxWithConstraints(Modifier.selectableGroup()) {
+            val inRow = if (maxWidth < FourInRow) 2 else 4
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                state.heroes.chunked(inRow).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        row.forEach { hero ->
+                            HeroCard(hero, isSelected = hero == state.myHero, isEnabled = !state.myReady, onClick = { actions.onPickHero(hero) }, Modifier.weight(1f))
+                        }
+                        repeat(inRow - row.size) { Spacer(Modifier.weight(1f)) }
                     }
-                    if (row.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }
@@ -92,7 +100,7 @@ private fun HeroCard(hero: MidHero, isSelected: Boolean, isEnabled: Boolean, onC
             source = hero.imageUrl,
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxWidth().height(76.dp).clip(RoundedCornerShape(10.dp)),
+            modifier = Modifier.fillMaxWidth().aspectRatio(2f).clip(RoundedCornerShape(10.dp)),
         )
         Row(verticalAlignment = Alignment.Bottom) {
             Text(hero.name, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f), maxLines = 1)

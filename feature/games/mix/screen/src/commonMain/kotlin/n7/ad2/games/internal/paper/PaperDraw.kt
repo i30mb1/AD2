@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -110,20 +111,39 @@ internal fun PaperCreep(type: CreepType, side: Side, killable: Boolean, modifier
     }
 }
 
-/** Фон поля из бумаги, растянут на всё поле с сохранением пропорций (лишнее обрезается) */
+/**
+ * Фон поля из бумаги, растянут на всё поле с сохранением пропорций (лишнее обрезается).
+ * [isTurned] - линия идёт слева направо, для поля, которое шире своей высоты.
+ */
 @Composable
-internal fun PaperLaneBackground(modifier: Modifier = Modifier) {
+internal fun PaperLaneBackground(modifier: Modifier = Modifier, isTurned: Boolean = false) {
     val groups = remember { PaperLane.groups.map { it to it.parts.toPieces() } }
     val shadow = remember { shadowPaint() }
     Canvas(modifier) {
         drawRect(PaperLane.Grass)
-        val unit = max(size.width / PaperLane.WIDTH, size.height / PaperLane.HEIGHT)
-        translate((size.width - PaperLane.WIDTH * unit) / 2, (size.height - PaperLane.HEIGHT * unit) / 2) {
-            scale(unit, unit, pivot = Offset.Zero) {
-                groups.forEach { (group, pieces) ->
-                    paperLayer(pieces, PaperColors.Edge, group.edge, lift = if (group.edge > 0f) 5f else 0f, shadow)
+        val place = PaperPlace(size.width, size.height, isTurned)
+        translate(place.corner.x, place.corner.y) {
+            rotate(if (isTurned) 90f else 0f, pivot = Offset.Zero) {
+                scale(place.unit, place.unit, pivot = Offset.Zero) {
+                    groups.forEach { (group, pieces) ->
+                        paperLayer(pieces, PaperColors.Edge, group.edge, lift = if (group.edge > 0f) 5f else 0f, shadow)
+                    }
                 }
             }
         }
     }
+}
+
+/** Where the paper of the lane lies on a field of [width] x [height]: covers it all and is centered. */
+internal class PaperPlace(width: Float, height: Float, private val isTurned: Boolean) {
+    val unit = if (isTurned) max(width / PaperLane.HEIGHT, height / PaperLane.WIDTH) else max(width / PaperLane.WIDTH, height / PaperLane.HEIGHT)
+
+    /** The top left corner of the paper, on a turned one it is on the right */
+    val corner = if (isTurned) {
+        Offset((width + PaperLane.HEIGHT * unit) / 2, (height - PaperLane.WIDTH * unit) / 2)
+    } else {
+        Offset((width - PaperLane.WIDTH * unit) / 2, (height - PaperLane.HEIGHT * unit) / 2)
+    }
+
+    fun screen(paper: Offset): Offset = corner + (if (isTurned) Offset(-paper.y, paper.x) else paper) * unit
 }

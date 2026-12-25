@@ -17,3 +17,6 @@ play-service-account.json
 
 # Hero editor: drafts and access keys of people
 .hero-editor/
+
+# One-off checklists for a check by hand on a device
+manual-check-*.md

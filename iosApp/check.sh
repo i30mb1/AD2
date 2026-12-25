@@ -1,22 +1,38 @@
 #!/bin/bash
-# Plays a match to the app in the simulator, looks into every section and takes pictures: on a usual iPhone, then on the one that folds.
+# Plays a match to the app in the simulator, looks into every section and takes pictures: on a usual iPhone, on the one that folds, then on an iPad.
 # $1 - the built app, $2 - the folder for the pictures
 set -euo pipefail
 app="$1"; out="$2"; mkdir -p "$out"
+work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 token=0123456789abcdef0123456789abcdef
 failed=
-phones=$(xcrun simctl list devices available -j | python3 -c '
+devices=$(xcrun simctl list devices available -j | python3 -c '
 import json, sys
 for runtime, devices in json.load(sys.stdin)["devices"].items():
     for d in devices:
-        if "iOS" in runtime and d["name"].startswith("iPhone"): print(d["udid"], d["name"])')
-echo "$phones"
+        if "iOS" in runtime: print(d["udid"], d["name"])')
+echo "$devices"
+phones=$(grep ' iPhone ' <<< "$devices")
+tablet=$(grep ' iPad ' <<< "$devices" | head -1 | cut -d' ' -f1 || true)
+test -n "$tablet" || { echo "no iPad among the simulators"; exit 1; }
 
 turn_on() {
     phone="$1"
     xcrun simctl boot "$phone"
     xcrun simctl bootstatus "$phone" -b > /dev/null
     xcrun simctl install "$phone" "$app"
+}
+
+# the simulator can not be turned from here: the same app is made to know only the lying screen
+lay_down() {
+    local lying="$work/lying/$(basename "$app")" key
+    mkdir -p "$work/lying"
+    cp -R "$app" "$work/lying/"
+    for key in UISupportedInterfaceOrientations UISupportedInterfaceOrientations~ipad; do
+        plutil -replace "$key" -json '["UIInterfaceOrientationLandscapeRight"]' "$lying/Info.plist"
+    done
+    plutil -replace UIRequiresFullScreen -bool YES "$lying/Info.plist"
+    xcrun simctl install "$phone" "$lying"
 }
 
 # a phone that folds has two screens and asks which one is wanted
@@ -83,7 +99,23 @@ look_around() {
     look "$1next_match" NEWS "match/$(next_match)"
     look "$1stream" NEWS "stream/$(live_channel)"
     look "$1games" GAMES ""
+    look_at_games "$1"
+}
+
+look_at_games() {
     look "$1game" GAMES game/invoker
+    look "$1show" GAMES game/show
+    look "$1mid" GAMES game/mid
+    look "$1xo" GAMES game/xo
+}
+
+# $1 - the beginning of the names of the pictures, $2 - how long the match goes
+home_and_match() {
+    start -AppleLanguages '(ru)'
+    shot "$1home" 12
+    play "$2"
+    shot "$1match" 0
+    xcrun simctl terminate "$phone" n7.ad2
 }
 
 send() {
@@ -146,12 +178,23 @@ xcrun simctl shutdown "$phone"
 folding=$(tail -1 <<< "$phones" | cut -d' ' -f1)
 if [ "$folding" != "$usual" ]; then
     turn_on "$folding"
-    start -AppleLanguages '(ru)'
-    shot folding_home 12
-    play 4
-    shot folding_match 0
-    xcrun simctl terminate "$phone" n7.ad2
+    home_and_match folding_ 4
     look_around folding_
+    xcrun simctl shutdown "$phone"
 fi
+
+# ---- an iPad: upright, then on its side
+turn_on "$tablet"
+home_and_match ipad_ 4
+look_around ipad_
+lay_down
+home_and_match ipad_lying_ 4
+look_around ipad_lying_
+# ---- the usual iPhone on its side: the least height of all
+xcrun simctl shutdown "$phone"
+turn_on "$usual"
+lay_down
+look lying_intro MATCH ""
+look_at_games lying_
 ls -la "$out"
 test -z "$failed" || { echo "failed${failed}"; exit 1; }

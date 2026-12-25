@@ -25,7 +25,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,8 +35,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -73,6 +77,7 @@ import n7.ad2.games.internal.compose.RollingNumber
 import n7.ad2.games.internal.compose.ShowGold
 import n7.ad2.games.internal.compose.Unfold
 import n7.ad2.games.internal.compose.avatarLetter
+import n7.ad2.games.internal.compose.isLying
 import n7.ad2.games.internal.compose.points
 import n7.ad2.games.internal.compose.pressClickable
 import n7.ad2.games.internal.compose.signed
@@ -146,14 +151,36 @@ internal fun ShowScreen(state: ShowViewModel.State, actions: ShowActions, online
 
 @Composable
 private fun ColumnScope.ShowPlay(state: ShowViewModel.State, now: () -> Long, actions: ShowActions) {
+    if (isLying) {
+        Row(Modifier.weight(1f), Arrangement.spacedBy(24.dp)) {
+            Column(Modifier.weight(2f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                Round(state)
+                FuseOrVerdict(state, now, actions)
+            }
+            Stage(state, now, actions, Modifier.weight(3f))
+        }
+    } else {
+        Round(state)
+        Spacer(Modifier.height(12.dp))
+        Stage(state, now, actions, Modifier.weight(1f))
+        FuseOrVerdict(state, now, actions)
+    }
+}
+
+/** The players and what is asked */
+@Composable
+private fun Round(state: ShowViewModel.State) {
     PlayersRow(state)
     Spacer(Modifier.height(16.dp))
     // a new round comes in with its title; inside a round only the stage changes
     AnimatedContent(targetState = state, contentKey = { it.match.round }, transitionSpec = { stageChange() }, label = "round") { shown ->
         Column(Modifier.fillMaxWidth().animateContentSize()) { RoundHeader(shown) }
     }
-    Spacer(Modifier.height(12.dp))
-    AnimatedContent(targetState = state, modifier = Modifier.weight(1f), contentKey = { it.stage() }, transitionSpec = { stageChange() }, label = "stage") { shown ->
+}
+
+@Composable
+private fun Stage(state: ShowViewModel.State, now: () -> Long, actions: ShowActions, modifier: Modifier) {
+    AnimatedContent(targetState = state, modifier = modifier, contentKey = { it.stage() }, transitionSpec = { stageChange() }, label = "stage") { shown ->
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val question = shown.question
             when {
@@ -167,7 +194,11 @@ private fun ColumnScope.ShowPlay(state: ShowViewModel.State, now: () -> Long, ac
             }
         }
     }
-    // the fuse and the helps come with the question; after the answer the verdict is stamped in their place
+}
+
+/** The fuse and the helps come with the question; after the answer the verdict is stamped in their place */
+@Composable
+private fun ColumnScope.FuseOrVerdict(state: ShowViewModel.State, now: () -> Long, actions: ShowActions) {
     AnimatedVisibility(visible = state.question != null, enter = Unfold, exit = Fold, label = "fuse") {
         AnimatedContent(
             targetState = state.verdict(),
@@ -178,9 +209,14 @@ private fun ColumnScope.ShowPlay(state: ShowViewModel.State, now: () -> Long, ac
                 Spacer(Modifier.height(10.dp))
                 if (verdict == null) {
                     FuseBar(state, now)
-                    if (!state.daily) {
+                    // on its side the parts of the item take all the height and their button stands here
+                    val build = (state.question as? ShowQuestion.Build)?.question?.takeIf { isLying }
+                    if (!state.daily || build != null) {
                         Spacer(Modifier.height(10.dp))
-                        PowerUps(state, actions)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (!state.daily) PowerUps(state, hasFifty = build == null, actions)
+                            if (build != null) BuildButton(state, build, actions, Modifier.weight(1f))
+                        }
                     }
                 } else {
                     VerdictBanner(verdict, state, now)
@@ -516,14 +552,12 @@ private fun FuseBar(state: ShowViewModel.State, now: () -> Long) {
 
 /** 50 на 50 and the freeze, once a show each */
 @Composable
-private fun PowerUps(state: ShowViewModel.State, actions: ShowActions) {
+private fun RowScope.PowerUps(state: ShowViewModel.State, hasFifty: Boolean, actions: ShowActions) {
     val question = state.question
     val open = state.phase == ShowViewModel.State.Phase.QUESTION && state.myAnswer == null
     val fiftyFits = question is ShowQuestion.Pick && state.canAnswer
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PowerUp(stringResource(Res.string.show_fifty, if (state.fiftyUsed) 0 else 1), enabled = open && fiftyFits && !state.fiftyUsed, Modifier.weight(1f), actions.onFifty)
-        PowerUp(stringResource(Res.string.show_freeze, if (state.freezeUsed) 0 else 1), enabled = open && !state.freezeUsed, Modifier.weight(1f), actions.onFreeze)
-    }
+    if (hasFifty) PowerUp(stringResource(Res.string.show_fifty, if (state.fiftyUsed) 0 else 1), enabled = open && fiftyFits && !state.fiftyUsed, Modifier.weight(1f), actions.onFifty)
+    PowerUp(stringResource(Res.string.show_freeze, if (state.freezeUsed) 0 else 1), enabled = open && !state.freezeUsed, Modifier.weight(1f), actions.onFreeze)
 }
 
 @Composable

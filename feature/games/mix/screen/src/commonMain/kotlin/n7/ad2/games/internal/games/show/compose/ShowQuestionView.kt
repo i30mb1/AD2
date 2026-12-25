@@ -19,22 +19,27 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,9 +50,11 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import n7.ad2.games.internal.compose.AnswerLook
@@ -58,6 +65,7 @@ import n7.ad2.games.internal.compose.PopIn
 import n7.ad2.games.internal.compose.ShowGold
 import n7.ad2.games.internal.compose.Unfold
 import n7.ad2.games.internal.compose.answerLook
+import n7.ad2.games.internal.compose.isLying
 import n7.ad2.games.internal.compose.pressClickable
 import n7.ad2.games.internal.games.show.BuildQuestion
 import n7.ad2.games.internal.games.show.BuildTile
@@ -86,6 +94,7 @@ internal fun ColumnScope.QuestionView(state: ShowViewModel.State, question: Show
             val faceDown = state.match.current.final && state.buzzShare == null && state.myAnswer == null
             AnimatedContent(
                 targetState = faceDown,
+                modifier = Modifier.weight(1f, fill = false),
                 transitionSpec = { (fadeIn(tween(220)) + scaleIn(initialScale = 0.92f)) togetherWith fadeOut(tween(120)) },
                 label = "buzz",
             ) { down ->
@@ -153,23 +162,47 @@ private fun VoiceCard(state: ShowViewModel.State, question: ShowQuestion.Pick, a
     }
 }
 
-/** Four answer cards in two rows */
+/** Four answer cards in two rows; where two rows leave no height for the pictures - in one */
 @Composable
 private fun Answers(state: ShowViewModel.State, options: List<ShowOption>, actions: ShowActions) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        options.chunked(2).forEachIndexed { row, pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                pair.forEachIndexed { column, option ->
-                    val index = row * 2 + column
-                    AnswerCard(option, index, state, Modifier.weight(1f)) { actions.onPick(index) }
+    BoxWithConstraints {
+        val nameHeight = with(LocalDensity.current) { NameLine.toDp() }
+        val numberHeight = with(LocalDensity.current) { NumberLine.toDp() }
+        fun pictureHeight(columns: Int) = pictureHeight(maxWidth, maxHeight, columns, rows = options.size / columns, nameHeight)
+        val isLow = if (options.any { it.imageUrl != null }) pictureHeight(2) < pictureHeight(options.size) else maxHeight < (numberHeight + NumberPadding * 2 + CardPadding * 2) * 2 + CardGap
+        // the fuse unfolds under the question and takes some height; after the answer the voice card grows too, but the cards stay in their places
+        val columns = remember { mutableIntStateOf(2) }
+        if (isLow && state.myAnswer == null) columns.intValue = options.size
+        val inRow = columns.intValue.coerceAtLeast(1)
+        Column(verticalArrangement = Arrangement.spacedBy(CardGap)) {
+            options.chunked(inRow).forEachIndexed { row, cards ->
+                Row(horizontalArrangement = Arrangement.spacedBy(CardGap)) {
+                    cards.forEachIndexed { column, option ->
+                        val index = row * inRow + column
+                        AnswerCard(option, index, state, pictureHeight(inRow), Modifier.weight(1f)) { actions.onPick(index) }
+                    }
                 }
             }
         }
     }
 }
 
+private val CardGap = 12.dp
+private val CardPadding = 8.dp
+private val NumberPadding = 18.dp
+private val NameLine = 20.sp
+private val NumberLine = 36.sp
+private val ValueLine = 28.sp
+
+/** The height of the pictures on the cards: 16:10 where there is a place for it, lower where there is not */
+private fun pictureHeight(width: Dp, height: Dp, columns: Int, rows: Int, nameHeight: Dp): Dp {
+    val cardWidth = (width - CardGap * (columns - 1)) / columns
+    val cardHeight = (height - CardGap * (rows - 1)) / rows
+    return minOf((cardWidth - CardPadding * 2) / 1.6f, cardHeight - CardPadding * 3 - nameHeight).coerceAtLeast(0.dp)
+}
+
 @Composable
-private fun AnswerCard(option: ShowOption, index: Int, state: ShowViewModel.State, modifier: Modifier, onClick: () -> Unit) {
+private fun AnswerCard(option: ShowOption, index: Int, state: ShowViewModel.State, pictureHeight: Dp, modifier: Modifier, onClick: () -> Unit) {
     val hidden = index in state.hidden
     val reveal = state.myAnswer != null
     val look = answerLook(isRight = option.isRight, isPicked = state.picked == index, reveal = reveal)
@@ -228,20 +261,28 @@ private fun AnswerCard(option: ShowOption, index: Int, state: ShowViewModel.Stat
                 .background(PaperCard)
                 .background(tint)
                 .border(edgeWidth, edge, shape)
-                .padding(8.dp),
+                .padding(CardPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(CardPadding),
         ) {
             if (option.imageUrl != null) {
                 GamePicture(
                     source = option.imageUrl,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxWidth().aspectRatio(1.6f).clip(RoundedCornerShape(10.dp)),
+                    modifier = Modifier.fillMaxWidth().height(pictureHeight).clip(RoundedCornerShape(10.dp)),
                 )
-                Text(option.label, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(option.label, color = Ink, fontSize = 15.sp, lineHeight = NameLine, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             } else {
-                Text(option.label, color = Ink, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(vertical = 18.dp))
+                // a cut number is another number: in a narrow card it gets smaller
+                BasicText(
+                    text = option.label,
+                    style = LocalTextStyle.current.copy(color = Ink, lineHeight = NumberLine, fontWeight = FontWeight.ExtraBold),
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 30.sp),
+                    modifier = Modifier.padding(vertical = NumberPadding),
+                )
             }
         }
         Appear(visible = marked, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)) {
@@ -264,23 +305,44 @@ private fun AnswerMark(right: Boolean) {
 /** The final before the buzz: the answers lie face down */
 @Composable
 private fun BuzzBoard(state: ShowViewModel.State, actions: ShowActions) {
+    BoxWithConstraints {
+        val buttonHeight = with(LocalDensity.current) { BuzzLine.toDp() } + BuzzPadding * 2
+        // on a low screen there is a place only for the button
+        val hasCards = maxHeight >= FaceDownHeight + CardGap + buttonHeight
+        Column(verticalArrangement = Arrangement.spacedBy(CardGap)) {
+            if (hasCards) FaceDownCards()
+            BuzzButton(state, actions)
+        }
+    }
+}
+
+private val FaceDownHeight = 64.dp
+private val BuzzPadding = 22.dp
+private val BuzzLine = 28.sp
+
+@Composable
+private fun FaceDownCards() {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         repeat(4) { index ->
             val shape = RoundedCornerShape(12.dp)
             Box(
-                Modifier.weight(1f).height(64.dp).rotate(tilts[index]).shadow(4.dp, shape).clip(shape).background(Ink).border(3.dp, PaperEdge, shape),
+                Modifier.weight(1f).height(FaceDownHeight).rotate(tilts[index]).shadow(4.dp, shape).clip(shape).background(Ink).border(3.dp, PaperEdge, shape),
                 contentAlignment = Alignment.Center,
             ) {
                 Text("?", color = ShowGold, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
             }
         }
     }
-    Spacer(Modifier.height(4.dp))
+}
+
+@Composable
+private fun BuzzButton(state: ShowViewModel.State, actions: ShowActions) {
     val shape = RoundedCornerShape(18.dp)
     Text(
         text = stringResource(Res.string.show_buzz),
         color = Ink,
         fontSize = 26.sp,
+        lineHeight = BuzzLine,
         fontWeight = FontWeight.ExtraBold,
         textAlign = TextAlign.Center,
         modifier = Modifier
@@ -290,23 +352,28 @@ private fun BuzzBoard(state: ShowViewModel.State, actions: ShowActions) {
             .clip(shape)
             .background(ShowGold)
             .border(3.dp, PaperEdge, shape)
-            .padding(vertical = 22.dp),
+            .padding(vertical = BuzzPadding),
     )
 }
 
 /** Two heroes and a stat: tap the one who has more; the values open after the answer */
 @Composable
-private fun CompareView(state: ShowViewModel.State, question: ShowQuestion.Compare, actions: ShowActions) {
+private fun ColumnScope.CompareView(state: ShowViewModel.State, question: ShowQuestion.Compare, actions: ShowActions) {
     PaperPanel {
         Text(stringResource(question.stat.question), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        question.options.forEachIndexed { index, option ->
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                AnswerCard(option, index, state, Modifier.fillMaxWidth()) { actions.onPick(index) }
-                val value = if (state.myAnswer != null) question.values[index] else "?"
-                AnimatedContent(targetState = value, transitionSpec = { PopIn togetherWith fadeOut(tween(100)) }, label = "value") {
-                    Text(it, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+    BoxWithConstraints(Modifier.weight(1f, fill = false)) {
+        val nameHeight = with(LocalDensity.current) { NameLine.toDp() }
+        val valueHeight = with(LocalDensity.current) { ValueLine.toDp() }
+        val pictureHeight = pictureHeight(maxWidth, maxHeight - valueHeight - CardPadding, columns = question.options.size, rows = 1, nameHeight)
+        Row(horizontalArrangement = Arrangement.spacedBy(CardGap)) {
+            question.options.forEachIndexed { index, option ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(CardPadding)) {
+                    AnswerCard(option, index, state, pictureHeight, Modifier.fillMaxWidth()) { actions.onPick(index) }
+                    val value = if (state.myAnswer != null) question.values[index] else "?"
+                    AnimatedContent(targetState = value, transitionSpec = { PopIn togetherWith fadeOut(tween(100)) }, label = "value") {
+                        Text(it, color = Color.White, fontSize = 22.sp, lineHeight = ValueLine, fontWeight = FontWeight.ExtraBold)
+                    }
                 }
             }
         }
@@ -349,7 +416,7 @@ private fun ColumnScope.BuildView(state: ShowViewModel.State, build: BuildQuesti
             }
         }
     }
-    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         build.tiles.chunked(4).forEachIndexed { row, tiles ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 tiles.forEachIndexed { column, tile ->
@@ -359,6 +426,12 @@ private fun ColumnScope.BuildView(state: ShowViewModel.State, build: BuildQuesti
             }
         }
     }
+    // on its side it stands with the helps, here the tiles take all the height
+    if (!isLying) BuildButton(state, build, actions)
+}
+
+@Composable
+internal fun BuildButton(state: ShowViewModel.State, build: BuildQuestion, actions: ShowActions, modifier: Modifier = Modifier) {
     val ready = state.canAnswer && state.tiles.size == build.slots
     val shape = RoundedCornerShape(14.dp)
     val strength by animateFloatAsState(if (ready) 1f else 0.4f, label = "build ready")
@@ -368,7 +441,7 @@ private fun ColumnScope.BuildView(state: ShowViewModel.State, build: BuildQuesti
         fontSize = 16.sp,
         fontWeight = FontWeight.ExtraBold,
         textAlign = TextAlign.Center,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .pressClickable(enabled = ready, onClick = actions.onBuild)
             .alpha(strength)
@@ -406,9 +479,10 @@ private fun BuildTileCard(tile: BuildTile, isSelected: Boolean, reveal: Boolean,
             text = tile.item?.cost?.toString() ?: stringResource(Res.string.build_recipe),
             color = InkDim,
             fontSize = 11.sp,
+            lineHeight = 12.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
-            modifier = Modifier.padding(top = 4.dp).alpha(contentAlpha),
+            modifier = Modifier.padding(top = 2.dp).alpha(contentAlpha),
         )
     }
 }

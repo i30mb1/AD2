@@ -14,11 +14,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
@@ -53,6 +55,7 @@ import n7.ad2.games.internal.compose.MeColor
 import n7.ad2.games.internal.compose.PeerColor
 import n7.ad2.games.internal.compose.PopIn
 import n7.ad2.games.internal.compose.RollingNumber
+import n7.ad2.games.internal.compose.isLying
 import n7.ad2.games.internal.compose.minutes
 import n7.ad2.games.internal.compose.rememberLast
 import n7.ad2.games.internal.compose.stageChange
@@ -123,8 +126,24 @@ private fun ColumnScope.MidPlay(state: MidViewModel.State, sim: LaneSim, elapsed
             }
         }
     }
-    Hud(state, sim, now)
-    Box(Modifier.weight(1f).padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+    if (isLying) {
+        Row(Modifier.weight(1f), Arrangement.spacedBy(16.dp)) {
+            Lane(state, sim, now, elapsedMs, secondsToStart, actions, Modifier.weight(1f))
+            Column(Modifier.width(280.dp).fillMaxHeight(), Arrangement.SpaceBetween) {
+                Hud(state, sim, now)
+                FeedbackBar(state.feedback)
+            }
+        }
+    } else {
+        Hud(state, sim, now)
+        Lane(state, sim, now, elapsedMs, secondsToStart, actions, Modifier.weight(1f).padding(vertical = 10.dp))
+        FeedbackBar(state.feedback)
+    }
+}
+
+@Composable
+private fun Lane(state: MidViewModel.State, sim: LaneSim, now: () -> Long, elapsedMs: () -> Long, secondsToStart: Int, actions: MidActions, modifier: Modifier) {
+    Box(modifier, contentAlignment = Alignment.Center) {
         MidField(state, sim, now, elapsedMs, actions, Modifier.fillMaxSize())
         // the countdown fades away when the lane starts
         val shownSeconds = rememberLast(secondsToStart.takeIf { it > 0 })
@@ -132,7 +151,6 @@ private fun ColumnScope.MidPlay(state: MidViewModel.State, sim: LaneSim, elapsed
             if (shownSeconds != null) Countdown(shownSeconds)
         }
     }
-    FeedbackBar(state.feedback)
 }
 
 @Composable

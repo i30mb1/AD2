@@ -19,10 +19,12 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -59,6 +61,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -78,6 +81,7 @@ import n7.ad2.games.internal.compose.GamePicture
 import n7.ad2.games.internal.compose.PopIn
 import n7.ad2.games.internal.compose.RollingNumber
 import n7.ad2.games.internal.compose.ShowGold
+import n7.ad2.games.internal.compose.isLying
 import n7.ad2.games.internal.compose.minutes
 import n7.ad2.games.internal.compose.points
 import n7.ad2.games.internal.compose.pressClickable
@@ -154,7 +158,25 @@ private fun ColumnScope.InvokerPlay(state: InvokerViewModel.State, elapsedMs: ()
     val currentActions by rememberUpdatedState(actions)
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val run = state.run
-    Column(
+    val card = @Composable { picture: Dp ->
+        Header(state, secondsLeft)
+        Box {
+            TargetCard(run, picture, actions)
+            // the countdown lies over the card and fades away when the minute starts
+            Appear(visible = secondsToStart > 0, modifier = Modifier.matchParentSize(), enter = fadeIn()) {
+                Box(Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp)).background(PaperCard.copy(alpha = 0.92f)).padding(top = 40.dp), contentAlignment = Alignment.TopCenter) {
+                    AnimatedContent(targetState = secondsToStart, transitionSpec = { PopIn togetherWith fadeOut(tween(120)) }, label = "countdown") {
+                        Text("$it", color = Ink, fontSize = 72.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+                    }
+                }
+            }
+        }
+    }
+    val orbs = @Composable {
+        NextRow(run)
+        OrbsNow(run)
+    }
+    BoxWithConstraints(
         Modifier
             .weight(1f)
             .focusRequester(focus)
@@ -170,26 +192,34 @@ private fun ColumnScope.InvokerPlay(state: InvokerViewModel.State, elapsedMs: ()
                 }
                 true
             },
-        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        Header(state, secondsLeft)
-        Box {
-            TargetCard(run, actions)
-            // the countdown lies over the card and fades away when the minute starts
-            Appear(visible = secondsToStart > 0, modifier = Modifier.matchParentSize(), enter = fadeIn()) {
-                Box(Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp)).background(PaperCard.copy(alpha = 0.92f)).padding(top = 40.dp), contentAlignment = Alignment.TopCenter) {
-                    AnimatedContent(targetState = secondsToStart, transitionSpec = { PopIn togetherWith fadeOut(tween(120)) }, label = "countdown") {
-                        Text("$it", color = Ink, fontSize = 72.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
-                    }
+        if (isLying) {
+            val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+            // on a low phone the picture gives way: the hint under it must stay on the screen
+            val picture = (maxHeight - CardWordsHeight * fontScale).coerceIn(SmallestPicture, SpellPicture)
+            Row(Modifier.fillMaxSize(), Arrangement.spacedBy(24.dp)) {
+                Column(Modifier.weight(1f), Arrangement.spacedBy(18.dp)) { card(picture) }
+                Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.SpaceBetween) {
+                    Column(verticalArrangement = Arrangement.spacedBy(18.dp)) { orbs() }
+                    Buttons(actions)
                 }
             }
+        } else {
+            Column(Modifier.fillMaxSize(), Arrangement.spacedBy(18.dp)) {
+                card(SpellPicture)
+                orbs()
+                Spacer(Modifier.weight(1f))
+                Buttons(actions)
+            }
         }
-        NextRow(run)
-        OrbsNow(run)
-        Spacer(Modifier.weight(1f))
-        Buttons(actions)
     }
 }
+
+private val SpellPicture = 104.dp
+private val SmallestPicture = 40.dp
+
+/** The header and the card without the picture of the spell */
+private val CardWordsHeight = 222.dp
 
 private fun secondsLeft(elapsedMs: Long): Int = (((InvokerViewModel.RUN_MS - elapsedMs.coerceAtLeast(0)).coerceAtLeast(0) + 999) / 1000).toInt()
 
@@ -218,7 +248,7 @@ private fun Header(state: InvokerViewModel.State, seconds: Int) {
 
 /** The spell to invoke; the recipe opens on a tap for half the points */
 @Composable
-private fun TargetCard(run: InvokerRun, actions: InvokerActions) {
+private fun TargetCard(run: InvokerRun, picture: Dp, actions: InvokerActions) {
     val spell = run.target
     val shape = RoundedCornerShape(18.dp)
     Column(
@@ -248,7 +278,7 @@ private fun TargetCard(run: InvokerRun, actions: InvokerActions) {
                     source = shown.imageUrl,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(104.dp).clip(RoundedCornerShape(14.dp)).border(3.dp, PaperEdge, RoundedCornerShape(14.dp)),
+                    modifier = Modifier.size(picture).clip(RoundedCornerShape(14.dp)).border(3.dp, PaperEdge, RoundedCornerShape(14.dp)),
                 )
                 Text(shown.title, color = Ink, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
             }

@@ -12,9 +12,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,6 +50,7 @@ import n7.ad2.games.internal.compose.BuzzOnIncrease
 import n7.ad2.games.internal.compose.Fold
 import n7.ad2.games.internal.compose.RollingNumber
 import n7.ad2.games.internal.compose.Unfold
+import n7.ad2.games.internal.compose.isLying
 import n7.ad2.games.internal.compose.pressClickable
 import n7.ad2.games.internal.compose.stageChange
 import n7.ad2.games.internal.games.xo.Mark
@@ -85,22 +90,7 @@ internal fun XoScreen(state: XoViewModel.State, actions: XoActions) {
     // a zoomed board stays only while I can move there
     val zoom = zoomed?.takeIf { state.myTurn && state.game.isPlayable(it) }
     BackHandler(enabled = zoom != null) { zoomed = null }
-    val over = state.result != null
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(AppTheme.color.background)
-            .systemBarsPadding()
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Header()
-        Players(state)
-        AnimatedVisibility(visible = !over, enter = Unfold, exit = Fold, label = "rule") {
-            Text(stringResource(Res.string.xo_rule), color = XoLightDim, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp))
-        }
-        // at the end the field steps back smoothly to give room to the result
-        val fieldWidth by animateFloatAsState(if (over) 0.72f else 1f, spring(stiffness = Spring.StiffnessLow), label = "field")
+    val field = @Composable { modifier: Modifier ->
         XoField(
             state = state,
             zoom = zoom,
@@ -109,17 +99,66 @@ internal fun XoScreen(state: XoViewModel.State, actions: XoActions) {
                 zoomed = null
                 actions.onMove(move)
             },
-            modifier = Modifier.fillMaxWidth(fieldWidth).align(Alignment.CenterHorizontally),
+            modifier = modifier,
         )
-        AnimatedContent(targetState = state, modifier = Modifier.weight(1f), contentKey = { it.result != null }, transitionSpec = { stageChange() }, label = "xo") { shown ->
-            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                if (shown.result != null) {
-                    XoEnd(shown, actions)
-                } else {
-                    Status(shown, zoomed = zoom != null, onBack = { zoomed = null })
-                    Spacer(Modifier.weight(1f))
-                    Bottom(shown, actions)
+    }
+    val words = @Composable { modifier: Modifier -> Words(state, actions, zoomed = zoom != null, onBack = { zoomed = null }, modifier) }
+    val isLying = isLying
+    BoxWithConstraints(Modifier.fillMaxSize().background(AppTheme.color.background).systemBarsPadding().padding(12.dp)) {
+        val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+        // a half of a split screen has no place for everything, there the words give way
+        val smallest = minOf(maxWidth, maxHeight) / 2
+        if (isLying) {
+            val side = minOf(maxHeight, maxOf(maxWidth - WordsWidth, smallest))
+            val hasRule = maxHeight >= LyingWordsHeight * fontScale
+            Row(Modifier.fillMaxSize(), Arrangement.spacedBy(20.dp), Alignment.CenterVertically) {
+                field(Modifier.size(side))
+                Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(14.dp)) {
+                    Top(state, hasRule)
+                    words(Modifier.weight(1f))
                 }
+            }
+        } else {
+            val side = minOf(maxWidth, maxOf(maxHeight - WordsHeight * fontScale, smallest))
+            // at the end the field steps back smoothly to give room to the result
+            val share by animateFloatAsState(if (state.result != null) 0.72f else 1f, spring(stiffness = Spring.StiffnessLow), label = "field")
+            Column(Modifier.fillMaxSize(), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) {
+                Top(state, hasRule = true)
+                field(Modifier.size(side * share))
+                words(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/** What the words take beside the field and over and under it: the field gets the rest. */
+private val WordsWidth = 300.dp
+private val WordsHeight = 330.dp
+
+/** All the words with the rule and the button, one under another */
+private val LyingWordsHeight = 310.dp
+
+@Composable
+private fun ColumnScope.Top(state: XoViewModel.State, hasRule: Boolean) {
+    Header()
+    Players(state)
+    // an offered draw is higher than the buttons and takes the place of the rule
+    AnimatedVisibility(visible = hasRule && state.result == null && state.drawOffer != DrawOffer.RECEIVED, enter = Unfold, exit = Fold, label = "rule") {
+        Text(stringResource(Res.string.xo_rule), color = XoLightDim, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp))
+    }
+}
+
+/** Whose move it is and the buttons, at the end - the result */
+@Composable
+private fun Words(state: XoViewModel.State, actions: XoActions, zoomed: Boolean, onBack: () -> Unit, modifier: Modifier) {
+    AnimatedContent(targetState = state, modifier = modifier, contentKey = { it.result != null }, transitionSpec = { stageChange() }, label = "xo") { shown ->
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            if (shown.result != null) {
+                XoEnd(shown, actions)
+            } else {
+                Status(shown, zoomed, onBack)
+                Spacer(Modifier.weight(1f))
+                Bottom(shown, actions)
             }
         }
     }
@@ -218,7 +257,7 @@ private fun Status(state: XoViewModel.State, zoomed: Boolean, onBack: () -> Unit
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.pressClickable(onClick = onBack).clip(RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
             )
-            state.myTurn -> Text(stringResource(Res.string.xo_zoom_hint), color = XoLightDim, fontSize = 12.sp)
+            state.myTurn && state.drawOffer != DrawOffer.RECEIVED -> Text(stringResource(Res.string.xo_zoom_hint), color = XoLightDim, fontSize = 12.sp)
         }
     }
 }

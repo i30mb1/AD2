@@ -31,10 +31,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import n7.ad2.core.ui.compose.AppTheme
@@ -54,40 +56,59 @@ private val barColor = Color(0xFF17181A)
 private val lineColor = Color(0x14FFFFFF)
 private val dimColor = Color(0xFF8E9297)
 
-/** The beginning of a section with the bar of all of them: under it on a phone, on the side where there is little height. */
+/**
+ * The beginning of a section with the bar of all of them: under it on a phone, on the side where there is little height.
+ *
+ * The section has one place in both, so a turn of the phone does not build it anew. The bar lies over what sticks out of the section.
+ */
 @Composable
 internal fun SectionFrame(selected: Section, onPick: (Section) -> Unit, content: @Composable () -> Unit) {
     val window = LocalWindowInfo.current.containerSize
-    if (window.width > window.height) {
-        val edge = WindowInsets.safeDrawing.only(WindowInsetsSides.Start)
-        Row(Modifier.fillMaxSize()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .background(barColor)
-                    .drawBehind { drawLine(lineColor, Offset(size.width, 0f), Offset(size.width, size.height), 1.dp.toPx()) }
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical))
-                    .width(80.dp)
-                    .selectableGroup(),
-                verticalArrangement = Arrangement.Center,
-            ) { SectionButtons(selected, onPick, Modifier.fillMaxWidth().weight(1f, fill = false).height(64.dp)) }
-            Box(Modifier.weight(1f).consumeWindowInsets(edge)) { content() }
+    val isBarBeside = window.width > window.height
+    val edge = WindowInsets.safeDrawing.only(if (isBarBeside) WindowInsetsSides.Start else WindowInsetsSides.Bottom)
+    Layout(
+        content = {
+            Box(Modifier.consumeWindowInsets(edge)) { content() }
+            if (isBarBeside) SideBar(selected, onPick) else BottomBar(selected, onPick)
+        },
+        modifier = Modifier.fillMaxSize(),
+    ) { (section, bar), constraints ->
+        val placedBar = bar.measure(constraints.copy(minWidth = 0, minHeight = 0))
+        val left = if (isBarBeside) placedBar.width else 0
+        val under = if (isBarBeside) 0 else placedBar.height
+        val placedSection = section.measure(Constraints.fixed(constraints.maxWidth - left, constraints.maxHeight - under))
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            placedSection.placeRelative(left, 0)
+            placedBar.placeRelative(0, constraints.maxHeight - placedBar.height)
         }
-    } else {
-        val edge = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
-        Column(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f).consumeWindowInsets(edge)) { content() }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(barColor)
-                    .drawBehind { drawLine(lineColor, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Row(Modifier.widthIn(max = 560.dp).selectableGroup()) { SectionButtons(selected, onPick, Modifier.weight(1f).height(54.dp)) }
-            }
-        }
+    }
+}
+
+@Composable
+private fun SideBar(selected: Section, onPick: (Section) -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxHeight()
+            .background(barColor)
+            .drawBehind { drawLine(lineColor, Offset(size.width, 0f), Offset(size.width, size.height), 1.dp.toPx()) }
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical))
+            .width(80.dp)
+            .selectableGroup(),
+        verticalArrangement = Arrangement.Center,
+    ) { SectionButtons(selected, onPick, Modifier.fillMaxWidth().weight(1f, fill = false).height(64.dp)) }
+}
+
+@Composable
+private fun BottomBar(selected: Section, onPick: (Section) -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(barColor)
+            .drawBehind { drawLine(lineColor, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx()) }
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(Modifier.widthIn(max = 560.dp).selectableGroup()) { SectionButtons(selected, onPick, Modifier.weight(1f).height(54.dp)) }
     }
 }
 
