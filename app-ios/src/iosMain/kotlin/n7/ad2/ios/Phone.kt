@@ -98,7 +98,8 @@ internal class Phone(private val window: () -> UIViewController?) : SectionsPhon
         window.presentViewController(sheet, animated = true, completion = null)
     }
 
-    override fun log(text: String) = NSLog("%@", text)
+    /** The text is the format itself: Kotlin gives a text after it as a C string, "%@" waits for an object and the app falls. */
+    override fun log(text: String) = NSLog(text.replace("%", "%%"))
 
     override fun games(getHeroes: GetHeroesUseCase, getHeroByName: GetHeroByNameUseCase, getHeroDescription: GetHeroDescriptionUseCase): GamesFactory =
         gamesFactory(getHeroes, getHeroByName, getHeroDescription) { language }

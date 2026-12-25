@@ -32,11 +32,22 @@ shot() {
 # the settings of the app may be given at the start: it is connected already and knows its key
 start() { xcrun simctl launch "$phone" n7.ad2 -section MATCH -is_connected_before YES -token "$token" "$@"; }
 
-# $1 - the picture, $2 - the section, $3 - a page in it, may be empty
+# $1 - the picture, $2 - the section, $3 - a page in it, may be empty. If the app falls the rest is checked all the same
 look() {
-    xcrun simctl launch "$phone" n7.ad2 -AppleLanguages '(ru)' -section "$2" -open "$3"
+    local words="$out/$1.log"
+    xcrun simctl launch --stdout="$words" --stderr="$words" "$phone" n7.ad2 -AppleLanguages '(ru)' -section "$2" -open "$3"
     shot "$1" 9
-    xcrun simctl terminate "$phone" n7.ad2
+    if xcrun simctl terminate "$phone" n7.ad2 2> /dev/null; then return; fi
+    failed="$failed; the app falls in $1"
+    echo "---- the app falls in $1"
+    tail -n 40 "$words" || true
+    sleep 5
+    python3 - ~/Library/Logs/DiagnosticReports <<'PY' || true
+import glob, json, os, sys
+report = json.loads(open(max(glob.glob(sys.argv[1] + "/MyMatch*.ips"), key=os.path.getmtime)).read().split("\n", 1)[1])
+print(report.get("exception"), report.get("termination"))
+for frame in next(t for t in report["threads"] if t.get("triggered"))["frames"][:30]: print("   ", frame.get("symbol") or frame.get("imageOffset"))
+PY
 }
 look_around() {
     look "$1heroes" HEROES ""
@@ -89,7 +100,7 @@ done
 echo "the port of the hidden app after $second s: $answer"
 shot hidden 0
 # the rest is checked all the same: a turn in the cloud is waited for hours
-test "$answer" = closed || failed=yes
+test "$answer" = closed || failed="; the hidden app still holds the port"
 xcrun simctl launch "$phone" n7.ad2
 sleep 5
 test "$(send 1140 1300)" = 200
@@ -116,4 +127,4 @@ if [ "$folding" != "$usual" ]; then
     look_around folding_
 fi
 ls -la "$out"
-test -z "$failed" || { echo "the hidden app still holds the port"; exit 1; }
+test -z "$failed" || { echo "failed${failed}"; exit 1; }
