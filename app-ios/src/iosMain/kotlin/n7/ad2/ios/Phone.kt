@@ -1,0 +1,111 @@
+package n7.ad2.ios
+
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import n7.ad2.core.ui.SoundPlayer
+import n7.ad2.games.api.GamesFactory
+import n7.ad2.games.api.gamesFactory
+import n7.ad2.heroes.domain.usecase.GetHeroByNameUseCase
+import n7.ad2.heroes.domain.usecase.GetHeroDescriptionUseCase
+import n7.ad2.heroes.domain.usecase.GetHeroesUseCase
+import n7.ad2.sections.api.SectionsPhone
+import okio.ByteString.Companion.toByteString
+import okio.FileSystem
+import okio.IOException
+import okio.Path
+import okio.Path.Companion.toPath
+import platform.Foundation.NSBundle
+import platform.Foundation.NSHTTPURLResponse
+import platform.Foundation.NSLog
+import platform.Foundation.NSURL
+import platform.Foundation.NSURLRequest
+import platform.Foundation.NSURLRequestUseProtocolCachePolicy
+import platform.Foundation.NSURLSession
+import platform.Foundation.NSUserDefaults
+import platform.Foundation.dataTaskWithRequest
+import platform.UIKit.UIActivityViewController
+import platform.UIKit.UIViewController
+import platform.UIKit.popoverPresentationController
+
+/** @param window the screen of the app, a sheet of the system is shown over it */
+internal class Phone(private val window: () -> UIViewController?) : SectionsPhone {
+
+    private val settings = NSUserDefaults.standardUserDefaults
+    private val scope: CoroutineScope = MainScope()
+    private val sound = SoundPlayer()
+    private var soundJob: Job? = null
+
+    override val io: CoroutineDispatcher = Dispatchers.IO
+
+    override val language: String
+        get() = if ((NSBundle.mainBundle.preferredLocalizations.firstOrNull() as? String)?.startsWith("ru") == true) "ru" else "en"
+
+    override var section: String?
+        get() = settings.stringForKey(SECTION)
+        set(value) = settings.setObject(value, SECTION)
+
+    // ---- files and the internet
+
+    /** iosApp/copy-files.sh puts them there. */
+    private fun file(path: String): Path = "${NSBundle.mainBundle.resourcePath}/assets/$path".toPath()
+
+    override fun read(path: String): String = FileSystem.SYSTEM.read(file(path)) { readUtf8() }
+
+    override fun has(path: String): Boolean = FileSystem.SYSTEM.exists(file(path))
+
+    override suspend fun load(url: String): String = suspendCancellableCoroutine { answer ->
+        val address = NSURL.URLWithString(url) ?: throw IOException("a broken address $url")
+        val request = NSURLRequest(address, NSURLRequestUseProtocolCachePolicy, TIMEOUT)
+        val task = NSURLSession.sharedSession.dataTaskWithRequest(request) { data, response, error ->
+            val code = (response as? NSHTTPURLResponse)?.statusCode
+            when {
+                error != null -> answer.resumeWithException(IOException(error.localizedDescription))
+                data == null || code != OK -> answer.resumeWithException(IOException("$code from ${address.host}"))
+                else -> answer.resume(data.toByteString().utf8())
+            }
+        }
+        answer.invokeOnCancellation { task.cancel() }
+        task.resume()
+    }
+
+    // ---- the sound of an ability
+
+    override fun play(url: String, onEnd: () -> Unit) {
+        soundJob?.cancel()
+        soundJob = scope.launch { if (sound.prepare(url)) sound.play(onEnd) else onEnd() }
+    }
+
+    override fun stop() {
+        soundJob?.cancel()
+        sound.release()
+    }
+
+    // ---- the rest
+
+    override fun share(text: String) {
+        val window = window() ?: return
+        val sheet = UIActivityViewController(activityItems = listOf(text), applicationActivities = null)
+        // on a wide screen it is a bubble and must know where it comes from
+        sheet.popoverPresentationController?.sourceView = window.view
+        window.presentViewController(sheet, animated = true, completion = null)
+    }
+
+    override fun log(text: String) = NSLog("%@", text)
+
+    override fun games(getHeroes: GetHeroesUseCase, getHeroByName: GetHeroByNameUseCase, getHeroDescription: GetHeroDescriptionUseCase): GamesFactory =
+        gamesFactory(getHeroes, getHeroByName, getHeroDescription) { language }
+
+    private companion object {
+        const val SECTION = "section"
+        const val TIMEOUT = 20.0
+        const val OK = 200L
+    }
+}

@@ -1,0 +1,7 @@
+<resources>
+    <string name="section_heroes">Heroes</string>
+    <string name="section_items">Items</string>
+    <string name="section_match">My match</string>
+    <string name="section_news">News</string>
+    <string name="section_games">Games</string>
+</resources>

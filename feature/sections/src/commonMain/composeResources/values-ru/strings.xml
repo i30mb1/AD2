@@ -1,0 +1,7 @@
+<resources>
+    <string name="section_heroes">Герои</string>
+    <string name="section_items">Предметы</string>
+    <string name="section_match">Мой матч</string>
+    <string name="section_news">Новости</string>
+    <string name="section_games">Игры</string>
+</resources>

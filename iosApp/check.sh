@@ -1,5 +1,5 @@
 #!/bin/bash
-# Plays a match to the app in the simulator and takes pictures of it: on a usual iPhone, then on the one that folds.
+# Plays a match to the app in the simulator, looks into every section and takes pictures: on a usual iPhone, then on the one that folds.
 # $1 - the built app, $2 - the folder for the pictures
 set -euo pipefail
 app="$1"; out="$2"; mkdir -p "$out"
@@ -30,7 +30,23 @@ shot() {
 }
 
 # the settings of the app may be given at the start: it is connected already and knows its key
-start() { xcrun simctl launch "$phone" n7.ad2 -is_connected_before YES -token "$token" "$@"; }
+start() { xcrun simctl launch "$phone" n7.ad2 -section MATCH -is_connected_before YES -token "$token" "$@"; }
+
+# $1 - the picture, $2 - the section, $3 - a page in it, may be empty
+look() {
+    xcrun simctl launch "$phone" n7.ad2 -AppleLanguages '(ru)' -section "$2" -open "$3"
+    shot "$1" 9
+    xcrun simctl terminate "$phone" n7.ad2
+}
+look_around() {
+    look "$1heroes" HEROES ""
+    look "$1hero" HEROES hero/Axe
+    look "$1items" ITEMS ""
+    look "$1item" ITEMS item/battle_fury
+    look "$1news" NEWS ""
+    look "$1games" GAMES ""
+    look "$1game" GAMES game/invoker
+}
 
 send() {
     python3 - "$token" "$1" "$2" <<'PY' | curl -sS -o /dev/null -w '%{http_code}\n' --max-time 10 -H 'Content-Type: application/json' --data-binary @- http://127.0.0.1:3000/
@@ -50,7 +66,7 @@ play() { for second in $(seq 0 "$1"); do test "$(send $((1120 + second)) 1240)" 
 # ---- a usual iPhone
 usual=$(grep -E ' iPhone [0-9]+( Pro)?$' <<< "$phones" | tail -1 | cut -d' ' -f1)
 turn_on "$usual"
-xcrun simctl launch "$phone" n7.ad2
+xcrun simctl launch "$phone" n7.ad2 -section MATCH
 shot intro 12
 xcrun simctl terminate "$phone" n7.ad2
 
@@ -84,6 +100,8 @@ xcrun simctl terminate "$phone" n7.ad2
 # the app has no Ukrainian: it must be in Russian, the second language of this phone
 start -AppleLanguages '(uk, ru)'
 shot second_language 8
+xcrun simctl terminate "$phone" n7.ad2
+look_around ""
 xcrun simctl shutdown "$phone"
 
 # ---- the one that folds is the last in the list of Xcode
@@ -94,6 +112,8 @@ if [ "$folding" != "$usual" ]; then
     shot folding_home 12
     play 4
     shot folding_match 0
+    xcrun simctl terminate "$phone" n7.ad2
+    look_around folding_
 fi
 ls -la "$out"
 test -z "$failed" || { echo "the hidden app still holds the port"; exit 1; }

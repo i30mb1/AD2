@@ -48,10 +48,22 @@ interface MyMatchHost {
 /** The whole section: it listens while it is on the screen. */
 @Composable
 fun MyMatch(viewModel: CompanionViewModel, host: MyMatchHost) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    ListenToMatch(viewModel)
+    MyMatchScreen(viewModel, host)
+}
+
+/** The phone hears Dota while this is on the screen, whatever else is there: a match goes on when the player looks at a hero. */
+@Composable
+fun ListenToMatch(viewModel: CompanionViewModel) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(viewModel, lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.keepFresh() } }
     LifecycleStartEffect(viewModel) { onStopOrDispose { viewModel.onHidden() } }
+}
+
+/** Only what is seen, [ListenToMatch] is somewhere around it. */
+@Composable
+fun MyMatchScreen(viewModel: CompanionViewModel, host: MyMatchHost) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
     // back leads out of connecting first, then out of the section
     BackHandler(enabled = state is CompanionState.Setup || state is CompanionState.Allow || state is CompanionState.NoNetwork || state is CompanionState.Ready || state is CompanionState.Loading) {
         if (!viewModel.leaveSetup()) host.onBack()
