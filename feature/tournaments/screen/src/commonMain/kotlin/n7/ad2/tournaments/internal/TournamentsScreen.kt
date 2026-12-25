@@ -7,18 +7,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -30,7 +25,6 @@ import androidx.compose.material.LocalTextStyle
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,8 +46,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
@@ -67,6 +59,8 @@ import n7.ad2.core.ui.compose.view.LoadingScreen
 import n7.ad2.core.ui.compose.view.NumberText
 import n7.ad2.core.ui.compose.view.ScreenTitle
 import n7.ad2.core.ui.compose.view.ScrollToTopFab
+import n7.ad2.core.ui.compose.view.StatusBarScrim
+import n7.ad2.core.ui.compose.view.rememberMenuPadding
 import n7.ad2.core.ui.compose.view.SectionTitle
 import n7.ad2.core.ui.compose.view.StyleKit
 import n7.ad2.tournaments.domain.model.MatchStatus
@@ -111,9 +105,6 @@ private fun MatchesList(matches: List<TournamentMatch>, today: LocalDate, onMatc
     // null shows every status
     var filter by rememberSaveable { mutableStateOf<MatchStatus?>(null) }
     val isFiltersScrolledAway by remember { derivedStateOf { state.firstVisibleItemIndex > 0 } }
-    val insetsTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val insetsBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val padding = remember(insetsTop, insetsBottom, openPart) { MenuPadding(insetsTop, insetsBottom, openPart) }
     val live = remember(matches) { matches.filter { it.status == MatchStatus.LIVE } }
     val days = remember(matches, today) { groupByDay(matches.filter { it.status == MatchStatus.UPCOMING }, today, TimeZone.currentSystemDefault()) }
     val finished = remember(matches) { matches.filter { it.status == MatchStatus.FINISHED } }
@@ -123,7 +114,7 @@ private fun MatchesList(matches: List<TournamentMatch>, today: LocalDate, onMatc
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             state = state,
-            contentPadding = padding,
+            contentPadding = rememberMenuPadding(openPart, side = 12.dp),
         ) {
             item(key = "filters") {
                 Column {
@@ -166,6 +157,7 @@ private fun MatchesList(matches: List<TournamentMatch>, today: LocalDate, onMatc
                 }
             }
         }
+        StatusBarScrim({ state.canScrollBackward }, openPart)
         ScrollToTopFab(
             isVisible = isFiltersScrolledAway,
             onClick = {
@@ -177,15 +169,6 @@ private fun MatchesList(matches: List<TournamentMatch>, today: LocalDate, onMatc
             modifier = Modifier.align(Alignment.BottomStart),
         )
     }
-}
-
-/** Room for the bars of the phone, as much of it as the menu has opened. It is read while the list is laid out: a moving menu builds nothing anew. */
-@Stable
-private class MenuPadding(private val insetsTop: Dp, private val insetsBottom: Dp, private val openPart: () -> Float) : PaddingValues {
-    override fun calculateLeftPadding(layoutDirection: LayoutDirection) = 12.dp
-    override fun calculateRightPadding(layoutDirection: LayoutDirection) = 12.dp
-    override fun calculateTopPadding() = 6.dp + insetsTop * openPart()
-    override fun calculateBottomPadding() = 16.dp + insetsBottom * openPart()
 }
 
 @Composable

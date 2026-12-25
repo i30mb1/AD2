@@ -43,6 +43,7 @@ import n7.ad2.core.ui.compose.view.FilterChip
 import n7.ad2.core.ui.compose.view.NumberText
 import n7.ad2.core.ui.compose.view.ScreenTitle
 import n7.ad2.core.ui.compose.view.ScrollToTopFab
+import n7.ad2.core.ui.compose.view.StatusBarScrim
 import n7.ad2.core.ui.compose.view.SearchField
 import n7.ad2.core.ui.compose.view.SectionTitle
 import n7.ad2.core.ui.compose.view.StyleKit
@@ -111,6 +112,7 @@ internal fun ItemsScreen(
                 }
             }
         }
+        StatusBarScrim({ state.canScrollBackward }, openPart)
         ScrollToTopFab(
             isVisible = isTopScrolledAway,
             onClick = {

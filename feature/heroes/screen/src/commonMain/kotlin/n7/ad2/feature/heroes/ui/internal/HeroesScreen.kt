@@ -43,6 +43,7 @@ import n7.ad2.core.ui.Picture
 import n7.ad2.core.ui.compose.view.FilterChip
 import n7.ad2.core.ui.compose.view.ScreenTitle
 import n7.ad2.core.ui.compose.view.ScrollToTopFab
+import n7.ad2.core.ui.compose.view.StatusBarScrim
 import n7.ad2.core.ui.compose.view.SearchField
 import n7.ad2.core.ui.compose.view.SectionTitle
 import n7.ad2.core.ui.compose.view.StyleKit
@@ -102,6 +103,7 @@ internal fun HeroesScreen(
                 items(group.heroes, key = { "${group.attribute}_${it.name}" }, contentType = { "hero" }) { hero -> HeroCard(hero, onHeroClick) }
             }
         }
+        StatusBarScrim({ state.canScrollBackward }, openPart)
         ScrollToTopFab(
             isVisible = isTopScrolledAway,
             onClick = {

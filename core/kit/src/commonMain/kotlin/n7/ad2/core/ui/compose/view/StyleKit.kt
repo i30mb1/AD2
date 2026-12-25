@@ -2,7 +2,9 @@ package n7.ad2.core.ui.compose.view
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -81,28 +83,33 @@ fun NumberText(
     )
 }
 
-/** Title of a part of a screen: a red mark, capitals, and what is on the right of it (a count, a source). */
+/** Title of a part of a screen: a red mark, capitals, and what is on the right of it (a count, a source). What does not fit beside the title goes under it. */
 @Composable
 fun SectionTitle(title: String, modifier: Modifier = Modifier, trailing: String? = null) {
-    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier
-                .size(width = 4.dp, height = 13.dp)
-                .clip(RoundedCornerShape(1.dp))
-                .background(AppTheme.color.primary),
-        )
-        Text(
-            text = title.uppercase(),
-            style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp),
-            color = AppTheme.color.textColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 8.dp)
-                .semantics { heading() },
-        )
-        if (trailing != null) Text(text = trailing, fontSize = 12.sp, color = StyleKit.faint, maxLines = 1)
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(width = 4.dp, height = 13.dp)
+                    .clip(RoundedCornerShape(1.dp))
+                    .background(AppTheme.color.primary),
+            )
+            Text(
+                text = title.uppercase(),
+                style = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp),
+                color = AppTheme.color.textColor,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .semantics { heading() },
+            )
+        }
+        if (trailing != null) Text(text = trailing, fontSize = 12.sp, lineHeight = 18.sp, color = StyleKit.faint, modifier = Modifier.padding(start = 12.dp))
     }
 }
 

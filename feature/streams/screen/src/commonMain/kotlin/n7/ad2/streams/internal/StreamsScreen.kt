@@ -6,17 +6,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -24,7 +19,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -36,8 +30,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
@@ -48,6 +40,8 @@ import n7.ad2.core.ui.compose.view.FilterChip
 import n7.ad2.core.ui.compose.view.LoadingAnimation
 import n7.ad2.core.ui.compose.view.ScreenTitle
 import n7.ad2.core.ui.compose.view.ScrollToTopFab
+import n7.ad2.core.ui.compose.view.StatusBarScrim
+import n7.ad2.core.ui.compose.view.rememberMenuPadding
 import n7.ad2.streams.internal.common.rememberNowMillis
 import n7.ad2.streams.internal.common.uptimeText
 import n7.ad2.streams.internal.common.viewersText
@@ -77,9 +71,6 @@ internal fun StreamsScreen(
 ) {
     val state = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    val insetsTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val insetsBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val padding = remember(insetsTop, insetsBottom, openPart) { MenuPadding(insetsTop, insetsBottom, openPart) }
     val isFiltersScrolledAway by remember { derivedStateOf { state.firstVisibleItemIndex > 0 } }
     val count = streams.streams.size
     val isEndNear by remember(count) { derivedStateOf { (state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) > count - NEAR_END } }
@@ -90,7 +81,7 @@ internal fun StreamsScreen(
         LazyColumn(
             state = state,
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = padding,
+            contentPadding = rememberMenuPadding(openPart, side = 12.dp),
         ) {
             item(key = "filters") {
                 Filters(selected = language, onSelect = { selected ->
@@ -118,6 +109,7 @@ internal fun StreamsScreen(
                 }
             }
         }
+        StatusBarScrim({ state.canScrollBackward }, openPart)
         ScrollToTopFab(
             isVisible = isFiltersScrolledAway,
             onClick = {
@@ -129,15 +121,6 @@ internal fun StreamsScreen(
             modifier = Modifier.align(Alignment.BottomStart),
         )
     }
-}
-
-/** Room for the bars of the phone, as much of it as the menu has opened. It is read while the list is laid out: a moving menu builds nothing anew. */
-@Stable
-private class MenuPadding(private val insetsTop: Dp, private val insetsBottom: Dp, private val openPart: () -> Float) : PaddingValues {
-    override fun calculateLeftPadding(layoutDirection: LayoutDirection) = 12.dp
-    override fun calculateRightPadding(layoutDirection: LayoutDirection) = 12.dp
-    override fun calculateTopPadding() = 6.dp + insetsTop * openPart()
-    override fun calculateBottomPadding() = 16.dp + insetsBottom * openPart()
 }
 
 @Composable
