@@ -34,7 +34,6 @@ dependencies {
     implementation(projects.core.retrofit)
     implementation(projects.core.appPreference)
     implementation(projects.core.database)
-    implementation(projects.core.spanParser)
     implementation(projects.core.updateManager)
     implementation(projects.core.logger.appLogger)
     implementation(projects.core.commonApplication)

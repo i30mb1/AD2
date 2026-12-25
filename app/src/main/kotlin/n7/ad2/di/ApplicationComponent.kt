@@ -16,7 +16,6 @@ import n7.ad2.itempage.api.ItemPageDependencies
 import n7.ad2.items.api.ItemsDependencies
 import n7.ad2.items.domain.wiring.ItemsModule
 import n7.ad2.news.ui.api.NewsDependencies
-import n7.ad2.spanparser.di.SpanParserModule
 import n7.ad2.streams.api.StreamsDependencies
 import n7.ad2.tournaments.api.TournamentsDependencies
 import n7.ad2.ui.MainActivity
@@ -33,7 +32,6 @@ import n7.ad2.updatemanager.UpdateManagerModule
         ApplicationModule::class,
         AppPreferenceModule::class,
         DatabaseModule::class,
-        SpanParserModule::class,
         HeroesModule::class,
         NewsModule::class,
         ItemsModule::class,

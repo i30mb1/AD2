@@ -91,6 +91,7 @@ internal class Party(
     private var visible = false
     private var deviceIp = ""
     private var directPermission = false
+    private var networkPermission = false
     private var nsdRegistered = false
     private var directAdvertised = false
 
@@ -116,9 +117,14 @@ internal class Party(
         if (visible) startPresence() else stopPresence()
     }
 
-    override fun onWifiDirectPermission(granted: Boolean) {
-        if (!granted || directPermission) return
-        directPermission = true
+    override fun onPermissions(wifiDirect: Boolean, localNetwork: Boolean) {
+        val isDirectNew = wifiDirect && !directPermission
+        val isNetworkNew = localNetwork && !networkPermission
+        if (!isDirectNew && !isNetworkNew) return
+        directPermission = directPermission || wifiDirect
+        networkPermission = networkPermission || localNetwork
+        // while the network was closed nobody heard us
+        if (isNetworkNew) unregister()
         advertise()
         if (visible && sessionRoom == null) startDiscovery()
     }

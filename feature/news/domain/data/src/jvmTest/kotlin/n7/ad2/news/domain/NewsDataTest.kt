@@ -15,7 +15,6 @@ import org.junit.Test
 class NewsDataTest {
 
     private val asked = mutableListOf<String>()
-    private val logs = mutableListOf<String>()
     private var answer: () -> String = { error("nobody asked for it") }
     private val data = NewsData(
         httpGet = { url ->
@@ -23,7 +22,6 @@ class NewsDataTest {
             answer()
         },
         io = Dispatchers.Unconfined,
-        log = { logs += it },
     )
 
     private fun posts(vararg posts: String): () -> String = { """{"appnews":{"appid":570,"newsitems":[${posts.joinToString(",")}]}}""" }
@@ -61,10 +59,9 @@ class NewsDataTest {
     }
 
     @Test
-    fun `without the internet the menu gets an empty page and a list without a database gets the reason`() {
+    fun `without the internet the reason is told so the saved news are not taken for old ones`() {
         answer = { throw IOException("no internet") }
-        runBlocking { assertTrue(data.getNews(1).single().isEmpty()) }
-        assertEquals(listOf("could not load news page 1: no internet"), logs)
+        assertThrows(IOException::class.java) { runBlocking { data.getNews(1).single() } }
         assertThrows(IOException::class.java) { runBlocking { data.loadPage(1) } }
     }
 

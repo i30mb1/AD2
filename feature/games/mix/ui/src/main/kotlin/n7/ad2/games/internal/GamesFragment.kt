@@ -3,6 +3,7 @@ package n7.ad2.games.internal
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -40,8 +41,13 @@ internal class GamesFragment @JvmOverloads constructor(override var dependencies
 
     private val viewModel: GamesViewModel by viewModel { gamesFactory.games(partyFactory::create) }
 
-    private val permissionRequest = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        viewModel.onWifiDirectPermission(granted)
+    private val permissionRequest = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { tellPermissions() }
+
+    /** One question of the system: both are "nearby devices" for it. Android 17 closed the local network behind its own permission. */
+    private val permissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
+        arrayOf(Manifest.permission.NEARBY_WIFI_DEVICES, Manifest.permission.ACCESS_LOCAL_NETWORK)
+    } else {
+        arrayOf(Manifest.permission.NEARBY_WIFI_DEVICES)
     }
 
     override fun onAttach(context: Context) {
@@ -61,12 +67,16 @@ internal class GamesFragment @JvmOverloads constructor(override var dependencies
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.NEARBY_WIFI_DEVICES) == PackageManager.PERMISSION_GRANTED) {
-            viewModel.onWifiDirectPermission(true)
-        } else if (savedInstanceState == null) {
-            permissionRequest.launch(Manifest.permission.NEARBY_WIFI_DEVICES)
-        }
+        tellPermissions()
+        if (savedInstanceState == null && !permissions.all(::isGranted)) permissionRequest.launch(permissions)
     }
+
+    private fun tellPermissions() = viewModel.onPermissions(
+        wifiDirect = isGranted(Manifest.permission.NEARBY_WIFI_DEVICES),
+        localNetwork = Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN || isGranted(Manifest.permission.ACCESS_LOCAL_NETWORK),
+    )
+
+    private fun isGranted(permission: String) = ContextCompat.checkSelfPermission(requireContext(), permission) == PackageManager.PERMISSION_GRANTED
 
     private fun gameFragment(gameId: String, mode: GameMode): Fragment = when (gameId) {
         GameIds.MID -> MidFragment.getInstance(mode)

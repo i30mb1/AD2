@@ -13,11 +13,7 @@ interface NewsDomainComponent {
 
 fun NewsDomainComponent(dependencies: NewsDomainDependencies): NewsDomainComponent = object : NewsDomainComponent {
 
-    private val data = NewsData(
-        httpGet = ::httpGet,
-        io = dependencies.dispatcher.IO,
-        log = { text -> dependencies.logger.log(text) },
-    )
+    private val data = NewsData(httpGet = ::httpGet, io = dependencies.dispatcher.IO)
 
     override val getNewsUseCase = data.getNews
 

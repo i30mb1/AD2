@@ -97,7 +97,9 @@ interface GamesParty {
     val openGame: Flow<RoomState.Playing>
 
     fun setVisible(visible: Boolean)
-    fun onWifiDirectPermission(granted: Boolean)
+
+    /** @param localNetwork the phones in the same Wi-Fi may be spoken to */
+    fun onPermissions(wifiDirect: Boolean, localNetwork: Boolean)
     fun play(player: NearbyPlayer)
 
     /** @param address "ip:port" */

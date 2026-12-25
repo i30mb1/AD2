@@ -128,7 +128,6 @@ dependencies {
     implementation(projects.core.appPreference)
     implementation(projects.core.retrofit)
     implementation(projects.core.updateManager)
-    implementation(projects.core.spanParser)
     implementation(projects.core.commonApplication)
 
     implementation(projects.feature.streams)

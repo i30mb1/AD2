@@ -256,7 +256,6 @@ flowchart LR
     │   ├── navigator      # Module that allows feature modules communicate with other feature modules without direct dependency
     │   ├── repositories   # All repositories
     │   ├── rules          # Custom lint rules for project
-    │   ├── span-parser    # Custom html->Spannable library to simpilify using spans in prepared text
     │   ├── ui             # Common UI elements for all features
     │   └── parser         # Hero/Items/Response parser that creates .json files for the app
 

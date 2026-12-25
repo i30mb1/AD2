@@ -1,5 +1,6 @@
 import com.google.common.truth.Truth
 import java.net.InetAddress
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -10,6 +11,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.newSingleThreadContext
 import kotlinx.coroutines.runBlocking
@@ -85,12 +87,54 @@ internal class PartyRoomTest {
 
     private suspend fun Party.awaitPlayers(count: Int) = awaitState { it.session?.players?.size == count }
 
+    /** What the party asked of the network, in order */
+    private class Asked : DiscoverServicesInNetworkUseCase, RegisterServiceInNetworkUseCase {
+        val calls = CopyOnWriteArrayList<String>()
+
+        override fun invoke(): Flow<List<Server>> = flow {
+            calls += "look"
+            emit(emptyList())
+        }
+
+        override suspend fun register(server: SimpleServer): SimpleServer = server.also { calls += "announce" }
+
+        override fun unregister() {
+            calls += "silence"
+        }
+
+        suspend fun await(count: Int): List<String> = withTimeout(10_000) {
+            while (calls.size < count) delay(10)
+            calls.toList()
+        }
+    }
+
     @After
     fun tearDown() = runBlocking<Unit> {
         onParty { parties.forEach { it.release() } }
         partyScope.cancel()
         ioScope.cancel()
         partyThread.close()
+    }
+
+    @Test(timeout = 30_000)
+    fun `once the local network is allowed the players are looked for and called anew`() = runBlocking<Unit> {
+        val asked = Asked()
+        val party = onParty {
+            Party(Player("h", "Host"), partyScope, roomFactory, LeaderboardSync(NoRecords, partyScope), Loopback, asked, asked, NoWifiDirect, clock = { 0L })
+                .also { parties += it; it.setVisible(true) }
+        }
+        Truth.assertThat(asked.await(2)).containsExactly("look", "announce")
+        asked.calls.clear()
+
+        onParty { party.onPermissions(wifiDirect = false, localNetwork = false) }
+        onParty { party.onPermissions(wifiDirect = false, localNetwork = true) }
+        Truth.assertThat(asked.await(3)).containsExactly("silence", "look", "announce")
+
+        // the same answer once more: nothing to do
+        asked.calls.clear()
+        onParty { party.onPermissions(wifiDirect = false, localNetwork = true) }
+        delay(200)
+        Truth.assertThat(asked.calls).isEmpty()
     }
 
     /** The host and two guests in one room */

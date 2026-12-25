@@ -91,9 +91,9 @@ class GamesViewModel internal constructor(
         if (rematch.mode == GameMode.SOLO) _openGame.trySend(OpenGame(rematch.gameId, GameMode.SOLO)) else party?.rematch(rematch)
     }
 
-    /** The phone may be found without a common Wi-Fi: the player let it */
-    fun onWifiDirectPermission(granted: Boolean) {
-        party?.onWifiDirectPermission(granted)
+    /** What the player let: to find the others without a common Wi-Fi and to speak to them in it */
+    fun onPermissions(wifiDirect: Boolean, localNetwork: Boolean) {
+        party?.onPermissions(wifiDirect, localNetwork)
     }
 
     internal fun play(player: NearbyPlayer) {
