@@ -226,7 +226,7 @@ class LyingGamesTest(private val window: String) {
         fun windows(): List<String> = listOf(
             // an iPhone, an iPad mini, an iPad Air and the largest one on their sides, two windows of an iPad, then upright
             "w734dp-h372dp-land", "w1133dp-h744dp-land", "w1180dp-h820dp-land", "w1376dp-h1032dp-land",
-            "w900dp-h700dp-land", "w800dp-h850dp-port",
+            "w900dp-h700dp-land", "w800dp-h850dp-port", "w1080dp-h810dp-land",
             "w393dp-h800dp-port", "w744dp-h1133dp-port", "w1032dp-h1376dp-port",
             // small phones without the bars of the system: on their sides, then upright
             "w688dp-h354dp-land", "w640dp-h312dp-land", "w375dp-h647dp-port", "w360dp-h616dp-port",

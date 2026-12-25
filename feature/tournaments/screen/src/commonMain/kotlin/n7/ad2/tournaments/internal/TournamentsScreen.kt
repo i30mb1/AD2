@@ -26,6 +26,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
+import androidx.compose.material.LocalTextStyle
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -336,7 +339,17 @@ private fun TimelineRow(
             .height(IntrinsicSize.Min),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.width(LEAD_WIDTH), contentAlignment = Alignment.CenterStart) { NumberText(lead, fontSize = 21.sp, modifier = Modifier.padding(start = 2.dp)) }
+        // the time of a match is read whole at any text size: it is written smaller, not cut
+        Box(Modifier.width(LEAD_WIDTH), contentAlignment = Alignment.CenterStart) {
+            BasicText(
+                text = lead,
+                style = LocalTextStyle.current.copy(fontFamily = StyleKit.numberFont, color = AppTheme.color.textColor),
+                maxLines = 1,
+                softWrap = false,
+                autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 21.sp),
+                modifier = Modifier.padding(start = 2.dp),
+            )
+        }
         Box(
             Modifier
                 .width(RAIL_WIDTH)

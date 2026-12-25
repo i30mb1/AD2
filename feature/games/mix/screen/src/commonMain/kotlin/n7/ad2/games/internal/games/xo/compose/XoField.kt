@@ -66,6 +66,13 @@ private val CellGap = 2.dp
 /** Smaller cells are hard to hit: a tap on a board zooms it in first */
 private val MinCell = 44.dp
 
+/** On a field this wide a tap on a cell is a move at once, without zooming the board in */
+internal fun isPlayedDirectly(field: Dp): Boolean = cellSize(field) >= MinCell
+
+private fun boardSize(field: Dp): Dp = (field - BoardGap * 2) / 3
+
+private fun cellSize(field: Dp): Dp = (boardSize(field) - BoardPadding * 2 - CellGap * 2) / 3
+
 internal fun Mark.color(): Color = if (this == Mark.X) XColor else OColor
 
 /**
@@ -75,16 +82,14 @@ internal fun Mark.color(): Color = if (this == Mark.X) XColor else OColor
 @Composable
 internal fun XoField(state: XoViewModel.State, zoom: Int?, onZoom: (Int?) -> Unit, onMove: (XoMove) -> Unit, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier.aspectRatio(1f)) {
-        val board = (maxWidth - BoardGap * 2) / 3
-        val cell = (board - BoardPadding * 2 - CellGap * 2) / 3
-        val direct = cell >= MinCell
+        val direct = isPlayedDirectly(maxWidth)
         AnimatedContent(
             targetState = zoom.takeUnless { direct },
             transitionSpec = { (fadeIn(tween(160)) + scaleIn(tween(220), initialScale = 0.9f)) togetherWith fadeOut(tween(120)) },
             label = "zoom",
         ) { zoomed ->
             if (zoomed == null) {
-                Overview(state, board, cell, direct, onBoard = { onZoom(it) }, onMove = onMove)
+                Overview(state, boardSize(maxWidth), cellSize(maxWidth), direct, onBoard = { onZoom(it) }, onMove = onMove)
             } else {
                 Zoomed(state, zoomed, onMove)
             }

@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import n7.ad2.core.ui.BackHandler
@@ -102,20 +103,22 @@ internal fun XoScreen(state: XoViewModel.State, actions: XoActions) {
             modifier = modifier,
         )
     }
-    val words = @Composable { modifier: Modifier -> Words(state, actions, zoomed = zoom != null, onBack = { zoomed = null }, modifier) }
+    val words = @Composable { side: Dp, modifier: Modifier ->
+        Words(state, actions, zoomed = zoom != null && !isPlayedDirectly(side), canZoom = !isPlayedDirectly(side), onBack = { zoomed = null }, modifier)
+    }
     val isLying = isLying
     BoxWithConstraints(Modifier.fillMaxSize().background(AppTheme.color.background).systemBarsPadding().padding(12.dp)) {
         val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
         // a half of a split screen has no place for everything, there the words give way
         val smallest = minOf(maxWidth, maxHeight) / 2
         if (isLying) {
-            val side = minOf(maxHeight, maxOf(maxWidth - WordsWidth, smallest))
+            val side = minOf(maxHeight, maxOf(maxWidth - WordsWidth * fontScale, smallest))
             val hasRule = maxHeight >= LyingWordsHeight * fontScale
             Row(Modifier.fillMaxSize(), Arrangement.spacedBy(20.dp), Alignment.CenterVertically) {
                 field(Modifier.size(side))
                 Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(14.dp)) {
                     Top(state, hasRule)
-                    words(Modifier.weight(1f))
+                    words(side, Modifier.weight(1f))
                 }
             }
         } else {
@@ -125,14 +128,14 @@ internal fun XoScreen(state: XoViewModel.State, actions: XoActions) {
             Column(Modifier.fillMaxSize(), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) {
                 Top(state, hasRule = true)
                 field(Modifier.size(side * share))
-                words(Modifier.weight(1f))
+                words(side, Modifier.weight(1f))
             }
         }
     }
 }
 
 /** What the words take beside the field and over and under it: the field gets the rest. */
-private val WordsWidth = 300.dp
+private val WordsWidth = 360.dp
 private val WordsHeight = 330.dp
 
 /** All the words with the rule and the button, one under another */
@@ -150,13 +153,13 @@ private fun ColumnScope.Top(state: XoViewModel.State, hasRule: Boolean) {
 
 /** Whose move it is and the buttons, at the end - the result */
 @Composable
-private fun Words(state: XoViewModel.State, actions: XoActions, zoomed: Boolean, onBack: () -> Unit, modifier: Modifier) {
+private fun Words(state: XoViewModel.State, actions: XoActions, zoomed: Boolean, canZoom: Boolean, onBack: () -> Unit, modifier: Modifier) {
     AnimatedContent(targetState = state, modifier = modifier, contentKey = { it.result != null }, transitionSpec = { stageChange() }, label = "xo") { shown ->
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             if (shown.result != null) {
                 XoEnd(shown, actions)
             } else {
-                Status(shown, zoomed, onBack)
+                Status(shown, zoomed, canZoom, onBack)
                 Spacer(Modifier.weight(1f))
                 Bottom(shown, actions)
             }
@@ -221,7 +224,8 @@ private fun PlayerCard(name: String, mark: Mark, paper: Boolean, active: Boolean
         horizontalArrangement = Arrangement.spacedBy(8.dp, if (paper) Alignment.Start else Alignment.End),
     ) {
         if (paper) MarkAvatar(mark)
-        Column(horizontalAlignment = if (paper) Alignment.Start else Alignment.End) {
+        // the words give way to the avatar, not the other way round
+        Column(Modifier.weight(1f, fill = false), horizontalAlignment = if (paper) Alignment.Start else Alignment.End) {
             Text(name, color = if (paper) Ink else XoLight, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(side, color = sideColor, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
@@ -238,7 +242,7 @@ private fun MarkAvatar(mark: Mark) {
 
 /** Whose move and where; under it how to zoom a board in or back to the field */
 @Composable
-private fun Status(state: XoViewModel.State, zoomed: Boolean, onBack: () -> Unit) {
+private fun Status(state: XoViewModel.State, zoomed: Boolean, canZoom: Boolean, onBack: () -> Unit) {
     val game = state.game
     val peer = state.peerName
     val text = when {
@@ -257,7 +261,7 @@ private fun Status(state: XoViewModel.State, zoomed: Boolean, onBack: () -> Unit
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.pressClickable(onClick = onBack).clip(RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
             )
-            state.myTurn && state.drawOffer != DrawOffer.RECEIVED -> Text(stringResource(Res.string.xo_zoom_hint), color = XoLightDim, fontSize = 12.sp)
+            canZoom && state.myTurn && state.drawOffer != DrawOffer.RECEIVED -> Text(stringResource(Res.string.xo_zoom_hint), color = XoLightDim, fontSize = 12.sp)
         }
     }
 }

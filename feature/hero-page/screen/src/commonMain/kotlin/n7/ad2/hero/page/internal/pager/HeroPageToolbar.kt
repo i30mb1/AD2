@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
@@ -149,7 +150,9 @@ internal fun HeroBanner(
         Column(
             modifier = Modifier
                 .padding(start = 16.dp, top = 58.dp)
-                .width(300.dp)
+                // on a phone the words end before the face of the hero, a wide screen has place for all of them
+                .widthIn(min = 300.dp)
+                .fillMaxWidth(0.76f)
                 .then(fadeOut),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {

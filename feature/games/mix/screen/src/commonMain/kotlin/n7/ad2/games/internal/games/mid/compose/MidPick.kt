@@ -18,7 +18,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -103,7 +106,14 @@ private fun HeroCard(hero: MidHero, isSelected: Boolean, isEnabled: Boolean, onC
             modifier = Modifier.fillMaxWidth().aspectRatio(2f).clip(RoundedCornerShape(10.dp)),
         )
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(hero.name, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f), maxLines = 1)
+            // a long name on a narrow card is written smaller, not cut
+            BasicText(
+                text = hero.name,
+                style = LocalTextStyle.current.merge(color = Ink, fontWeight = FontWeight.ExtraBold),
+                modifier = Modifier.weight(1f).padding(end = 4.dp),
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 13.sp),
+            )
             Text(stringResource(if (hero.projectileSpeed > 0) Res.string.mid_ranged else Res.string.mid_melee), color = InkDim, fontSize = 11.sp)
         }
         Stat(stringResource(Res.string.mid_damage), hero.damage.toString())

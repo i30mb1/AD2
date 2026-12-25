@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -129,13 +130,18 @@ private fun ColumnScope.MidPlay(state: MidViewModel.State, sim: LaneSim, elapsed
     if (isLying) {
         Row(Modifier.weight(1f), Arrangement.spacedBy(16.dp)) {
             Lane(state, sim, now, elapsedMs, secondsToStart, actions, Modifier.weight(1f))
-            Column(Modifier.width(280.dp).fillMaxHeight(), Arrangement.SpaceBetween) {
-                Hud(state, sim, now)
+            // the names beside the lane grow with the text of the phone, the lane keeps the rest
+            Column(Modifier.width(280.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)).fillMaxHeight(), Arrangement.SpaceBetween) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // there is little width beside the lane: the time stands over the sides, their names need it all
+                    LaneTime(sim, now, Modifier.fillMaxWidth())
+                    Hud(state)
+                }
                 FeedbackBar(state.feedback)
             }
         }
     } else {
-        Hud(state, sim, now)
+        Hud(state) { LaneTime(sim, now) }
         Lane(state, sim, now, elapsedMs, secondsToStart, actions, Modifier.weight(1f).padding(vertical = 10.dp))
         FeedbackBar(state.feedback)
     }
@@ -154,10 +160,8 @@ private fun Lane(state: MidViewModel.State, sim: LaneSim, now: () -> Long, elaps
 }
 
 @Composable
-private fun Hud(state: MidViewModel.State, sim: LaneSim, now: () -> Long) {
+private fun Hud(state: MidViewModel.State, middle: @Composable () -> Unit = {}) {
     val match = state.match
-    val wave by remember(sim, now) { derivedStateOf { (sim.creeps.lastOrNull { it.spawnAt <= now() }?.wave ?: 0) + 1 } }
-    val seconds by remember(now) { derivedStateOf { (now().coerceAtLeast(0) / 1000).toInt() } }
     val myLabel = when (state.mode) {
         GameMode.COOP -> stringResource(Res.string.mid_team, state.peerName.orEmpty())
         else -> stringResource(Res.string.mid_you)
@@ -169,10 +173,7 @@ private fun Hud(state: MidViewModel.State, sim: LaneSim, now: () -> Long) {
     }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         HudSide(state.myHero, myLabel, match.lastHits(state.mySide), match.denies(state.mySide), MeColor, alignEnd = false, Modifier.weight(1f))
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(stringResource(Res.string.mid_wave, wave.coerceAtMost(LaneSim.WAVES), LaneSim.WAVES), color = DimColor, fontSize = 11.sp)
-            Text(minutes(seconds.toLong()), color = AppTheme.color.textColor, fontSize = 15.sp, fontWeight = FontWeight.Bold, style = Digits)
-        }
+        middle()
         if (state.training) {
             Text(opponentLabel, color = DimColor, fontSize = 13.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
         } else {
@@ -181,16 +182,28 @@ private fun Hud(state: MidViewModel.State, sim: LaneSim, now: () -> Long) {
     }
 }
 
+/** The wave and how long the lane goes */
+@Composable
+private fun LaneTime(sim: LaneSim, now: () -> Long, modifier: Modifier = Modifier) {
+    val wave by remember(sim, now) { derivedStateOf { (sim.creeps.lastOrNull { it.spawnAt <= now() }?.wave ?: 0) + 1 } }
+    val seconds by remember(now) { derivedStateOf { (now().coerceAtLeast(0) / 1000).toInt() } }
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(stringResource(Res.string.mid_wave, wave.coerceAtMost(LaneSim.WAVES), LaneSim.WAVES), color = DimColor, fontSize = 11.sp)
+        Text(minutes(seconds.toLong()), color = AppTheme.color.textColor, fontSize = 15.sp, fontWeight = FontWeight.Bold, style = Digits)
+    }
+}
+
 /** A side in the header: hero portrait, name, last hits and denies */
 @Composable
 private fun HudSide(hero: MidHero?, label: String, lastHits: Int, denies: Int, color: Color, alignEnd: Boolean, modifier: Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, if (alignEnd) Alignment.End else Alignment.Start)) {
         if (!alignEnd) HeroAvatar(hero, color)
-        Column(horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start) {
+        // the words give way to the portrait, not the other way round
+        Column(Modifier.weight(1f, fill = false), horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start) {
             Text(label, color = DimColor, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.Bottom) {
                 RollingNumber(lastHits, format = Int::toString) { Text(it, color = AppTheme.color.textColor, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, style = Digits) }
-                Text(" / $denies", color = DimColor, fontSize = 13.sp, fontWeight = FontWeight.Bold, style = Digits)
+                Text(" / $denies", color = DimColor, fontSize = 13.sp, fontWeight = FontWeight.Bold, style = Digits, maxLines = 1, softWrap = false)
             }
         }
         if (alignEnd) HeroAvatar(hero, color)
