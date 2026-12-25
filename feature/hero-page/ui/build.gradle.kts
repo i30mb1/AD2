@@ -16,12 +16,10 @@ dependencies {
     implementation(projects.core.repositories)
     implementation(projects.core.logger.appLogger)
     implementation(projects.core.navigator)
-    implementation(projects.core.spanParser)
-    implementation(projects.core.mediaPlayer)
     implementation(projects.core.ui)
 
     implementation(projects.feature.heroes.domain.api)
-    implementation(projects.feature.heroPage.domain.api)
+    implementation(projects.feature.heroPage.screen)
     ksp(libs.daggerAnnotation)
 
     testImplementation(libs.test.junit.kotlin)

@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorFilter
@@ -45,7 +46,7 @@ private fun remembered(path: String, picture: ImageBitmap) {
 private class Search(val picture: ImageBitmap?, val isOver: Boolean = picture != null)
 
 @Composable
-actual fun Picture(source: String, contentDescription: String?, modifier: Modifier, contentScale: ContentScale, colorFilter: ColorFilter?, placeholder: Painter?, error: Painter?) {
+actual fun Picture(source: String, contentDescription: String?, modifier: Modifier, contentScale: ContentScale, alignment: Alignment, colorFilter: ColorFilter?, placeholder: Painter?, error: Painter?) {
     val place = source.removePrefix(ASSETS)
     val search by produceState(Search(pictures[place]), place) {
         val picture = pictures[place] ?: withContext(Dispatchers.IO) { if (':' in place) fromInternet(place) else readPicture(assetFile(place)) }?.also { remembered(place, it) }
@@ -53,7 +54,7 @@ actual fun Picture(source: String, contentDescription: String?, modifier: Modifi
     }
     val bitmap = search.picture
     val painter = if (bitmap != null) remember(bitmap) { smooth(bitmap) } else if (search.isOver) error else placeholder
-    if (painter == null) Box(modifier) else Image(painter, contentDescription, modifier, contentScale = contentScale, colorFilter = colorFilter)
+    if (painter == null) Box(modifier) else Image(painter, contentDescription, modifier, alignment = alignment, contentScale = contentScale, colorFilter = colorFilter)
 }
 
 /** The pictures are bigger than their places: without it their edges are jagged. */

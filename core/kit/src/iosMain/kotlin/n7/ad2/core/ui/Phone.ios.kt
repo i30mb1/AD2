@@ -15,9 +15,12 @@ import platform.Foundation.NSCalendar
 import platform.Foundation.NSCalendarUnitDay
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
+import platform.Foundation.NSDateFormatterMediumStyle
+import platform.Foundation.NSLocale
 import platform.Foundation.NSNumber
 import platform.Foundation.NSNumberFormatter
 import platform.Foundation.NSNumberFormatterDecimalStyle
+import platform.Foundation.NSNumberFormatterRoundHalfUp
 import platform.Foundation.dateWithTimeIntervalSince1970
 
 /** The swipe from the edge of the screen. */
@@ -47,6 +50,16 @@ actual fun goldText(gold: Int): String = remember(gold) {
     formatter.stringFromNumber(NSNumber(int = gold)) ?: "$gold"
 }
 
+actual fun fixedText(value: Double, digits: Int): String {
+    val formatter = NSNumberFormatter().apply {
+        numberStyle = NSNumberFormatterDecimalStyle
+        minimumFractionDigits = digits.toULong()
+        maximumFractionDigits = digits.toULong()
+        roundingMode = NSNumberFormatterRoundHalfUp
+    }
+    return formatter.stringFromNumber(NSNumber(double = value)) ?: "$value"
+}
+
 actual fun daysSince(millis: Long): Int {
     val calendar = NSCalendar.currentCalendar
     val from = calendar.startOfDayForDate(date(millis))
@@ -58,5 +71,18 @@ actual fun daysSince(millis: Long): Int {
 actual fun dateText(millis: Long): String = remember(millis) {
     NSDateFormatter().apply { setLocalizedDateFormatFromTemplate("dMMMM") }.stringFromDate(date(millis))
 }
+
+@Composable
+actual fun shortDayText(day: String): String = remember(day) {
+    // the numbers of the file do not depend on the calendar and the language of the phone
+    val file = NSDateFormatter().apply {
+        locale = NSLocale("en_US_POSIX")
+        dateFormat = "yyyy-MM-dd"
+    }
+    file.dateFromString(day)?.let { NSDateFormatter().apply { setLocalizedDateFormatFromTemplate("dMMM") }.stringFromDate(it) } ?: day
+}
+
+actual fun fullDateText(millis: Long): String =
+    NSDateFormatter().apply { dateStyle = NSDateFormatterMediumStyle }.stringFromDate(date(millis))
 
 private fun date(millis: Long) = NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)

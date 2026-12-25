@@ -15,9 +15,19 @@ expect fun rememberAssetReader(): (path: String) -> String?
 @Composable
 expect fun goldText(gold: Int): String
 
+/** "52.6": exactly [digits] after the point, as they write it in the language of the phone. */
+expect fun fixedText(value: Double, digits: Int): String
+
 /** How many midnights have passed since [millis]. */
 expect fun daysSince(millis: Long): Int
 
 /** "15 November" as they write it in the language of the phone. */
 @Composable
 expect fun dateText(millis: Long): String
+
+/** "Dec 24" of a day that is written as "2026-12-24". */
+@Composable
+expect fun shortDayText(day: String): String
+
+/** "Nov 15, 2026" as they write it in the language of the phone. */
+expect fun fullDateText(millis: Long): String

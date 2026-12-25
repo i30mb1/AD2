@@ -52,9 +52,9 @@ import n7.ad2.core.ui.compose.view.FilterChip
 import n7.ad2.core.ui.compose.view.SectionTitle
 import n7.ad2.core.ui.compose.view.StyleKit
 import n7.ad2.feature.hero.page.ui.R
+import n7.ad2.hero.page.api.foldsHeroBanner
 import n7.ad2.hero.page.internal.common.keepsSidewaysDrag
 import n7.ad2.hero.page.internal.pager.LocalResponsesLanguage
-import n7.ad2.hero.page.internal.pager.foldsHeroBanner
 import n7.ad2.hero.page.internal.responses.components.ResponseActionsSheet
 import n7.ad2.hero.page.internal.responses.components.ResponseBodyItem
 import n7.ad2.hero.page.internal.responses.domain.vo.VOResponse

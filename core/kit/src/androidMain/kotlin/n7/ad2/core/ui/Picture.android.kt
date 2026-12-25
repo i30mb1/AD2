@@ -2,6 +2,7 @@ package n7.ad2.core.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.painter.Painter
@@ -14,8 +15,8 @@ import coil.request.ImageRequest
 import coil.size.Size
 
 @Composable
-actual fun Picture(source: String, contentDescription: String?, modifier: Modifier, contentScale: ContentScale, colorFilter: ColorFilter?, placeholder: Painter?, error: Painter?) =
-    AsyncImage(if (':' in source) source else ASSETS + source, contentDescription, modifier, placeholder, error, contentScale = contentScale, colorFilter = colorFilter)
+actual fun Picture(source: String, contentDescription: String?, modifier: Modifier, contentScale: ContentScale, alignment: Alignment, colorFilter: ColorFilter?, placeholder: Painter?, error: Painter?) =
+    AsyncImage(if (':' in source) source else ASSETS + source, contentDescription, modifier, placeholder, error, alignment = alignment, contentScale = contentScale, colorFilter = colorFilter)
 
 @Composable
 actual fun rememberRender(url: String): Render {
