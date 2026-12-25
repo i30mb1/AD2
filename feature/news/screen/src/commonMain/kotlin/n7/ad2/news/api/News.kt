@@ -34,13 +34,17 @@ interface NewsPosts {
 fun NewsList(posts: NewsPosts, filter: NewsFilter, onFilter: (filter: NewsFilter) -> Unit, onPost: (id: String) -> Unit, openPart: () -> Float = { 1f }) =
     NewsScreen(posts, filter, onFilter, onPost, openPart)
 
-/** The list of the news right from the internet, for the iPhone. */
+/**
+ * The list of the news right from the internet, for the iPhone.
+ *
+ * @param openPart 0 leaves no room for the clock of the phone: there is something else above the list
+ */
 @Composable
-fun NewsList(viewModel: NewsFeedViewModel, onPost: (id: String) -> Unit) {
+fun NewsList(viewModel: NewsFeedViewModel, onPost: (id: String) -> Unit, openPart: () -> Float = { 1f }) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val posts = remember(viewModel, state.posts) { LoadedPosts(state.posts, onEndNear = viewModel::loadMore) }
     Box {
-        NewsList(posts, state.filter, viewModel::setFilter, onPost)
+        NewsList(posts, state.filter, viewModel::setFilter, onPost, openPart)
         if (state.posts.isEmpty()) {
             when {
                 state.isLoading -> LoadingScreen()

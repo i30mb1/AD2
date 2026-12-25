@@ -9,7 +9,8 @@ kotlin {
             implementation(projects.core.kit)
             api(projects.feature.companion.screen)
             api(projects.feature.games.mix.screen)
-            implementation(projects.feature.heroPage.screen)
+            api(projects.feature.heroPage.screen)
+            api(projects.feature.streams.screen)
             implementation(projects.feature.heroes.domain.api)
             implementation(projects.feature.heroes.domain.data)
             implementation(projects.feature.heroes.screen)
@@ -20,6 +21,7 @@ kotlin {
             implementation(projects.feature.news.domain.api)
             implementation(projects.feature.news.domain.data)
             implementation(projects.feature.news.screen)
+            implementation(projects.feature.tournaments.screen)
 
             api(libs.cmpFoundation)
             api(libs.cmpUi)

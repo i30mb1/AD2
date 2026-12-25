@@ -52,8 +52,13 @@
 	<!-- 120 pictures a second where the screen can do it; Compose does not start without this key. -->
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
-	<!-- The computer with Dota sends the match to the phone over the home network. -->
+	<!-- The computer with Dota sends the match to the phone, the games are played with those in the same network. -->
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Dota on your computer sends the match to this phone over your Wi-Fi.</string>
+	<string>Dota on your computer sends the match to this phone, and players in the same Wi-Fi find each other for the games.</string>
+	<!-- The games find the players nearby by this name, Android has the same one. -->
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_websocket._tcp</string>
+	</array>
 </dict>
 </plist>

@@ -13,10 +13,14 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import n7.ad2.core.ui.SoundPlayer
 import n7.ad2.games.api.GamesFactory
 import n7.ad2.games.api.gamesFactory
+import n7.ad2.hero.page.api.responseFiles as documents
+import n7.ad2.hero.page.api.responsesPhone as replies
 import n7.ad2.heroes.domain.usecase.GetHeroByNameUseCase
 import n7.ad2.heroes.domain.usecase.GetHeroDescriptionUseCase
 import n7.ad2.heroes.domain.usecase.GetHeroesUseCase
 import n7.ad2.sections.api.SectionsPhone
+import n7.ad2.streams.api.streamPlayer as newPlayer
+import n7.ad2.streams.api.streamsPhone
 import okio.ByteString.Companion.toByteString
 import okio.FileSystem
 import okio.IOException
@@ -26,11 +30,12 @@ import platform.Foundation.NSBundle
 import platform.Foundation.NSHTTPURLResponse
 import platform.Foundation.NSLog
 import platform.Foundation.NSURL
-import platform.Foundation.NSURLRequest
+import platform.Foundation.NSMutableURLRequest
 import platform.Foundation.NSURLRequestUseProtocolCachePolicy
 import platform.Foundation.NSURLSession
 import platform.Foundation.NSUserDefaults
 import platform.Foundation.dataTaskWithRequest
+import platform.Foundation.setValue
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIViewController
 import platform.UIKit.popoverPresentationController
@@ -61,9 +66,10 @@ internal class Phone(private val window: () -> UIViewController?) : SectionsPhon
 
     override fun has(path: String): Boolean = FileSystem.SYSTEM.exists(file(path))
 
-    override suspend fun load(url: String): String = suspendCancellableCoroutine { answer ->
+    override suspend fun load(url: String, userAgent: String?): String = suspendCancellableCoroutine { answer ->
         val address = NSURL.URLWithString(url) ?: throw IOException("a broken address $url")
-        val request = NSURLRequest(address, NSURLRequestUseProtocolCachePolicy, TIMEOUT)
+        val request = NSMutableURLRequest(address, NSURLRequestUseProtocolCachePolicy, TIMEOUT)
+        userAgent?.let { request.setValue(it, forHTTPHeaderField = "User-Agent") }
         val task = NSURLSession.sharedSession.dataTaskWithRequest(request) { data, response, error ->
             val code = (response as? NSHTTPURLResponse)?.statusCode
             when {
@@ -87,6 +93,13 @@ internal class Phone(private val window: () -> UIViewController?) : SectionsPhon
         soundJob?.cancel()
         sound.release()
     }
+
+    // ---- the replies and the streams
+
+    override val responseFiles = documents()
+    override val responsesPhone = replies(window)
+    override val streams = streamsPhone()
+    override fun streamPlayer() = newPlayer()
 
     // ---- the rest
 

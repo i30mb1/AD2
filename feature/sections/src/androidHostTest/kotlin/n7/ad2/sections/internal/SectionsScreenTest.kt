@@ -19,7 +19,9 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import java.io.IOException
 import n7.ad2.sections.api.SectionsApp
+import n7.ad2.tournaments.domain.TournamentsData
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -33,8 +35,14 @@ internal class SectionsScreenTest {
 
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private val phone = PhoneFake()
+    private val phone = PhoneFake(answer = ::answer)
     private val app by lazy { SectionsApp(phone) }
+
+    private fun answer(url: String): String = when {
+        "helix/streams" in url -> """{"data":[{"id":"1","user_login":"topson","user_name":"Topson","title":"mid only","viewer_count":321}]}"""
+        "dota2.ru/esport/matches" in url -> MATCHES
+        else -> throw IOException("no internet")
+    }
 
     private fun open() = compose.setContent { SectionsScreen(app) { Text("the match is here") } }
 
@@ -130,6 +138,44 @@ internal class SectionsScreenTest {
     }
 
     @Test
+    fun `the matches and the streams are beside the news and stay picked`() {
+        open()
+        tab("News").performClick()
+        tab("Tournaments").performClick()
+        wait("Team Spirit")
+        assertEquals(TournamentsData.USER_AGENT, phone.loaded.last().second)
+        tab("Streams").performClick()
+        wait("Topson")
+        tab("Heroes").performClick()
+        tab("News").performClick()
+        wait("Topson")
+    }
+
+    @Test
+    fun `a stream is opened over the list and its player is let go with the page`() {
+        open()
+        tab("News").performClick()
+        tab("Streams").performClick()
+        wait("Topson")
+        compose.onNodeWithText("Topson", substring = true).performClick()
+        wait("the video")
+        compose.onAllNodesWithText("My match").assertCountEquals(0)
+        compose.runOnUiThread { app.route.back() }
+        wait("Topson")
+        assertEquals("release", phone.players.last())
+    }
+
+    @Test
+    fun `the replies are a tab of the hero`() {
+        open()
+        compose.runOnUiThread { app.route.open(Page.Hero("Axe")) }
+        wait("Berserker's Call")
+        tab("Sounds").performClick()
+        wait("Axe")
+        compose.onNode(hasText("RU")).assertIsDisplayed()
+    }
+
+    @Test
     fun `a game is opened from its section`() {
         phone.section = "games"
         // the pictures of the games are never still
@@ -142,3 +188,11 @@ internal class SectionsScreenTest {
         compose.onAllNodesWithText("My match").assertCountEquals(0)
     }
 }
+
+private const val MATCHES = """
+<div class="list-match-item">
+<a class="cybersport-matches__matches-match-wrap" href="/esport/matches/1/">
+<div class="cybersport-matches__matches-block-left"><span class="cybersport-matches__matches-name">Team Spirit</span></div>
+<div class="cybersport-matches__matches-time"><div class="live"><span>1</span></div></div>
+<div class="cybersport-matches__matches-block-right"><span class="cybersport-matches__matches-name">Tundra</span></div>
+</a></div>"""

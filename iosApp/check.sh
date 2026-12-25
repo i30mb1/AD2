@@ -55,6 +55,10 @@ look_around() {
     look "$1items" ITEMS ""
     look "$1item" ITEMS item/battle_fury
     look "$1news" NEWS ""
+    look "$1matches" NEWS part/TOURNAMENTS
+    look "$1streams" NEWS part/STREAMS
+    # a channel that is on day and night
+    look "$1stream" NEWS stream/monstercat
     look "$1games" GAMES ""
     look "$1game" GAMES game/invoker
 }

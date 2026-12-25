@@ -3,6 +3,8 @@ package n7.ad2.sections.api
 import kotlinx.coroutines.CoroutineDispatcher
 import n7.ad2.games.api.GamesFactory
 import n7.ad2.games.room.GameMode
+import n7.ad2.hero.page.api.ResponseFiles
+import n7.ad2.hero.page.api.ResponsesPhone
 import n7.ad2.heroes.domain.HeroesData
 import n7.ad2.heroes.domain.usecase.GetHeroByNameUseCase
 import n7.ad2.heroes.domain.usecase.GetHeroDescriptionUseCase
@@ -10,10 +12,15 @@ import n7.ad2.heroes.domain.usecase.GetHeroesUseCase
 import n7.ad2.items.domain.ItemsData
 import n7.ad2.news.api.newsFeedViewModel
 import n7.ad2.news.domain.NewsData
+import n7.ad2.sections.internal.NewsPart
 import n7.ad2.sections.internal.Page
 import n7.ad2.sections.internal.PageStores
 import n7.ad2.sections.internal.Route
 import n7.ad2.sections.internal.Section
+import n7.ad2.streams.api.StreamPlayer
+import n7.ad2.streams.api.Streams
+import n7.ad2.streams.api.StreamsPhone
+import n7.ad2.tournaments.domain.TournamentsData
 
 /** What the sections ask of the phone. */
 interface SectionsPhone {
@@ -30,13 +37,25 @@ interface SectionsPhone {
 
     fun has(path: String): Boolean
 
-    /** The text behind an address, it fails when there is none. */
-    suspend fun load(url: String): String
+    /**
+     * The text behind an address, it fails when there is none.
+     *
+     * @param userAgent a site may give another page to a phone, null - what the phone calls itself
+     */
+    suspend fun load(url: String, userAgent: String? = null): String
 
     /** The sound of an ability. [onEnd] is called when it is over or can not be played. */
     fun play(url: String, onEnd: () -> Unit)
 
     fun stop()
+
+    /** The replies of the heroes. */
+    val responseFiles: ResponseFiles
+    val responsesPhone: ResponsesPhone
+    val streams: StreamsPhone
+
+    /** A new one for every stream. */
+    fun streamPlayer(): StreamPlayer
 
     /** To any chat. */
     fun share(text: String)
@@ -53,21 +72,25 @@ class SectionsApp(internal val phone: SectionsPhone) {
         onSection = { phone.section = it.name },
     )
     internal val stores = PageStores()
-    internal val heroes = HeroesData(phone::read, phone::load, { phone.language }, phone.io, phone::log)
+    internal val heroes = HeroesData(phone::read, { phone.load(it) }, { phone.language }, phone.io, phone::log)
     internal val items = ItemsData(phone::read, phone.io)
-    internal val news = NewsData(phone::load, phone.io)
+    internal val news = NewsData({ phone.load(it) }, phone.io)
+    internal val tournaments = TournamentsData({ phone.load(it, TournamentsData.USER_AGENT) }, phone.io)
+    internal val streams = Streams(phone.streams, phone.io)
 
     /** One for the list and the articles opened from it. */
     internal val feed by lazy { newsFeedViewModel(news::loadPage) }
     internal val games by lazy { phone.games(heroes.getListedHeroes, heroes.getHeroByName, heroes.getDescription) }
 
-    /** What iosApp/check.sh looks at: "hero/Axe", "item/blink_dagger" or "game/xo". */
+    /** What iosApp/check.sh looks at: "hero/Axe", "item/blink_dagger", "game/xo", "stream/monstercat" or "part/STREAMS" of the news. */
     fun open(page: String) {
         val name = page.substringAfter('/')
         when (page.substringBefore('/')) {
             "hero" -> route.open(Page.Hero(name))
             "item" -> route.open(Page.Item(name))
             "game" -> route.openGame(name, GameMode.SOLO)
+            "stream" -> route.open(Page.Stream(name))
+            "part" -> route.newsPart = NewsPart.valueOf(name)
         }
     }
 }

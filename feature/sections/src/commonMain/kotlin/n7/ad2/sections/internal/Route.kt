@@ -9,11 +9,16 @@ import n7.ad2.games.room.GameMode
 /** In the order of the bar. */
 internal enum class Section { HEROES, ITEMS, MATCH, NEWS, GAMES }
 
+/** The news, the matches and the streams share one section: a bar of the iPhone has no room for more than five. */
+internal enum class NewsPart { NEWS, TOURNAMENTS, STREAMS }
+
 internal sealed interface Page {
     data class Root(val section: Section) : Page
     data class Hero(val name: String) : Page
     data class Item(val key: String) : Page
     data class Article(val id: String) : Page
+    data class Match(val url: String) : Page
+    data class Stream(val login: String) : Page
 
     /** @param number makes the same game that is played again a new page */
     data class Game(val id: String, val mode: GameMode, val isDaily: Boolean, val number: Int) : Page
@@ -24,6 +29,8 @@ internal class Route(start: Section, private val onSection: (Section) -> Unit) {
 
     var section by mutableStateOf(start)
         private set
+
+    var newsPart by mutableStateOf(NewsPart.NEWS)
 
     private val pages = Section.entries.associateWith { mutableStateListOf<Page>(Page.Root(it)) }
     private var games = 0

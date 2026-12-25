@@ -10,6 +10,8 @@ kotlin {
             implementation(projects.feature.sections)
             implementation(projects.core.kit)
             implementation(projects.feature.heroes.domain.api)
+            implementation(projects.feature.heroPage.screen)
+            implementation(projects.feature.streams.screen)
             implementation(libs.okio)
         }
     }

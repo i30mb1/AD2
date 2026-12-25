@@ -4,4 +4,6 @@
     <string name="section_match">Мой матч</string>
     <string name="section_news">Новости</string>
     <string name="section_games">Игры</string>
+    <string name="section_tournaments">Турниры</string>
+    <string name="section_streams">Стримы</string>
 </resources>
