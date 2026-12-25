@@ -4,6 +4,8 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import n7.ad2.games.api.Background
 import n7.ad2.games.api.GamesParty
@@ -16,13 +18,20 @@ private val FAREWELL = 1.seconds
 
 /**
  * The others would wait for a phone whose app is stopped. So a hidden app stays in the room for a glance at a message
- * and then leaves it by itself while it still can say so. All on the main thread.
+ * and then leaves it by itself while it still can say so. The screen stays lit in the room. All on the main thread.
  */
 internal class HiddenPlayer(private val party: GamesParty, private val background: Background, private val scope: CoroutineScope) {
 
     private var leaving: Job? = null
 
     init {
+        scope.launch {
+            try {
+                party.state.map { it.session != null }.distinctUntilChanged().collect(background::keepScreenOn)
+            } finally {
+                background.keepScreenOn(false)
+            }
+        }
         scope.launch { background.isHidden.collect { isHidden -> if (isHidden) onHidden() else leaving?.cancel() } }
     }
 

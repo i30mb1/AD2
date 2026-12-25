@@ -1,6 +1,9 @@
 package n7.ad2.tournaments.internal
 
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import n7.ad2.tournaments.domain.model.MatchStatus
 import n7.ad2.tournaments.domain.model.MatchTeam
 import n7.ad2.tournaments.domain.model.TournamentMatch
@@ -14,12 +17,17 @@ class MatchDaysTest {
 
     private val today = LocalDate(2026, 12, 31)
 
-    private fun match(time: String?, tournament: String = "DreamLeague") =
-        TournamentMatch("url-$time-$tournament", tournament, "", MatchTeam("A", ""), MatchTeam("B", ""), MatchStatus.UPCOMING, null, time)
+    private val zone = TimeZone.of("Europe/Moscow")
+
+    /** @param start in Moscow */
+    private fun match(start: String?, tournament: String = "DreamLeague") = TournamentMatch(
+        "url-$start-$tournament", tournament, "", MatchTeam("A", ""), MatchTeam("B", ""), MatchStatus.UPCOMING, null, null,
+        startSeconds = start?.let { LocalDateTime.parse(it).toInstant(zone).epochSeconds },
+    )
 
     @Test
     fun `upcoming matches are grouped by day in the order of the schedule`() {
-        val days = groupByDay(listOf(match("13:50 31.12"), match("16:00 31.12"), match("07:00 01.01"), match("09:00 03.01")), today)
+        val days = groupByDay(listOf(match("2026-12-31T13:50"), match("2026-12-31T16:00"), match("2027-01-01T07:00"), match("2027-01-03T09:00")), today, zone)
 
         assertEquals(listOf(MatchDay.Today, MatchDay.Tomorrow, MatchDay.Date("03.01")), days.map { it.day })
         assertEquals(listOf(2, 1, 1), days.map { it.matches.size })
@@ -27,14 +35,23 @@ class MatchDaysTest {
 
     @Test
     fun `the time of a match is shown without its date, the day title already says it`() {
-        val days = groupByDay(listOf(match("13:50 31.12")), today)
+        val days = groupByDay(listOf(match("2026-12-31T13:50")), today, zone)
 
         assertEquals("13:50", days.single().matches.single().hours)
     }
 
     @Test
+    fun `the time and the day are the ones of the phone`() {
+        val evening = listOf(match("2026-12-31T13:50"), match("2026-12-31T23:30"))
+
+        val days = groupByDay(evening, today, TimeZone.of("Asia/Vladivostok"))
+
+        assertEquals(listOf(MatchDay.Today to "20:50", MatchDay.Tomorrow to "06:30"), days.map { it.day to it.matches.single().hours })
+    }
+
+    @Test
     fun `a match without a start time is kept, in a group of its own after the dated ones`() {
-        val days = groupByDay(listOf(match(null), match("13:50 31.12")), today)
+        val days = groupByDay(listOf(match(null), match("2026-12-31T13:50")), today, zone)
 
         assertEquals(listOf(MatchDay.Today, MatchDay.Unknown), days.map { it.day })
     }

@@ -31,7 +31,8 @@ import n7.ad2.streams.internal.model.append
 import n7.ad2.streams.internal.model.toVO
 
 private const val INFO_REFRESH_MILLIS = 60_000L
-private const val CHAT_RETRY_MAX_MILLIS = 30_000L
+private const val VIDEO_RETRY_MILLIS = 2_000L
+private const val RETRY_MAX_MILLIS = 30_000L
 private const val CHAT_SUBSCRIPTION_TIMEOUT_MILLIS = 5_000L
 
 class StreamViewModel internal constructor(private val phone: StreamsPhone, private val api: TwitchApi, io: CoroutineDispatcher) : ViewModel() {
@@ -59,7 +60,7 @@ class StreamViewModel internal constructor(private val phone: StreamsPhone, priv
         .flatMapLatest { name ->
             twitchChat.messages(name)
                 .retryWhen { _, attempt ->
-                    delay((1_000L shl attempt.coerceAtMost(5).toInt()).coerceAtMost(CHAT_RETRY_MAX_MILLIS))
+                    delay((1_000L shl attempt.coerceAtMost(5).toInt()).coerceAtMost(RETRY_MAX_MILLIS))
                     true
                 }
         }
@@ -76,7 +77,7 @@ class StreamViewModel internal constructor(private val phone: StreamsPhone, priv
         _info.value = null
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            launch { attempt { _url.value = api.videoUrl(login) } }
+            launch { loadVideo(login) }
             // the viewers count changes all the time, Twitch updates it about once a minute
             while (true) {
                 attempt { _info.value = api.stream(login)?.toVO() }
@@ -85,13 +86,24 @@ class StreamViewModel internal constructor(private val phone: StreamsPhone, priv
         }
     }
 
+    /** The page is black without it, so it is asked for until it comes. */
+    private suspend fun loadVideo(login: String) {
+        var pause = VIDEO_RETRY_MILLIS
+        while (!attempt { _url.value = api.videoUrl(login) }) {
+            delay(pause)
+            pause = (pause * 2).coerceAtMost(RETRY_MAX_MILLIS)
+        }
+    }
+
     /** Without an answer the page stays as it is. */
-    private suspend fun attempt(action: suspend () -> Unit) = try {
+    private suspend fun attempt(action: suspend () -> Unit): Boolean = try {
         action()
+        true
     } catch (error: CancellationException) {
         throw error
     } catch (_: Exception) {
         // there is nothing to show about it
+        false
     }
 
     internal fun setChatMode(mode: ChatMode) {

@@ -3,6 +3,7 @@ package n7.ad2.streams.api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CoroutineDispatcher
 import n7.ad2.streams.internal.StreamsScreen
@@ -16,7 +17,7 @@ class Streams(private val phone: StreamsPhone, private val io: CoroutineDispatch
 
     private val api = TwitchApi(phone, io)
 
-    fun listViewModel() = StreamsViewModel(api::streams)
+    fun listViewModel() = StreamsViewModel(loadPage = api::streams)
 
     fun pageViewModel() = StreamViewModel(phone, api, io)
 
@@ -32,6 +33,10 @@ class Streams(private val phone: StreamsPhone, private val io: CoroutineDispatch
 fun StreamsList(viewModel: StreamsViewModel, onStream: (login: String) -> Unit, openPart: () -> Float = { 1f }) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val language by viewModel.language.collectAsStateWithLifecycle()
+    LifecycleStartEffect(viewModel) {
+        viewModel.refresh()
+        onStopOrDispose { }
+    }
     StreamsScreen(state, language, viewModel::setLanguage, onStream, viewModel::loadMore, viewModel::retry, openPart)
 }
 

@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import n7.ad2.core.ui.compose.view.ErrorScreen
 import n7.ad2.core.ui.compose.view.LoadingScreen
@@ -42,6 +43,10 @@ fun NewsList(posts: NewsPosts, filter: NewsFilter, onFilter: (filter: NewsFilter
 @Composable
 fun NewsList(viewModel: NewsFeedViewModel, onPost: (id: String) -> Unit, openPart: () -> Float = { 1f }) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LifecycleStartEffect(viewModel) {
+        viewModel.refresh()
+        onStopOrDispose { }
+    }
     val posts = remember(viewModel, state.posts) { LoadedPosts(state.posts, onEndNear = viewModel::loadMore) }
     Box {
         NewsList(posts, state.filter, viewModel::setFilter, onPost, openPart)
@@ -62,7 +67,7 @@ fun ArticlePage(viewModel: ArticleViewModel, onBack: () -> Unit) {
 }
 
 /** @param loadPage fails when there is no internet, pages are counted from 1, an empty one is after the last */
-fun newsFeedViewModel(loadPage: suspend (page: Int) -> List<News>) = NewsFeedViewModel(loadPage)
+fun newsFeedViewModel(loadPage: suspend (page: Int) -> List<News>) = NewsFeedViewModel(loadPage = loadPage)
 
 /** @param getPost what the list knows about the post */
 fun articleViewModel(getPost: suspend () -> News, getArticle: GetArticleUseCase) = ArticleViewModel(getPost, getArticle)

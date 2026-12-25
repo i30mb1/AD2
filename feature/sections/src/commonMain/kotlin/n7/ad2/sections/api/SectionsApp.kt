@@ -67,11 +67,15 @@ interface SectionsPhone {
 /** Lives as long as the app: the system may make the window anew. */
 class SectionsApp(internal val phone: SectionsPhone) {
 
+    internal val stores = PageStores()
     internal val route = Route(
         start = Section.entries.find { it.name.equals(phone.section, ignoreCase = true) } ?: Section.HEROES,
-        onSection = { phone.section = it.name },
+        onSection = { section ->
+            phone.section = section.name
+            // the list of the games holds the room: the others would wait for a player who looks at something else
+            if (section != Section.GAMES) stores.reset(Page.Root(Section.GAMES))
+        },
     )
-    internal val stores = PageStores()
     internal val heroes = HeroesData(phone::read, { phone.load(it) }, { phone.language }, phone.io, phone::log)
     internal val items = ItemsData(phone::read, phone.io)
     internal val news = NewsData({ phone.load(it) }, phone.io)

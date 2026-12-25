@@ -18,6 +18,7 @@ internal const val ASSETS = "file:///android_asset/"
  * @param source a file that comes with the app, by its path inside of core/database/src/main/assets or by its whole address, or a picture in the internet
  * @param placeholder is there until the picture comes
  * @param error stays when it never does
+ * @param isChanging the address stays and the picture behind it does not: one older than a few minutes is loaded again. Android is told it by the server
  */
 @Composable
 expect fun Picture(
@@ -29,6 +30,7 @@ expect fun Picture(
     colorFilter: ColorFilter? = null,
     placeholder: Painter? = null,
     error: Painter? = null,
+    isChanging: Boolean = false,
 )
 
 @Composable

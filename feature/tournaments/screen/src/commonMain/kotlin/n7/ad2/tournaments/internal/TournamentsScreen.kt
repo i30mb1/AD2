@@ -53,10 +53,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.time.Clock
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.todayIn
 import n7.ad2.core.ui.Picture
 import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.core.ui.compose.view.ErrorScreen
@@ -94,7 +93,7 @@ internal fun TournamentsScreen(
     when (state) {
         is TournamentsViewModel.State.Loading -> LoadingScreen()
         is TournamentsViewModel.State.Error -> ErrorScreen(state.error, onRetryClicked)
-        is TournamentsViewModel.State.Content -> MatchesList(state.matches, onMatchClicked, openPart)
+        is TournamentsViewModel.State.Content -> MatchesList(state.matches, state.today, onMatchClicked, openPart)
     }
 }
 
@@ -103,7 +102,7 @@ internal fun TournamentsScreen(
  * close the list: the three statuses look different because people come for different things in each.
  */
 @Composable
-private fun MatchesList(matches: List<TournamentMatch>, onMatchClicked: (TournamentMatch) -> Unit, openPart: () -> Float) {
+private fun MatchesList(matches: List<TournamentMatch>, today: LocalDate, onMatchClicked: (TournamentMatch) -> Unit, openPart: () -> Float) {
     val state = rememberLazyListState()
     val scope = rememberCoroutineScope()
     // null shows every status
@@ -113,7 +112,7 @@ private fun MatchesList(matches: List<TournamentMatch>, onMatchClicked: (Tournam
     val insetsBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val padding = remember(insetsTop, insetsBottom, openPart) { MenuPadding(insetsTop, insetsBottom, openPart) }
     val live = remember(matches) { matches.filter { it.status == MatchStatus.LIVE } }
-    val days = remember(matches) { groupByDay(matches.filter { it.status == MatchStatus.UPCOMING }, Clock.System.todayIn(TimeZone.currentSystemDefault())) }
+    val days = remember(matches, today) { groupByDay(matches.filter { it.status == MatchStatus.UPCOMING }, today, TimeZone.currentSystemDefault()) }
     val finished = remember(matches) { matches.filter { it.status == MatchStatus.FINISHED } }
     val colors = remember(matches) { tournamentColors(matches.map { it.tournament }, tournamentPalette.size) }
     fun colorOf(match: TournamentMatch): Color = tournamentPalette[colors[match.tournament] ?: 0]

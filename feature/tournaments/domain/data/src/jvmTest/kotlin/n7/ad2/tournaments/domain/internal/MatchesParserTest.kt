@@ -35,7 +35,7 @@ class MatchesParserTest {
     private val upcoming = item(2, """<div class="time"> 13:50 30.10 </div>""")
     private val finished = item(3, """<span class="score"> 2:1     </span>""", mobileTime = "<span>2 час. назад</span>")
 
-    private fun parse(vararg items: String) = MatchesParser.parse("<html><body>${items.joinToString("\n")}</body></html>")
+    private fun parse(vararg items: String) = MatchesParser.parse("<html><body>${items.joinToString("\n")}</body></html>", nowSeconds = 1_793_300_000)
 
     @Test
     fun `a match has its address, its tournament and its teams`() {
@@ -49,9 +49,21 @@ class MatchesParserTest {
                 status = MatchStatus.UPCOMING,
                 score = null,
                 time = "13:50 30.10",
+                startSeconds = 1_793_357_400,
             ),
             parse(upcoming).single(),
         )
+    }
+
+    /** The site writes the time of Moscow and no year. */
+    @Test
+    fun `the year of a match is the one that brings it closest to now`() {
+        fun start(time: String, now: Long) = MatchesParser.parse(item(2, """<div class="time">$time</div>"""), now).single().startSeconds
+        val christmas = 1_798_210_800L
+        assertEquals(christmas, start("18:00 25.12", now = christmas - 1920))
+        assertEquals("the first of January is the next year", christmas + 7 * 86_400, start("18:00 01.01", now = christmas))
+        assertEquals("the last evening is the year before", christmas + 6 * 86_400, start("18:00 31.12", now = christmas + 8 * 86_400))
+        assertEquals(listOf(null, null, null), listOf("18:00", "25:00 25.12", "18:00 31.02").map { start(it, christmas) })
     }
 
     @Test

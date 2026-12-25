@@ -19,7 +19,7 @@ import n7.ad2.tournaments.domain.model.PastMatch
 
 /**
  * The match page of dota2.ru embeds all its data as `window.matchData = {...}`; reading it is much more
- * stable than reading the markup.
+ * stable than reading the markup. A match that has not begun has no such data, its page is read by [MatchMarkupParser].
  */
 internal object MatchDetailsParser {
 
@@ -33,6 +33,7 @@ internal object MatchDetailsParser {
     private val twitchChannelRegex = Regex("""twitch\.tv/.*[?&]channel=([A-Za-z0-9_]+)""")
 
     fun parse(url: String, html: String, nowSeconds: Long = Clock.System.now().epochSeconds): MatchDetails {
+        if (MARKER !in html) return MatchMarkupParser.parse(url, html, nowSeconds)
         val match = Json.parseToJsonElement(extractJson(html)).jsonObject.obj("match") ?: error("no match in the match data")
         return parseJson(url, match, html, nowSeconds)
     }

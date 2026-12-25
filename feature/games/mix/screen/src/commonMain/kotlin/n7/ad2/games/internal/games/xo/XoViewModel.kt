@@ -235,9 +235,7 @@ class XoViewModel internal constructor(
         val state = _state.value
         // leaving a started game is a loss for the streak
         if (state.result == null && state.game.moveCount > 0) store.save(mode, store.streak(mode).lost())
-        val room = room ?: return
-        if (state.result == null) GameChannel.quit(room)
-        room.endGame()
+        if (room != null) GameChannel.leave(room, playing, isOver = state.result != null)
     }
 
     /** [SENT] - I offered and wait, [RECEIVED] - the other one offers, [DECLINED] - my offer was declined, shown for a moment */

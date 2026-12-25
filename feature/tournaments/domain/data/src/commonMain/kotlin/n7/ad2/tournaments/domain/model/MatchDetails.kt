@@ -21,6 +21,8 @@ data class MatchDetails(
     val twitchChannel: String?,
     /** Any stream link (used when there is no Twitch channel). */
     val streamUrl: String?,
+    /** What the site writes instead of a score when the match was not played: "П:ТЛ". */
+    val technicalScore: String? = null,
 )
 
 data class DetailsTeam(

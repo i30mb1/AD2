@@ -1,6 +1,8 @@
 package n7.ad2.streams.internal
 
 import java.io.IOException
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -39,7 +41,9 @@ internal class StreamsViewModelTest {
 
     private fun page(vararg logins: String, next: String) = Streams(logins.map { Stream(userLogin = it) }, Pagination(next))
 
-    private fun viewModel() = StreamsViewModel { first, after, language ->
+    private var now = Instant.fromEpochSeconds(1_798_210_800)
+
+    private fun viewModel() = StreamsViewModel({ now }) { first, after, language ->
         asked += "$first $after $language"
         answer(after, language)
     }
@@ -112,6 +116,53 @@ internal class StreamsViewModelTest {
         viewModel.retry()
         assertNull(viewModel.state.value.error)
         assertEquals(listOf("all 1", "all 2"), viewModel.logins())
+    }
+
+    @Test
+    fun `an old list is read again in its place`() {
+        val viewModel = viewModel()
+        viewModel.refresh()
+        assertEquals(1, asked.size)
+
+        val fresh = CompletableDeferred<Streams>()
+        answer = { _, _ -> fresh.await() }
+        now += 61.seconds
+        viewModel.refresh()
+        assertEquals("the old ones stay until then", listOf("all 1", "all 2"), viewModel.logins())
+        assertFalse(viewModel.state.value.isLoading)
+        fresh.complete(page("new", "all 1", next = "more"))
+        assertEquals(listOf("new", "all 1"), viewModel.logins())
+
+        answer = { _, _ -> page("all 7", next = "") }
+        viewModel.loadMore()
+        assertEquals(listOf("new", "all 1", "all 7"), viewModel.logins())
+        assertEquals(listOf("99  null", "99  null", "33 more null"), asked)
+    }
+
+    @Test
+    fun `what was loaded after the first page stays when the list is read again`() {
+        val viewModel = StreamsViewModel({ now }) { first, after, _ ->
+            asked += after
+            val from = if (after.isEmpty()) 0 else after.toInt()
+            page(*Array(first) { "login ${from + it}" }, next = "${from + first}")
+        }
+        viewModel.loadMore()
+        now += 61.seconds
+        viewModel.refresh()
+
+        assertEquals(List(132) { "login $it" }, viewModel.logins())
+        viewModel.loadMore()
+        assertEquals(listOf("", "99", "", "132"), asked)
+    }
+
+    @Test
+    fun `an old list stays when the internet is gone`() {
+        val viewModel = viewModel()
+        answer = { _, _ -> throw IOException("no internet") }
+        now += 61.seconds
+        viewModel.refresh()
+        assertEquals(listOf("all 1", "all 2"), viewModel.logins())
+        assertNull(viewModel.state.value.error)
     }
 
     @Test

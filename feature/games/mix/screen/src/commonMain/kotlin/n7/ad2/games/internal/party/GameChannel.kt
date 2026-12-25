@@ -22,6 +22,18 @@ internal object GameChannel {
     }
 
     /**
+     * The page of [game] is closed. It may happen after the next game of the room has begun: that one is not its business.
+     *
+     * @param isOver if not, the others are told that they go on without me
+     */
+    fun leave(room: Room, game: RoomState.Playing?, isOver: Boolean) {
+        val current = room.state.value
+        if (current is RoomState.Playing && current.seed != game?.seed) return
+        if (!isOver) quit(room)
+        room.endGame()
+    }
+
+    /**
      * Кто из [others] выбыл из игры: ушел с экрана игры, пропал из комнаты или, если комната закрылась, все сразу.
      * Каждый - один раз.
      */

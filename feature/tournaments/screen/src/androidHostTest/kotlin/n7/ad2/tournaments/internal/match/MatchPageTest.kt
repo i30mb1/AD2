@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
 import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
 import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.tournaments.api.MatchPage
 import n7.ad2.tournaments.api.matchViewModel
@@ -101,6 +102,30 @@ internal class MatchPageTest {
         answer = { details(scoreLeft = 1) }
         compose.onNodeWithText("Retry").performClick()
         compose.onNodeWithText("1:0").assertIsDisplayed()
+    }
+
+    @Test
+    fun `there is a way back while the page loads and when it does not come`() {
+        val slow = CompletableDeferred<MatchDetails>()
+        val viewModel = matchViewModel { slow.await() }
+        // the loading is never still
+        compose.mainClock.autoAdvance = false
+        compose.setContent { AppTheme(isDarkTheme = true) { MatchPage(viewModel, onBack = { asked += "back" }) } }
+        compose.onNodeWithContentDescription("Back").performClick()
+
+        slow.completeExceptionally(IOException("no internet"))
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithText("no internet").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back").performClick()
+        assertEquals(listOf("back", "back"), asked)
+    }
+
+    @Test
+    fun `a match that was not played shows what the site calls it`() {
+        answer = { details(status = MatchStatus.FINISHED, technicalScore = "П:ТЛ") }
+        show()
+        compose.onNodeWithText("П:ТЛ").assertIsDisplayed()
+        compose.onNodeWithText("0:0").assertDoesNotExist()
     }
 
     @Test

@@ -14,6 +14,11 @@ internal class PageStores {
 
     fun of(page: Page): ViewModelStoreOwner = owners.getOrPut(page, ::Owner)
 
+    /** The page stays where it is, its view models begin anew when it is shown again. */
+    fun reset(page: Page) {
+        owners.remove(page)?.viewModelStore?.clear()
+    }
+
     /** @return the pages that are not in [route] any more */
     fun clearClosed(route: Route): List<Page> {
         val opened = Section.entries.flatMap(route::pages)

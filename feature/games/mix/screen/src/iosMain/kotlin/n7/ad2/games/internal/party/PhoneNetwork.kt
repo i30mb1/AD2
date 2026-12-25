@@ -39,6 +39,10 @@ internal object PhoneBackground : Background {
         awaitClose { observers.forEach { center.removeObserver(it) } }
     }
 
+    override fun keepScreenOn(isOn: Boolean) {
+        UIApplication.sharedApplication.idleTimerDisabled = isOn
+    }
+
     override fun stay(onTimeUp: () -> Unit): (() -> Unit)? {
         val app = UIApplication.sharedApplication
         var task = UIBackgroundTaskInvalid

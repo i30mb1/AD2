@@ -118,12 +118,39 @@ internal class HiddenPlayerTest {
         assertThat(phone.isWorking).isFalse()
     }
 
+    @Test
+    fun `the screen does not go dark while there are others in the room`() = runTest {
+        party.state.value = PartyState()
+        val scope = CoroutineScope(coroutineContext + Job())
+        HiddenPlayer(party, phone, scope)
+        runCurrent()
+        assertThat(phone.isScreenKept).isFalse()
+
+        party.state.value = PartyState(session = party.session)
+        runCurrent()
+        assertThat(phone.isScreenKept).isTrue()
+        party.leave()
+        runCurrent()
+        assertThat(phone.isScreenKept).isFalse()
+
+        party.state.value = PartyState(session = party.session)
+        runCurrent()
+        scope.cancel()
+        runCurrent()
+        assertThat(phone.isScreenKept).isFalse()
+    }
+
     private class FakePhone : Background {
         override val isHidden = MutableStateFlow(false)
         var isKind = true
         var isWorking = false
         var asked = 0
         var onTimeUp = {}
+        var isScreenKept = false
+
+        override fun keepScreenOn(isOn: Boolean) {
+            isScreenKept = isOn
+        }
 
         override fun stay(onTimeUp: () -> Unit): (() -> Unit)? {
             asked++
@@ -136,7 +163,8 @@ internal class HiddenPlayerTest {
 
     private class FakeParty : GamesParty {
         private val players = listOf(Player("h", "Host"), Player("a", "Anna"))
-        override val state = MutableStateFlow(PartyState(session = Session(players, meId = "a", Lobby(), via = null)))
+        val session = Session(players, meId = "a", Lobby(), via = null)
+        override val state = MutableStateFlow(PartyState(session = session))
         override val openGame: Flow<RoomState.Playing> = emptyFlow()
         var left = 0
 

@@ -34,12 +34,15 @@ internal class GameChannelTest {
             sent += RoomMessage.Sync(channel, payload, me.id)
         }
         override fun startGame(gameId: String, mode: GameMode) = Unit
-        override fun endGame() = Unit
+        var ended = 0
+        override fun endGame() {
+            ended++
+        }
         override fun sendEvent(payload: String) = Unit
         override fun leave() = Unit
     }
 
-    private fun playing(vararg players: Player) = RoomState.Playing(players.toList(), "show", GameMode.VERSUS, 1L)
+    private fun playing(vararg players: Player, seed: Long = 1L) = RoomState.Playing(players.toList(), "show", GameMode.VERSUS, seed)
 
     @Test
     fun `a player who quits or is gone from the room leaves once, a closed room takes everyone else`() = runBlocking {
@@ -57,6 +60,29 @@ internal class GameChannelTest {
         job.join()
 
         Truth.assertThat(left).containsExactly(anna.id, boris.id).inOrder()
+    }
+
+    @Test
+    fun `the page of a game ends its own game and tells the others only when it is not over`() {
+        val game = playing(me, anna)
+        val room = FakeRoom(me, game)
+
+        GameChannel.leave(room, game, isOver = true)
+        Truth.assertThat(room.ended to room.sent.size).isEqualTo(1 to 0)
+
+        GameChannel.leave(room, game, isOver = false)
+        Truth.assertThat(room.ended to room.sent.size).isEqualTo(2 to 1)
+    }
+
+    /** A page is closed after it has slid away: the host may have started the next game by then. */
+    @Test
+    fun `the page of the last game does not touch the next one`() {
+        val game = playing(me, anna)
+        val room = FakeRoom(me, playing(me, anna, seed = 2L))
+
+        GameChannel.leave(room, game, isOver = false)
+
+        Truth.assertThat(room.ended to room.sent.size).isEqualTo(0 to 0)
     }
 
     @Test

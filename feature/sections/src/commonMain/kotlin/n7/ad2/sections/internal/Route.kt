@@ -40,6 +40,8 @@ internal class Route(start: Section, private val onSection: (Section) -> Unit) {
     /** The one that is open already leads to its beginning, as everywhere on the iPhone. */
     fun pick(section: Section) {
         if (section == this.section) return pages.getValue(section).run { removeRange(1, size) }
+        // the room with the others is left with the section, see SectionsApp: their game is over for this player
+        pages.getValue(Section.GAMES).removeAll { it is Page.Game && it.mode != GameMode.SOLO }
         this.section = section
         onSection(section)
     }

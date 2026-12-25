@@ -332,9 +332,7 @@ class MidViewModel internal constructor(
     }
 
     override fun onCleared() {
-        val room = room ?: return
-        if (_state.value.phase != State.Phase.END) GameChannel.quit(room)
-        room.endGame()
+        if (room != null) GameChannel.leave(room, playing, isOver = _state.value.phase == State.Phase.END)
     }
 
     @Immutable

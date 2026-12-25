@@ -2,6 +2,7 @@ package n7.ad2.tournaments.domain.internal
 
 import com.fleeksoft.ksoup.Ksoup
 import com.fleeksoft.ksoup.nodes.Element
+import kotlin.time.Clock
 import n7.ad2.tournaments.domain.model.MatchStatus
 import n7.ad2.tournaments.domain.model.MatchTeam
 import n7.ad2.tournaments.domain.model.TournamentMatch
@@ -11,10 +12,14 @@ internal object MatchesParser {
 
     private const val BASE_URL = "https://dota2.ru"
 
-    /** A match is in the list once, the screen tells them apart by their addresses. */
-    fun parse(html: String): List<TournamentMatch> = Ksoup.parse(html).select("div.list-match-item").mapNotNull(::parseMatch).distinctBy { it.url }
+    /** "13:50 30.10" */
+    private val timeRegex = Regex("""(\d{1,2}):(\d{2})\s+(\d{1,2})\.(\d{1,2})""")
 
-    private fun parseMatch(item: Element): TournamentMatch? {
+    /** A match is in the list once, the screen tells them apart by their addresses. */
+    fun parse(html: String, nowSeconds: Long = Clock.System.now().epochSeconds): List<TournamentMatch> =
+        Ksoup.parse(html).select("div.list-match-item").mapNotNull { parseMatch(it, nowSeconds) }.distinctBy { it.url }
+
+    private fun parseMatch(item: Element, nowSeconds: Long): TournamentMatch? {
         val link = item.selectFirst("a.cybersport-matches__matches-match-wrap") ?: return null
         val left = link.selectFirst(".cybersport-matches__matches-block-left") ?: return null
         val right = link.selectFirst(".cybersport-matches__matches-block-right") ?: return null
@@ -51,7 +56,13 @@ internal object MatchesParser {
             status = status,
             score = score,
             time = time,
+            startSeconds = time?.takeIf { status == MatchStatus.UPCOMING }?.let { startOf(it, nowSeconds) },
         )
+    }
+
+    private fun startOf(time: String, nowSeconds: Long): Long? {
+        val (hour, minute, day, month) = timeRegex.matchEntire(time)?.destructured ?: return null
+        return siteTime(day.toInt(), month.toInt(), hour.toInt(), minute.toInt(), nowSeconds)
     }
 
     private fun parseTeam(block: Element) = MatchTeam(

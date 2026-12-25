@@ -264,6 +264,7 @@ private fun StreamItem(stream: VOStream, now: Long, onStreamClicked: (login: Str
 private fun Thumbnail(stream: VOStream, modifier: Modifier) {
     Picture(
         source = stream.imageUrl,
+        isChanging = true,
         contentDescription = null,
         contentScale = ContentScale.Crop,
         placeholder = painterResource(Res.drawable.stream_placeholder),

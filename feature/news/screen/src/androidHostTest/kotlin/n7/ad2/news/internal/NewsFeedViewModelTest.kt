@@ -1,6 +1,9 @@
 package n7.ad2.news.internal
 
 import java.io.IOException
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -20,7 +23,7 @@ import org.junit.Test
 internal class NewsFeedViewModelTest {
 
     private val asked = mutableListOf<Int>()
-    private var answer: (page: Int) -> List<News> = { page -> List(15) { post((page - 1) * 15 + it, isOfficial = it == 0) } }
+    private var answer: suspend (page: Int) -> List<News> = { page -> List(15) { post((page - 1) * 15 + it, isOfficial = it == 0) } }
 
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -28,7 +31,9 @@ internal class NewsFeedViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = NewsFeedViewModel { page ->
+    private var now = Instant.fromEpochSeconds(1_798_210_800)
+
+    private fun viewModel() = NewsFeedViewModel({ now }) { page ->
         asked += page
         answer(page)
     }
@@ -103,6 +108,74 @@ internal class NewsFeedViewModelTest {
         assertNull(viewModel.state.value.error)
         assertEquals(15, viewModel.titles().size)
         assertEquals(listOf(1, 1), asked)
+    }
+
+    /** The site has [fresh] posts above the ones it had. */
+    private fun publish(fresh: Int) {
+        val old = answer
+        answer = { page -> List(15) { (page - 1) * 15 + it }.map { place -> if (place < fresh) post(1000 + place) else old((place - fresh) / 15 + 1)[(place - fresh) % 15] } }
+    }
+
+    @Test
+    fun `new posts come above the old ones when the list is shown later`() {
+        val viewModel = viewModel()
+        viewModel.loadMore()
+        publish(fresh = 2)
+        viewModel.refresh()
+        assertEquals("the list is not old yet", listOf(1, 2), asked)
+
+        now += 61.seconds
+        viewModel.refresh()
+        assertEquals(listOf("Post 1000", "Post 1001") + List(30) { "Post $it" }, viewModel.titles())
+        assertEquals(listOf(1, 2, 1), asked)
+    }
+
+    @Test
+    fun `after a long time the list begins anew and an open post is still known`() {
+        val viewModel = viewModel()
+        val opened = viewModel.state.value.posts[3].id
+        publish(fresh = 40)
+        now += 3600.seconds
+        viewModel.refresh()
+        viewModel.loadMore()
+        assertEquals(List(30) { "Post ${1000 + it}" }, viewModel.titles())
+        assertEquals("Post 3", viewModel.post(opened).title)
+    }
+
+    @Test
+    fun `a filter picked while the list is read again finds its posts`() {
+        val online = answer
+        val viewModel = viewModel()
+        val slow = CompletableDeferred<List<News>>()
+        now += 61.seconds
+        answer = { slow.await() }
+        viewModel.refresh()
+        answer = online
+        viewModel.setFilter(NewsFilter.OFFICIAL)
+        slow.complete(List(15) { post(it, isOfficial = it == 0) })
+        assertFalse(viewModel.state.value.isLoading)
+        assertEquals(10, viewModel.titles().size)
+    }
+
+    @Test
+    fun `a rare filter has its posts after a long time too`() {
+        val viewModel = viewModel()
+        viewModel.setFilter(NewsFilter.OFFICIAL)
+        publish(fresh = 40)
+        now += 3600.seconds
+        viewModel.refresh()
+        assertFalse(viewModel.state.value.isLoading)
+        assertEquals(List(10) { "Post ${it * 15}" }, viewModel.titles())
+    }
+
+    @Test
+    fun `the old posts stay when the internet is gone`() {
+        val viewModel = viewModel()
+        answer = { throw IOException("no internet") }
+        now += 61.seconds
+        viewModel.refresh()
+        assertEquals(15, viewModel.titles().size)
+        assertNull(viewModel.state.value.error)
     }
 
     @Test

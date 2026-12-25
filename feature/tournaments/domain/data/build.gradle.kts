@@ -8,6 +8,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(libs.coroutines)
+            implementation(libs.datetime)
             implementation(libs.ksoup)
         }
         jvmTest.dependencies {

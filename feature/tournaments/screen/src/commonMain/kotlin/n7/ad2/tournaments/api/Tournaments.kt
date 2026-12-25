@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -25,6 +26,10 @@ import n7.ad2.tournaments.internal.match.MatchViewModel
 @Composable
 fun MatchesPage(viewModel: TournamentsViewModel, onMatch: (url: String) -> Unit, openPart: () -> Float = { 1f }) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LifecycleStartEffect(viewModel) {
+        viewModel.refresh()
+        onStopOrDispose { }
+    }
     TournamentsScreen(state, onMatchClicked = { match -> onMatch(match.url) }, onRetryClicked = viewModel::load, openPart)
 }
 
@@ -58,7 +63,7 @@ private fun UriHandler.openSafely(url: String) = try {
 
 private fun MatchDetails.broadcastPage(): String? = twitchChannel?.let { "https://www.twitch.tv/$it" } ?: streamUrl
 
-fun tournamentsViewModel(loadMatches: suspend () -> List<TournamentMatch>) = TournamentsViewModel(loadMatches)
+fun tournamentsViewModel(loadMatches: suspend () -> List<TournamentMatch>) = TournamentsViewModel(loadMatches = loadMatches)
 
 /** @param loadMatch reads the page of the match */
 fun matchViewModel(loadMatch: suspend () -> MatchDetails) = MatchViewModel(loadMatch)

@@ -357,9 +357,7 @@ class ShowViewModel internal constructor(
 
     override fun onCleared() {
         voice.release()
-        val room = room ?: return
-        if (_state.value.phase != State.Phase.END) GameChannel.quit(room)
-        room.endGame()
+        if (room != null) GameChannel.leave(room, playing, isOver = _state.value.phase == State.Phase.END)
     }
 
     private fun Player.toShowPlayer() = ShowPlayer(id, name)

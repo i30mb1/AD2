@@ -17,6 +17,9 @@ import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
@@ -35,10 +38,16 @@ import platform.Foundation.NSUserDomainMask
 import platform.Foundation.dataWithContentsOfURL
 
 /** The pictures that were on the screen lately: a list that is scrolled back does not blink. */
-private val pictures = LinkedHashMap<String, ImageBitmap>()
+private val pictures = LinkedHashMap<String, Kept>()
+
+private class Kept(val picture: ImageBitmap, val since: Instant = Clock.System.now())
+
+private fun isOld(since: Instant): Boolean = Clock.System.now() - since > CHANGES_IN
 
 private fun remembered(path: String, picture: ImageBitmap) {
-    pictures[path] = picture
+    // the new one goes to the end: the first ones are forgotten
+    pictures.remove(path)
+    pictures[path] = Kept(picture)
     if (pictures.size > PICTURES) pictures.remove(pictures.keys.first())
 }
 
@@ -46,10 +55,15 @@ private fun remembered(path: String, picture: ImageBitmap) {
 private class Search(val picture: ImageBitmap?, val isOver: Boolean = picture != null)
 
 @Composable
-actual fun Picture(source: String, contentDescription: String?, modifier: Modifier, contentScale: ContentScale, alignment: Alignment, colorFilter: ColorFilter?, placeholder: Painter?, error: Painter?) {
+actual fun Picture(source: String, contentDescription: String?, modifier: Modifier, contentScale: ContentScale, alignment: Alignment, colorFilter: ColorFilter?, placeholder: Painter?, error: Painter?, isChanging: Boolean) {
     val place = source.removePrefix(ASSETS)
-    val search by produceState(Search(pictures[place]), place) {
-        val picture = pictures[place] ?: withContext(Dispatchers.IO) { if (':' in place) fromInternet(place) else readPicture(assetFile(place)) }?.also { remembered(place, it) }
+    val search by produceState(Search(pictures[place]?.picture), place) {
+        val kept = pictures[place]
+        val picture = if (kept != null && !(isChanging && isOld(kept.since))) {
+            kept.picture
+        } else {
+            withContext(Dispatchers.IO) { if (':' in place) fromInternet(place, isChanging) else readPicture(assetFile(place)) }?.also { remembered(place, it) } ?: kept?.picture
+        }
         value = Search(picture, isOver = true)
     }
     val bitmap = search.picture
@@ -87,8 +101,14 @@ private object Nothing : Painter() {
     override fun DrawScope.onDraw() = Unit
 }
 
-/** It is kept on the phone, the next time the internet is not needed. */
-private fun fromInternet(url: String): ImageBitmap? = readPicture(renderFile(url)) ?: download(url)
+/** It is kept on the phone, the next time the internet is not needed. An old one that changes is only for the time without it. */
+private fun fromInternet(url: String, isChanging: Boolean = false): ImageBitmap? {
+    val file = renderFile(url)
+    if (isChanging && isOld(file)) return download(url) ?: readPicture(file)
+    return readPicture(file) ?: download(url)
+}
+
+private fun isOld(file: Path): Boolean = FileSystem.SYSTEM.metadataOrNull(file)?.lastModifiedAtMillis?.let { isOld(Instant.fromEpochMilliseconds(it)) } ?: true
 
 private fun renderFile(url: String): Path =
     (NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, true).first() as String).toPath() / "renders" / url.substringAfter("://").replace('/', '_')
@@ -107,3 +127,6 @@ private fun download(url: String): ImageBitmap? {
 }
 
 private const val PICTURES = 200
+
+/** Twitch draws the picture of a stream again about once in five minutes. */
+private val CHANGES_IN = 5.minutes

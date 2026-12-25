@@ -7,7 +7,10 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.lifecycle.Lifecycle
 import java.io.IOException
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.streams.api.StreamsList
 import n7.ad2.streams.internal.data.Pagination
@@ -29,9 +32,10 @@ internal class StreamsScreenTest {
     private val opened = mutableListOf<String>()
     private val asked = mutableListOf<String>()
     private var isOnline = true
+    private var now = Instant.fromEpochSeconds(1_798_210_800)
 
     private fun show() {
-        val viewModel = StreamsViewModel { first, after, language ->
+        val viewModel = StreamsViewModel({ now }) { first, after, language ->
             asked += "$first $after $language"
             if (!isOnline) throw IOException("no internet")
             val from = after.ifEmpty { "0" }.toInt()
@@ -63,6 +67,17 @@ internal class StreamsScreenTest {
 
         scrollTo(131)
         compose.onNodeWithText("Name 130").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an old list is read again when it is shown`() {
+        show()
+        compose.waitForIdle()
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        now += 2.minutes
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+        assertEquals(listOf("99  null", "99  null"), asked)
     }
 
     @Test

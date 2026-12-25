@@ -24,6 +24,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.media3.common.util.UnstableApi
 import n7.ad2.android.findDependencies
 import n7.ad2.core.ui.compose.AppTheme
+import n7.ad2.core.ui.useAppLanguage
 import n7.ad2.ktx.viewModel
 import n7.ad2.streams.api.StreamPage
 import n7.ad2.streams.api.StreamPip
@@ -52,6 +53,7 @@ internal class StreamActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        useAppLanguage(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         hideSystemBars()
         streamerName = intent.extras?.getString(STREAMER_NAME)!!
@@ -76,6 +78,12 @@ internal class StreamActivity : FragmentActivity() {
         // the page loads another stream by itself; the same one may be waiting here with an address that is too old
         if (login == streamerName) viewModel.load(login)
         streamerName = login
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // the system puts the list of the phone back
+        useAppLanguage(this)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

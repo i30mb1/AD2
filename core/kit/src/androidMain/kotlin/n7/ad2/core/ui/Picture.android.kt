@@ -15,7 +15,7 @@ import coil.request.ImageRequest
 import coil.size.Size
 
 @Composable
-actual fun Picture(source: String, contentDescription: String?, modifier: Modifier, contentScale: ContentScale, alignment: Alignment, colorFilter: ColorFilter?, placeholder: Painter?, error: Painter?) =
+actual fun Picture(source: String, contentDescription: String?, modifier: Modifier, contentScale: ContentScale, alignment: Alignment, colorFilter: ColorFilter?, placeholder: Painter?, error: Painter?, isChanging: Boolean) =
     AsyncImage(if (':' in source) source else ASSETS + source, contentDescription, modifier, placeholder, error, alignment = alignment, contentScale = contentScale, colorFilter = colorFilter)
 
 @Composable

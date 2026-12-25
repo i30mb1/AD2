@@ -23,6 +23,8 @@ import java.io.IOException
 import n7.ad2.sections.api.SectionsApp
 import n7.ad2.tournaments.domain.TournamentsData
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertSame
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -173,6 +175,26 @@ internal class SectionsScreenTest {
         tab("Sounds").performClick()
         wait("Axe")
         compose.onNode(hasText("RU")).assertIsDisplayed()
+    }
+
+    /** Its view model holds the room: Android closes it with the section too. */
+    @Test
+    fun `the list of the games is closed with its section and the other lists are not`() {
+        phone.section = "games"
+        compose.mainClock.autoAdvance = false
+        open()
+        val games = app.stores.of(Page.Root(Section.GAMES))
+        compose.runOnUiThread { app.route.pick(Section.HEROES) }
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeBy(1_000)
+        val heroes = app.stores.of(Page.Root(Section.HEROES))
+        assertNotSame(games, app.stores.of(Page.Root(Section.GAMES)))
+
+        compose.runOnUiThread { app.route.pick(Section.GAMES) }
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeBy(1_000)
+        assertSame(heroes, app.stores.of(Page.Root(Section.HEROES)))
+        tab("Games").assertIsSelected()
     }
 
     @Test

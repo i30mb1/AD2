@@ -11,10 +11,12 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.Lifecycle
 import java.io.IOException
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.tournaments.api.MatchesPage
-import n7.ad2.tournaments.api.tournamentsViewModel
 import n7.ad2.tournaments.domain.model.MatchStatus
 import n7.ad2.tournaments.domain.model.TournamentMatch
 import org.junit.Assert.assertEquals
@@ -34,8 +36,14 @@ internal class TournamentsScreenTest {
     private val opened = mutableListOf<String>()
     private var answer: () -> List<TournamentMatch> = { listOf(match(1, MatchStatus.LIVE), match(2), match(3, MatchStatus.FINISHED)) }
 
+    private var now = Instant.fromEpochSeconds(1_798_210_800)
+    private var reads = 0
+
     private fun show(openPart: () -> Float = { 1f }) {
-        val viewModel = tournamentsViewModel { answer() }
+        val viewModel = TournamentsViewModel({ now }) {
+            reads++
+            answer()
+        }
         compose.setContent { AppTheme(isDarkTheme = true) { MatchesPage(viewModel, onMatch = { opened += it }, openPart) } }
         compose.waitForIdle()
     }
@@ -73,6 +81,41 @@ internal class TournamentsScreenTest {
         answer = { emptyList() }
         show()
         compose.onNodeWithText("no matches on https://dota2.ru/esport/matches/").assertIsDisplayed()
+    }
+
+    private fun comeBackAfter(seconds: Int) {
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        now += seconds.seconds
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun `an old list is read again when it is shown and stays until the new one is here`() {
+        show()
+        answer = { listOf(match(7, MatchStatus.LIVE)) }
+        comeBackAfter(30)
+        compose.onNodeWithText("Team 1").assertIsDisplayed()
+        assertEquals(1, reads)
+
+        comeBackAfter(61)
+        compose.onNodeWithText("Team 7").assertIsDisplayed()
+        compose.onNodeWithText("Team 1").assertDoesNotExist()
+
+        answer = { throw IOException("no internet") }
+        comeBackAfter(61)
+        assertEquals(3, reads)
+        compose.onNodeWithText("Team 7").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a list that did not come is asked for when the screen is shown later`() {
+        val online = answer
+        answer = { throw IOException("no internet") }
+        show()
+        answer = online
+        comeBackAfter(61)
+        compose.onNodeWithText("Team 1").assertIsDisplayed()
     }
 
     /** The menu slides over the list: every frame moves it under the status bar, none of them builds it anew. */

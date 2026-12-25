@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
@@ -89,11 +90,27 @@ internal fun openGame(maps: List<GameMap>): Int = maps.indexOfFirst { !it.isFini
 @Composable
 internal fun MatchScreen(state: MatchViewModel.State, onBackClicked: () -> Unit, onRetryClicked: () -> Unit, onWatchClicked: (MatchDetails) -> Unit) {
     when (state) {
-        is MatchViewModel.State.Loading -> LoadingScreen()
-        is MatchViewModel.State.Error -> ErrorScreen(state.error, onRetryClicked)
+        is MatchViewModel.State.Loading -> WithBack(onBackClicked) { LoadingScreen() }
+        is MatchViewModel.State.Error -> WithBack(onBackClicked) { ErrorScreen(state.error, onRetryClicked) }
         is MatchViewModel.State.Content -> MatchContent(state.details, onBackClicked, onWatchClicked)
     }
 }
+
+/** The button is where the header of the match has it. */
+@Composable
+private fun WithBack(onBackClicked: () -> Unit, content: @Composable () -> Unit) = Box(Modifier.fillMaxSize()) {
+    content()
+    BackButton(onBackClicked, Modifier.statusBarsPadding().padding(start = 10.dp, top = 4.dp))
+}
+
+@Composable
+private fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier) = TileButton(
+    icon = Icons.AutoMirrored.Filled.ArrowBack,
+    contentDescription = stringResource(Res.string.desc_back),
+    onClick = onClick,
+    modifier = modifier,
+    background = Color.Black.copy(alpha = 0.35f),
+)
 
 @Composable
 private fun MatchContent(details: MatchDetails, onBackClicked: () -> Unit, onWatchClicked: (MatchDetails) -> Unit) {
@@ -180,12 +197,7 @@ private fun Header(details: MatchDetails, onBackClicked: () -> Unit, onWatchClic
             .padding(top = insetsTop + 4.dp, bottom = 12.dp),
     ) {
         Row(modifier = Modifier.padding(start = 10.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            TileButton(
-                icon = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = stringResource(Res.string.desc_back),
-                onClick = onBackClicked,
-                background = Color.Black.copy(alpha = 0.35f),
-            )
+            BackButton(onBackClicked)
             Picture(
                 modifier = Modifier
                     .padding(start = 10.dp)
@@ -278,10 +290,15 @@ private fun ScoreColumn(details: MatchDetails, modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        NumberText(
-            text = if (details.status == MatchStatus.UPCOMING) stringResource(Res.string.tournaments_versus) else "${details.scoreLeft}:${details.scoreRight}",
-            fontSize = 52.sp,
-        )
+        val technicalScore = details.technicalScore
+        if (technicalScore != null) {
+            NumberText(technicalScore, fontSize = 36.sp)
+        } else {
+            NumberText(
+                text = if (details.status == MatchStatus.UPCOMING) stringResource(Res.string.tournaments_versus) else "${details.scoreLeft}:${details.scoreRight}",
+                fontSize = 52.sp,
+            )
+        }
         val bestOf = stringResource(Res.string.tournaments_bo, details.bestOf)
         when (details.status) {
             MatchStatus.LIVE -> LiveBadge("${stringResource(Res.string.tournaments_live_badge)} · $bestOf")

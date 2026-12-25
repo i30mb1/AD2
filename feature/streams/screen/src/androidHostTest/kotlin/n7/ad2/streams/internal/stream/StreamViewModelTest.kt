@@ -79,6 +79,22 @@ internal class StreamViewModelTest {
     }
 
     @Test
+    fun `the video that did not come is asked for again until it is here`() = check {
+        isOnline = false
+        val viewModel = viewModel()
+        viewModel.load("dota2ti")
+        testScheduler.advanceTimeBy(10_000)
+        assertEquals("", viewModel.url.value)
+        val asked = phone.requests.count { "gql" in it.url }
+        assertTrue("$asked times in ten seconds", asked in 2..5)
+
+        isOnline = true
+        testScheduler.advanceTimeBy(31_000)
+        assertTrue(viewModel.url.value, "dota2ti.m3u8" in viewModel.url.value)
+        viewModel.isGone()
+    }
+
+    @Test
     fun `the chat comes back after a break and is left when nobody looks`() = check {
         var closed = 0
         phone.socket = {

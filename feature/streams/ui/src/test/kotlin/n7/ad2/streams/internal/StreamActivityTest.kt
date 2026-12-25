@@ -2,6 +2,7 @@ package n7.ad2.streams.internal
 
 import android.app.Application
 import android.content.Context
+import android.os.LocaleList
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.media3.common.util.UnstableApi
 import androidx.test.core.app.ActivityScenario
@@ -71,6 +72,27 @@ internal class StreamActivityTest {
     /** The page may have waited until the address of its video is too old. */
     @Test
     fun `the same stream that is opened again is loaded again`() = open("dota2ti", "dota2ti")
+
+    /** The system chooses Russian for the app and leaves the list of the phone as it was, the texts of the page look at that list. */
+    @Test
+    @Config(qualifiers = "ru-w800dp-h360dp-land")
+    fun `a phone in Ukrainian and Russian has the page in Russian`() {
+        app.getSharedPreferences("streams", Context.MODE_PRIVATE).edit().putString("chat_mode", "OFF").commit()
+        val before = LocaleList.getDefault()
+        try {
+            LocaleList.setDefault(LocaleList.forLanguageTags("uk-UA,ru-RU"))
+            ActivityScenario.launch<StreamActivity>(StreamActivity.newInstance(app as Context, "dota2ti")).use { page ->
+                page.onActivity { activity ->
+                    assertEquals("ru", LocaleList.getDefault()[0].language)
+                    LocaleList.setDefault(LocaleList.forLanguageTags("uk-UA,ru-RU"))
+                    activity.onConfigurationChanged(activity.resources.configuration)
+                    assertEquals("ru", LocaleList.getDefault()[0].language)
+                }
+            }
+        } finally {
+            LocaleList.setDefault(before)
+        }
+    }
 
     private companion object {
         const val WAIT = 10_000L

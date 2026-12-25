@@ -28,6 +28,9 @@ class PartyNetwork(
 interface Background {
     val isHidden: Flow<Boolean>
 
+    /** A dark screen hides the app as well, and a player may think for longer than the phone waits */
+    fun keepScreenOn(isOn: Boolean)
+
     /**
      * Asks to let the hidden app work a little longer.
      *
