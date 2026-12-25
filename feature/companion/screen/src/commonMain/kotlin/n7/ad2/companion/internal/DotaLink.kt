@@ -6,7 +6,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import n7.ad2.companion.server.GsiServer
-import n7.ad2.companion.server.LanAddress
+import n7.ad2.sockets.LanAddress
 
 /** The way from the computer to the phone, as the view model needs it. */
 internal interface DotaLink {

@@ -16,7 +16,3 @@ internal fun InputStream.readFully(size: Int): ByteArray {
     }
     return bytes
 }
-
-internal fun InputStream.getBytes(size: Int): ByteArray = readFully(size)
-
-internal fun InputStream.getBytes(size: Long): ByteArray = readFully(size.toInt())

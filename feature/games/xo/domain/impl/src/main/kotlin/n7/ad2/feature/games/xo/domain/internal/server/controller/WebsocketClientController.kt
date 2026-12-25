@@ -15,7 +15,6 @@ import n7.ad2.feature.games.xo.domain.internal.server.WebSocketFrames
 import n7.ad2.feature.games.xo.domain.internal.server.data.ClientState
 import n7.ad2.feature.games.xo.domain.internal.server.data.ClientStatus
 import n7.ad2.feature.games.xo.domain.internal.server.data.Message
-import n7.ad2.feature.games.xo.domain.internal.server.getBytes
 import n7.ad2.feature.games.xo.domain.internal.server.socket.ClientCreatorImpl
 import n7.ad2.feature.games.xo.domain.model.SimpleServer
 import java.io.BufferedReader

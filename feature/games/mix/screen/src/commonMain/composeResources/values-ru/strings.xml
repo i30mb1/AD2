@@ -47,6 +47,7 @@
     <string name="party_help_wifi_hint">нужен даже без интернета</string>
     <string name="party_help_network">Одна и та же Wi-Fi сеть</string>
     <string name="party_help_network_hint">в разных сетях сработает Wi-Fi Direct, держите телефоны рядом</string>
+    <string name="party_help_network_hint_wifi_only">разрешите приложению локальную сеть: Настройки → Конфиденциальность и безопасность</string>
     <string name="party_help_open">Друг открыл «Игры»</string>
     <string name="party_help_open_hint">тогда вы появитесь друг у друга сверху списка</string>
     <string name="party_my_address">Ваш адрес — продиктуйте другу</string>

@@ -25,7 +25,7 @@ object GamesModule {
     private var wifiDirect: WifiDirect? = null
 
     @dagger.Provides
-    fun provideRoomFactory(): RoomFactory = WebsocketRoomFactory(processScope)
+    fun provideRoomFactory(): RoomFactory = WebsocketRoomFactory(processScope, Dispatchers.IO)
 
     @dagger.Provides
     fun provideLeaderboardRepository(application: Application): LeaderboardRepository = synchronized(this) {

@@ -47,6 +47,7 @@
     <string name="party_help_wifi_hint">needed even without internet</string>
     <string name="party_help_network">Same Wi-Fi network</string>
     <string name="party_help_network_hint">different networks work over Wi-Fi Direct, keep the phones close</string>
+    <string name="party_help_network_hint_wifi_only">allow the app the Local Network: Settings → Privacy &amp; Security</string>
     <string name="party_help_open">Your friend opened Games</string>
     <string name="party_help_open_hint">then you show up for each other at the top</string>
     <string name="party_my_address">Your address — tell it to your friend</string>

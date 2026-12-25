@@ -6,6 +6,7 @@ plugins {
 kotlin {
     sourceSets {
         commonMain.dependencies {
+            implementation(projects.core.sockets)
             api(libs.coroutines)
             implementation(libs.atomicfu)
             implementation(libs.okio)

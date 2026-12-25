@@ -27,7 +27,6 @@ import n7.ad2.games.internal.games.invoker.InvokerFragment
 import n7.ad2.games.internal.games.mid.MidFragment
 import n7.ad2.games.internal.games.show.ShowFragment
 import n7.ad2.games.internal.games.xo.XoFragment
-import n7.ad2.games.internal.party.PartyFactory
 import n7.ad2.games.room.GameMode
 import n7.ad2.ktx.viewModel
 
@@ -37,9 +36,7 @@ internal class GamesFragment @JvmOverloads constructor(override var dependencies
 
     @Inject lateinit var gamesFactory: GamesFactory
 
-    @Inject lateinit var partyFactory: PartyFactory
-
-    private val viewModel: GamesViewModel by viewModel { gamesFactory.games(partyFactory::create) }
+    private val viewModel: GamesViewModel by viewModel { gamesFactory.games() }
 
     private val permissionRequest = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { tellPermissions() }
 

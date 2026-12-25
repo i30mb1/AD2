@@ -23,6 +23,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import n7.ad2.companion.server.GsiServer.Event
+import n7.ad2.sockets.JvmListener
 import org.junit.After
 import org.junit.Test
 

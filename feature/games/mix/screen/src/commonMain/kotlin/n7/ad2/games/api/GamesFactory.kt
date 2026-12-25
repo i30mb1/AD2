@@ -1,7 +1,6 @@
 package n7.ad2.games.api
 
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
 import n7.ad2.games.internal.GamesViewModel
 import n7.ad2.games.internal.data.Assets
 import n7.ad2.games.internal.data.Settings
@@ -15,17 +14,22 @@ import n7.ad2.games.internal.games.show.ShowViewModel
 import n7.ad2.games.internal.games.show.VoicePlayer
 import n7.ad2.games.internal.games.xo.XoStore
 import n7.ad2.games.internal.games.xo.XoViewModel
+import n7.ad2.games.internal.party.HiddenPlayer
+import n7.ad2.games.internal.party.Party
 import n7.ad2.games.internal.progress.ProgressStore
 import n7.ad2.games.leaderboard.LeaderboardRepository
 import n7.ad2.games.leaderboard.LeaderboardSync
 import n7.ad2.games.leaderboard.LocalPlayerProvider
 import n7.ad2.games.room.GameMode
-import n7.ad2.games.room.Player
 import n7.ad2.heroes.domain.usecase.GetHeroByNameUseCase
 import n7.ad2.heroes.domain.usecase.GetHeroDescriptionUseCase
 import n7.ad2.heroes.domain.usecase.GetHeroesUseCase
 
-/** Makes the view model of every screen of the games. What it is made from is different on Android and the iPhone. */
+/**
+ * Makes the view model of every screen of the games. What it is made from is different on Android and the iPhone.
+ *
+ * @param network the play over the network, asked for only by the list of the games; null - only solo
+ */
 class GamesFactory internal constructor(
     private val assets: Assets,
     private val settings: (file: String) -> Settings,
@@ -38,11 +42,24 @@ class GamesFactory internal constructor(
     private val leaderboardRepository: LeaderboardRepository,
     private val leaderboardSync: LeaderboardSync,
     private val localPlayerProvider: LocalPlayerProvider,
+    private val network: (() -> PartyNetwork)?,
 ) {
 
-    /** @param createParty the play over the network, null - only solo */
-    fun games(createParty: ((me: Player, scope: CoroutineScope) -> GamesParty)? = null) =
-        GamesViewModel(leaderboardRepository, localPlayerProvider, dailyStore(), progressStore(), createParty)
+    /** The games are played over the network too: for [Show] */
+    val isOnline: Boolean get() = network != null
+
+    fun games() = GamesViewModel(
+        leaderboardRepository,
+        localPlayerProvider,
+        dailyStore(),
+        progressStore(),
+        createParty = network?.let { createNetwork ->
+            { me, scope ->
+                val network = createNetwork()
+                Party(me, scope, io, network, leaderboardSync).also { party -> network.background?.let { HiddenPlayer(party, it, scope) } }
+            }
+        },
+    )
 
     fun xo(mode: GameMode) = XoViewModel(mode, leaderboardSync, leaderboardRepository, XoStore(settings(XoStore.FILE)), progressStore(), localPlayerProvider)
 

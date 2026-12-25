@@ -7,6 +7,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(projects.core.kit)
+            implementation(projects.core.sockets)
             implementation(projects.feature.companion.engine)
             implementation(projects.feature.companion.server)
 

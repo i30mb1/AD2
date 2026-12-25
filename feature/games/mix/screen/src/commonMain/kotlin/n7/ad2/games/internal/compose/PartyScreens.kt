@@ -212,7 +212,7 @@ internal fun PartyHelp(party: PartyState, onJoinManual: (String) -> Unit, modifi
         Text(stringResource(Res.string.party_help_title), color = AppTheme.color.textColor, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Text(stringResource(Res.string.party_help_check), color = AppTheme.color.textSecondaryColor, fontSize = 13.sp)
         Check(1, stringResource(Res.string.party_help_wifi), stringResource(Res.string.party_help_wifi_hint))
-        Check(2, stringResource(Res.string.party_help_network), stringResource(Res.string.party_help_network_hint))
+        Check(2, stringResource(Res.string.party_help_network), stringResource(if (party.hasWifiDirect) Res.string.party_help_network_hint else Res.string.party_help_network_hint_wifi_only))
         Check(3, stringResource(Res.string.party_help_open), stringResource(Res.string.party_help_open_hint))
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AppTheme.color.surface).padding(12.dp),

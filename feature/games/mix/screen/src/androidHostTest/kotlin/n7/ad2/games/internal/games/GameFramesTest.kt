@@ -79,7 +79,7 @@ class GameFramesTest {
         val me = object : LocalPlayerProvider {
             override fun localPlayer() = Player("me", "Me")
         }
-        // no play over the network, as on the iPhone
+        // no play over the network
         val viewModel = GamesViewModel(SettingsRecords(MapSettings()), me, DailyStore(MapSettings()), ProgressStore(MapSettings()), createParty = null)
 
         cheapFrames(from = 0) { Games(viewModel, openPart = { openPart.floatValue }, onGame = { _, _ -> }, onDaily = {}) }

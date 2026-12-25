@@ -13,6 +13,7 @@ import n7.ad2.heroes.domain.usecase.GetHeroByNameUseCase
 import n7.ad2.heroes.domain.usecase.GetHeroDescriptionUseCase
 import n7.ad2.heroes.domain.usecase.GetHeroesUseCase
 
+/** @param network the play over the network, null - only solo */
 fun gamesFactory(
     context: Context,
     io: CoroutineDispatcher,
@@ -22,6 +23,7 @@ fun gamesFactory(
     leaderboardRepository: LeaderboardRepository,
     leaderboardSync: LeaderboardSync,
     localPlayerProvider: LocalPlayerProvider,
+    network: (() -> PartyNetwork)? = null,
 ): GamesFactory {
     val app = context.applicationContext
     return GamesFactory(
@@ -36,5 +38,6 @@ fun gamesFactory(
         leaderboardRepository = leaderboardRepository,
         leaderboardSync = leaderboardSync,
         localPlayerProvider = localPlayerProvider,
+        network = network,
     )
 }

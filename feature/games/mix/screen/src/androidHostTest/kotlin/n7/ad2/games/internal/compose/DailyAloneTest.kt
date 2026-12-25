@@ -17,7 +17,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** The iPhone has no play over the network: the challenge of the day does not promise the players nearby. */
+/** Without the play over the network the challenge of the day does not promise the players nearby. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class DailyAloneTest {

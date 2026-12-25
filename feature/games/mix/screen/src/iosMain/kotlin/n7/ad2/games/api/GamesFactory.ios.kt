@@ -9,7 +9,12 @@ import n7.ad2.games.internal.data.DefaultsSettings
 import n7.ad2.games.internal.games.show.AvVoicePlayer
 import n7.ad2.games.internal.leaderboard.PhonePlayer
 import n7.ad2.games.internal.leaderboard.SettingsRecords
+import n7.ad2.games.internal.party.BonjourAnnouncement
+import n7.ad2.games.internal.party.BonjourPlayers
+import n7.ad2.games.internal.party.PhoneBackground
+import n7.ad2.games.internal.party.PhoneNetworkState
 import n7.ad2.games.leaderboard.LeaderboardSync
+import n7.ad2.games.room.WebsocketRoomFactory
 import n7.ad2.heroes.domain.usecase.GetHeroByNameUseCase
 import n7.ad2.heroes.domain.usecase.GetHeroDescriptionUseCase
 import n7.ad2.heroes.domain.usecase.GetHeroesUseCase
@@ -22,6 +27,9 @@ import platform.Foundation.NSUserDefaults
  */
 fun gamesFactory(getHeroes: GetHeroesUseCase, getHeroByName: GetHeroByNameUseCase, getHeroDescription: GetHeroDescriptionUseCase, language: () -> String): GamesFactory {
     val records = SettingsRecords(settings("games_leaderboard"))
+    // the rooms and the records live longer than a screen
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    val rooms = WebsocketRoomFactory(scope, Dispatchers.IO)
     return GamesFactory(
         assets = BundleAssets,
         settings = ::settings,
@@ -32,8 +40,20 @@ fun gamesFactory(getHeroes: GetHeroesUseCase, getHeroByName: GetHeroByNameUseCas
         getHeroByName = getHeroByName,
         getHeroDescription = getHeroDescription,
         leaderboardRepository = records,
-        leaderboardSync = LeaderboardSync(records, CoroutineScope(SupervisorJob() + Dispatchers.IO)),
+        leaderboardSync = LeaderboardSync(records, scope),
         localPlayerProvider = PhonePlayer(settings("games_player")),
+        network = {
+            PartyNetwork(
+                roomFactory = rooms,
+                getNetworkState = PhoneNetworkState(),
+                discoverServices = BonjourPlayers(),
+                registerService = BonjourAnnouncement(),
+                wifiDirect = null,
+                // an old Android may pick the address of IPv6, "::" hears both
+                bindAddress = "::",
+                background = PhoneBackground,
+            )
+        },
     )
 }
 

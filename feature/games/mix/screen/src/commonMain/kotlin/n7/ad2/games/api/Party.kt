@@ -49,6 +49,7 @@ enum class PartyFailure {
  * @param connecting после play(), пока не вошли или не упали
  * @param myAddress "ip:port" своей комнаты для ручного подключения, null без Wi-Fi
  * @param wifiDirect нас видно по Wi-Fi Direct
+ * @param hasWifiDirect без него (на iPhone) играют только в одной Wi-Fi сети
  */
 @Immutable
 data class PartyState(
@@ -58,6 +59,7 @@ data class PartyState(
     val failure: PartyFailure? = null,
     val myAddress: String? = null,
     val wifiDirect: Boolean = false,
+    val hasWifiDirect: Boolean = true,
 )
 
 /**
@@ -89,7 +91,7 @@ data class Lobby(val gameId: String? = null, val mode: GameMode = GameMode.VERSU
     fun forPlayers(players: List<Player>): Lobby = copy(ready = ready.filterTo(mutableSetOf()) { id -> players.any { it.id == id } })
 }
 
-/** Игра по сети за списком игр; без нее (на iPhone) есть только соло. Все вызовы - на главном потоке. */
+/** Игра по сети за списком игр; без нее есть только соло. Все вызовы - на главном потоке. */
 interface GamesParty {
     val state: StateFlow<PartyState>
 

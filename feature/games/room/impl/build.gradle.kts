@@ -1,15 +1,21 @@
 plugins {
-    id("convention.android-library")
+    id("convention.kmp-library")
 }
 
-dependencies {
-    api(projects.feature.games.room.api)
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            api(projects.feature.games.room.api)
 
-    implementation(projects.feature.games.xo.domain.impl)
-    implementation(libs.coroutines)
-
-    testImplementation(libs.test.junit)
-    testImplementation(libs.test.truth.jvm)
-    testImplementation(libs.test.coroutines)
-    testImplementation(libs.test.coroutines.debug)
+            implementation(projects.core.sockets)
+            implementation(libs.atomicfu)
+            implementation(libs.okio)
+        }
+        jvmTest.dependencies {
+            implementation(libs.test.junit)
+            implementation(libs.test.truth.jvm)
+            implementation(libs.test.coroutines)
+            implementation(libs.test.coroutines.debug)
+        }
+    }
 }

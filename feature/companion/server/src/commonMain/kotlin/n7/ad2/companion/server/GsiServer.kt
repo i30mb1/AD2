@@ -22,6 +22,10 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import n7.ad2.sockets.Connection
+import n7.ad2.sockets.ConnectionReader
+import n7.ad2.sockets.Listener
+import n7.ad2.sockets.listenOn
 import okio.IOException
 
 private const val PORTS_TO_TRY = 6
@@ -44,7 +48,7 @@ class GsiServer internal constructor(
 
     /** @param token goes into the config file, packets without it are dropped; only letters and digits */
     constructor(scope: CoroutineScope, dispatcher: CoroutineDispatcher, token: String) :
-        this(scope, dispatcher, token, TimeSource.Monotonic, 60.seconds, ::listenOn)
+        this(scope, dispatcher, token, TimeSource.Monotonic, 60.seconds, { port -> listenOn(port) })
 
     sealed interface Event {
         data object PageOpened : Event

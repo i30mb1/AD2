@@ -1,12 +1,12 @@
 package n7.ad2.companion.server
 
-import okio.Buffer
+import n7.ad2.sockets.ConnectionReader
+import n7.ad2.sockets.ipv4
 import okio.EOFException
 
 private const val BODY_LIMIT = 4 * 1024 * 1024
 private const val LINE_LIMIT = 16 * 1024
 private const val HEADERS_LIMIT = 100
-private const val BUFFER = 8 * 1024
 
 private val hostPort = Regex(""":\d*$""")
 private val ipv6 = Regex("""\[[0-9a-f:.]+(%[0-9a-z._~-]+)?]""")
@@ -16,31 +16,6 @@ internal class HttpRequest(val method: String, val path: String, val language: S
 
 /** The request can not be read further: the client gets [status] and the connection is closed. */
 internal class HttpException(val status: String) : Exception(status)
-
-/** Takes the bytes of [connection] by big pieces and gives them by small ones. */
-internal class ConnectionReader(private val connection: Connection) {
-
-    private val buffer = ByteArray(BUFFER)
-    private var next = 0
-    private var end = 0
-
-    /** @return -1 at the end */
-    fun read(): Int = if (fill()) buffer[next++].toInt() and 0xFF else -1
-
-    /** @return up to [limit] bytes, null at the end */
-    fun read(limit: Int): ByteArray? {
-        if (!fill()) return null
-        val count = minOf(limit, end - next)
-        return buffer.copyOfRange(next, next + count).also { next += count }
-    }
-
-    private fun fill(): Boolean {
-        if (next < end) return true
-        next = 0
-        end = connection.read(buffer, 0, buffer.size).coerceAtLeast(0)
-        return end > 0
-    }
-}
 
 /**
  * Reads the next request of the connection.
@@ -64,7 +39,7 @@ internal fun ConnectionReader.readRequest(onContinue: () -> Unit): HttpRequest? 
         method = method,
         path = target.substringBefore('?'),
         language = headers["accept-language"]?.joinToString(),
-        body = readBody(length),
+        body = readFully(length),
         isLast = version == "HTTP/1.0" || headers["connection"].orEmpty().any { it.contains("close", ignoreCase = true) },
     )
 }
@@ -88,24 +63,8 @@ private fun bodyLength(values: List<String>): Int {
     return value.toIntOrNull()?.takeIf { it <= BODY_LIMIT } ?: throw HttpException("413 Content Too Large")
 }
 
-/** The memory is taken as the bytes come, not by the promise of the client. */
-private fun ConnectionReader.readBody(length: Int): ByteArray {
-    val body = Buffer()
-    while (body.size < length) body.write(read(length - body.size.toInt()) ?: throw EOFException())
-    return body.readByteArray()
-}
-
 /** @return null at the end of the stream */
-private fun ConnectionReader.readLine(): String? {
-    val line = Buffer()
-    while (true) {
-        val byte = read()
-        if (byte < 0) return null
-        if (byte == '\n'.code) return line.readUtf8().removeSuffix("\r")
-        if (line.size == LINE_LIMIT.toLong()) throw HttpException("431 Request Header Fields Too Large")
-        line.writeByte(byte)
-    }
-}
+private fun ConnectionReader.readLine(): String? = readLine(LINE_LIMIT) { throw HttpException("431 Request Header Fields Too Large") }
 
 /** A site can point its own name at the phone and read the file with the token through the browser of the player; an address can not be faked so. */
 private fun isAddress(host: String): Boolean {

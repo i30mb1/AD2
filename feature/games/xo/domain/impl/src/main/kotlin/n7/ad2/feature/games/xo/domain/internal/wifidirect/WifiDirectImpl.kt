@@ -25,7 +25,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import n7.ad2.app.logger.Logger
 import n7.ad2.feature.games.xo.domain.WifiDirect
 import n7.ad2.feature.games.xo.domain.model.WifiDirectRoom
-import java.net.InetAddress
 import kotlin.coroutines.resume
 
 /**
@@ -85,7 +84,7 @@ internal class WifiDirectImpl(private val context: Context, private val logger: 
         }
     }
 
-    override suspend fun connect(deviceAddress: String): InetAddress? {
+    override suspend fun connect(deviceAddress: String): String? {
         val manager = manager ?: return null
         val channel = channel ?: return null
         val config = WifiP2pConfig().apply {
@@ -101,7 +100,7 @@ internal class WifiDirectImpl(private val context: Context, private val logger: 
                 val receiver = object : BroadcastReceiver() {
                     override fun onReceive(context: Context, intent: Intent) {
                         manager.requestConnectionInfo(channel) { info ->
-                            if (info != null && info.groupFormed && !info.isGroupOwner) info.groupOwnerAddress?.let { trySend(it) }
+                            if (info != null && info.groupFormed && !info.isGroupOwner) info.groupOwnerAddress?.hostAddress?.let { trySend(it) }
                         }
                     }
                 }
