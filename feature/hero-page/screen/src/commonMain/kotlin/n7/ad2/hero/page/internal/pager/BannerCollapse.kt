@@ -25,7 +25,7 @@ internal class BannerCollapse(private val rangePx: Float) : NestedScrollConnecti
         if (available.y > 0f) Offset(0f, consume(available.y)) else Offset.Zero
 
     /** [dy] < 0 folds, > 0 opens; returns the part that went into the banner. */
-    private fun consume(dy: Float): Float {
+    fun consume(dy: Float): Float {
         val new = (collapsedPx - dy).coerceIn(0f, rangePx)
         val used = collapsedPx - new
         collapsedPx = new

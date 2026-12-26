@@ -13,8 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.Text
+import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.runtime.Composable
@@ -22,13 +23,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
@@ -39,6 +41,8 @@ import n7.ad2.core.ui.compose.view.NumberText
 import n7.ad2.core.ui.compose.view.SegmentedTabs
 import n7.ad2.core.ui.compose.view.StyleKit
 import n7.ad2.core.ui.compose.view.TileButton
+import n7.ad2.hero.page.internal.LimitedFont
+import n7.ad2.hero.page.internal.OneLineText
 import n7.ad2.hero.page.internal.info.components.AttributeIcon
 import n7.ad2.hero.page.internal.info.components.InfoColors
 import n7.ad2.hero.page.internal.info.components.format
@@ -54,6 +58,10 @@ import org.jetbrains.compose.resources.stringResource
 internal val BANNER_HEIGHT = 172.dp
 internal val TOOLBAR_HEIGHT = 56.dp
 private const val ROLES_IN_BANNER = 2
+
+/** More than any phone is wide. */
+private val ART_WIDTH = 450.dp
+private const val MAX_FONT_SCALE = 1.35f
 
 /**
  * Hero art with the name, the short facts and the attributes. [collapse] 0 is the open banner, 1 is a plain
@@ -78,36 +86,25 @@ internal fun HeroBanner(
             .foldedHeight(collapse)
             .clip(androidx.compose.ui.graphics.RectangleShape),
     ) {
-        Picture(
-            source = artUrl,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            alignment = Alignment.TopCenter,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(BANNER_HEIGHT)
-                .graphicsLayer { alpha = 1f - collapse() },
-        )
-        // the art fills the banner: dark on the left under the text, and fading into the page at the bottom
+        // the art is small: it fills the banner of a phone, on a wide screen it stands at the right
         Box(
             Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.horizontalGradient(
-                        0f to AppTheme.color.background.copy(alpha = 0.92f),
-                        0.45f to AppTheme.color.background.copy(alpha = 0.55f),
-                        0.8f to Color.Transparent,
-                    ),
-                )
-                .background(
-                    Brush.verticalGradient(
-                        0f to AppTheme.color.background.copy(alpha = 0.35f),
-                        0.35f to Color.Transparent,
-                        0.75f to AppTheme.color.background.copy(alpha = 0.75f),
-                        1f to AppTheme.color.background,
-                    ),
-                ),
-        )
+                .align(Alignment.TopEnd)
+                .widthIn(max = ART_WIDTH)
+                .fillMaxWidth()
+                .height(BANNER_HEIGHT),
+        ) {
+            Picture(
+                source = artUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.TopCenter,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = 1f - collapse() },
+            )
+            ArtShade()
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -133,56 +130,69 @@ internal fun HeroBanner(
                     .clip(RoundedCornerShape(9.dp))
                     .background(AppTheme.color.surface),
             )
-            Text(
+            OneLineText(
                 text = heroName,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Black,
-                color = AppTheme.color.textColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Black, color = AppTheme.color.textColor),
+                smallest = 10.dp,
                 modifier = Modifier
                     .weight(1f)
                     .then(fadeIn)
-                    .padding(start = 10.dp),
+                    .padding(start = 10.dp, end = if (trailing != null) 8.dp else 0.dp),
             )
             trailing?.invoke()
         }
-        Column(
-            modifier = Modifier
-                .padding(start = 16.dp, top = 58.dp)
-                // on a phone the words end before the face of the hero, a wide screen has place for all of them
-                .widthIn(min = 300.dp)
-                .fillMaxWidth(0.76f)
-                .then(fadeOut),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (description != null) {
-                    AttributeIcon(description.primaryAttribute, Modifier.size(22.dp))
-                    Box(Modifier.width(6.dp))
+        // the banner does not grow, so its words stop growing before they leave it
+        LimitedFont(MAX_FONT_SCALE) {
+            Column(
+                modifier = Modifier
+                    // the height of the banner changes every frame of the fold, the words are not measured again for it
+                    .wrapContentHeight(Alignment.Top, unbounded = true)
+                    .padding(start = 16.dp, end = 16.dp, top = 58.dp)
+                    .fillMaxWidth()
+                    .then(fadeOut),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (description != null) {
+                        AttributeIcon(description.primaryAttribute, Modifier.size(22.dp))
+                        Box(Modifier.width(6.dp))
+                    }
+                    OneLineText(
+                        text = heroName,
+                        style = LocalTextStyle.current.copy(fontSize = 30.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.4).sp, color = AppTheme.color.textColor),
+                        smallest = 18.dp,
+                    )
                 }
-                Text(
-                    text = heroName,
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = (-0.4).sp,
-                    color = AppTheme.color.textColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (description != null) {
-                Text(
-                    text = facts(description),
-                    style = AppTheme.style.body,
-                    color = AppTheme.color.textColor.copy(alpha = 0.86f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Attributes(description.attributes, description.primaryAttribute)
+                if (description != null) {
+                    OneLineText(facts(description), AppTheme.style.body.copy(color = AppTheme.color.textColor.copy(alpha = 0.86f)), smallest = 9.dp)
+                    Attributes(description.attributes, description.primaryAttribute)
+                }
             }
         }
     }
+}
+
+/** Dark on the left under the words and fading into the page at the bottom. An art that does not fill the banner has no edges at its sides. */
+@Composable
+private fun ArtShade() {
+    val page = AppTheme.color.background
+    Box(
+        Modifier
+            .fillMaxSize()
+            .drawWithCache {
+                val isWhole = size.width < ART_WIDTH.roundToPx()
+                val sides = if (isWhole) {
+                    Brush.horizontalGradient(0f to page.copy(alpha = 0.92f), 0.45f to page.copy(alpha = 0.55f), 0.8f to Color.Transparent)
+                } else {
+                    Brush.horizontalGradient(0f to page, 0.35f to page.copy(alpha = 0.35f), 0.6f to Color.Transparent, 0.8f to Color.Transparent, 1f to page)
+                }
+                val bottom = Brush.verticalGradient(0f to page.copy(alpha = 0.35f), 0.35f to Color.Transparent, 0.75f to page.copy(alpha = 0.75f), 1f to page)
+                onDrawBehind {
+                    drawRect(sides)
+                    drawRect(bottom)
+                }
+            },
+    )
 }
 
 private fun Modifier.foldedHeight(collapse: () -> Float): Modifier = layout { measurable, constraints ->

@@ -17,16 +17,20 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -44,6 +48,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import n7.ad2.core.ui.BackHandler
 import n7.ad2.core.ui.compose.AppTheme
+import n7.ad2.core.ui.compose.view.FittingLetters
 import n7.ad2.games.api.Session
 import n7.ad2.games.internal.data.GameVO
 import n7.ad2.games.internal.data.maxPlayersOf
@@ -112,7 +118,7 @@ private fun Header(onLeave: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(stringResource(Res.string.party_room_title), color = AppTheme.color.textColor, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-            Text(stringResource(Res.string.party_room_subtitle, MAX_PLAYERS), color = AppTheme.color.textSecondaryColor, fontSize = 12.sp)
+            Text(stringResource(Res.string.party_room_subtitle, MAX_PLAYERS), color = AppTheme.color.textSecondaryColor, fontSize = 12.sp, lineHeight = 16.sp)
         }
         Text(
             text = stringResource(Res.string.party_leave),
@@ -133,6 +139,8 @@ private fun SectionLabel(text: String) {
 @Composable
 private fun Players(session: Session, onInvite: () -> Unit) {
     val tiles = session.players.map { it as Player? } + List(MAX_PLAYERS - session.players.size) { null }
+    // the avatar with the gaps, then the lines of the name and the status
+    val height = maxOf(118.dp, 72.dp + with(LocalDensity.current) { NameSize.toDp() + StatusSize.toDp() } * 1.4f)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         tiles.chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -140,7 +148,7 @@ private fun Players(session: Session, onInvite: () -> Unit) {
                     // a player coming in takes the free place with a pop, one leaving frees it with a fade
                     AnimatedContent(
                         targetState = player,
-                        modifier = Modifier.weight(1f).height(118.dp),
+                        modifier = Modifier.weight(1f).height(height),
                         contentKey = { it?.id },
                         transitionSpec = { (fadeIn(tween(200)) + scaleIn(initialScale = 0.85f)) togetherWith fadeOut(tween(120)) },
                         label = "place",
@@ -164,29 +172,32 @@ private fun PlayerTile(player: Player, session: Session, modifier: Modifier) {
         verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
     ) {
         Avatar(player.name, PlayerColors[index % PlayerColors.size], 44.dp)
-        Text(if (isMe) stringResource(Res.string.party_you) else player.name, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(if (isMe) stringResource(Res.string.party_you) else player.name, color = Ink, fontSize = NameSize, lineHeight = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         val chip = RoundedCornerShape(8.dp)
         val ready = session.lobby.isReady(player.id, session.players)
         Crossfade(targetState = (index == 0) to ready, label = "status") { (host, isReady) ->
             when {
-                host -> Text(stringResource(Res.string.party_status_host), color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(chip).background(ShowGold).padding(horizontal = 8.dp, vertical = 2.dp))
-                isReady -> Text(
-                    stringResource(Res.string.party_status_ready),
-                    color = Color.White,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clip(chip).background(InkGood).padding(horizontal = 8.dp, vertical = 2.dp),
-                )
-                else -> Text(
-                    stringResource(Res.string.party_status_picking),
-                    color = InkDim,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.border(1.dp, InkDim, chip).padding(horizontal = 8.dp, vertical = 2.dp),
-                )
+                host -> Status(Res.string.party_status_host, Ink, Modifier.clip(chip).background(ShowGold))
+                isReady -> Status(Res.string.party_status_ready, Color.White, Modifier.clip(chip).background(InkGood))
+                else -> Status(Res.string.party_status_picking, InkDim, Modifier.border(1.dp, InkDim, chip))
             }
         }
     }
+}
+
+private val NameSize = 13.sp
+private val StatusSize = 11.sp
+
+@Composable
+private fun Status(text: StringResource, color: Color, modifier: Modifier) {
+    BasicText(
+        text = stringResource(text),
+        style = LocalTextStyle.current.merge(color = color, lineHeight = 15.sp, fontWeight = FontWeight.Bold),
+        modifier = modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+        softWrap = false,
+        maxLines = 1,
+        autoSize = FittingLetters(smallest = 6.sp, largest = StatusSize),
+    )
 }
 
 /** A free place; the host can tell a friend how to come in */
@@ -201,11 +212,12 @@ private fun FreeTile(invite: Boolean, onInvite: () -> Unit, modifier: Modifier) 
     ) {
         Text(stringResource(Res.string.party_free), color = AppTheme.color.textSecondaryColor, fontSize = 12.sp)
         if (invite) {
-            Text(
+            BasicText(
                 text = stringResource(Res.string.party_invite),
-                color = AppTheme.color.textColor,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
+                style = LocalTextStyle.current.merge(color = AppTheme.color.textColor, fontWeight = FontWeight.Bold),
+                softWrap = false,
+                maxLines = 1,
+                autoSize = FittingLetters(smallest = 6.sp, largest = 12.sp),
                 modifier = Modifier.pressClickable(onClick = onInvite).clip(RoundedCornerShape(10.dp)).background(AppTheme.color.surface).padding(horizontal = 12.dp, vertical = 8.dp),
             )
         }
@@ -234,8 +246,9 @@ private fun PickedGame(game: GameVO, session: Session, onPick: (String, GameMode
                 text = if (fits) "$everyone · $about" else stringResource(Res.string.party_limit_two),
                 color = InkDim,
                 fontSize = 12.sp,
+                lineHeight = 16.sp,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 game.modes.filter { it != GameMode.SOLO }.forEach { mode ->
                     val selected = mode == session.lobby.mode
                     val chip = RoundedCornerShape(8.dp)
@@ -267,6 +280,7 @@ private fun NoGame(session: Session) {
             text = if (session.isHost) stringResource(Res.string.party_no_game_host) else stringResource(Res.string.party_no_game_guest, session.host.name),
             color = AppTheme.color.textSecondaryColor,
             fontSize = 14.sp,
+            lineHeight = 19.sp,
             textAlign = TextAlign.Center,
         )
     }
@@ -283,19 +297,23 @@ private fun OtherGames(games: List<GameVO>, session: Session, onPick: (String, G
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
                     .pressClickable(enabled = fits) { onPick(game.id, mode) }
                     .alpha(if (fits) 1f else 0.45f)
                     .clip(RoundedCornerShape(12.dp))
                     .background(AppTheme.color.surface)
-                    .padding(horizontal = 14.dp),
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(stringResource(game.title), color = AppTheme.color.textColor, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(stringResource(game.title), color = AppTheme.color.textColor, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Text(
                     text = if (max == 2) stringResource(Res.string.party_limit_two) else stringResource(Res.string.party_limit_room, max, stringResource(game.about())),
                     color = AppTheme.color.textSecondaryColor,
                     fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.weight(1f),
                 )
             }
         }
@@ -317,7 +335,7 @@ private fun Bottom(session: Session, game: GameVO?, actions: RoomActions) {
         else -> stringResource(Res.string.party_hint_all_ready)
     }
     Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Crossfade(targetState = hint, label = "hint") { Text(it, color = AppTheme.color.textSecondaryColor, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
+        Crossfade(targetState = hint, label = "hint") { Text(it, color = AppTheme.color.textSecondaryColor, fontSize = 12.sp, lineHeight = 16.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
         if (session.isHost) {
             val ready = lobby.readyCount(session.players)
             val canStart = lobby.canStart(session.players)
@@ -373,7 +391,7 @@ private fun Invite(myAddress: String?, onClose: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(stringResource(Res.string.party_invite_title), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-            Text(stringResource(Res.string.party_invite_text), color = Ink, fontSize = 14.sp)
+            Text(stringResource(Res.string.party_invite_text), color = Ink, fontSize = 14.sp, lineHeight = 19.sp)
             if (myAddress != null) {
                 Text(stringResource(Res.string.party_invite_address), color = InkDim, fontSize = 13.sp)
                 Text(myAddress, color = Ink, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)

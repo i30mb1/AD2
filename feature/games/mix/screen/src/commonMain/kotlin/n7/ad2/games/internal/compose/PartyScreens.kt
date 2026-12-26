@@ -24,9 +24,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.OutlinedTextField
 import androidx.compose.material.Text
 import androidx.compose.material.TextFieldDefaults
@@ -91,7 +93,7 @@ internal fun NearbyCard(party: PartyState, onPlay: (NearbyPlayer) -> Unit, onHel
                 Pulse()
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(Res.string.party_alone), color = AppTheme.color.textColor, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                    Text(stringResource(Res.string.party_alone_hint), color = DimColor, fontSize = 12.sp)
+                    Text(stringResource(Res.string.party_alone_hint), color = DimColor, fontSize = 12.sp, lineHeight = 16.sp)
                 }
                 Text(stringResource(Res.string.party_help), color = PeerColor, fontSize = 12.sp, modifier = Modifier.pressClickable(onClick = onHelp).padding(4.dp))
             }
@@ -131,9 +133,10 @@ private fun NearbyPaper(party: PartyState, onPlay: (NearbyPlayer) -> Unit, onHel
                 text = first?.name?.takeIf { it.isNotBlank() }?.let { stringResource(Res.string.party_connecting, it) } ?: stringResource(Res.string.party_connecting_plain),
                 color = PaperEdge,
                 fontSize = 14.sp,
+                lineHeight = 19.sp,
             )
             failure != null -> Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(failure.text()), color = PaperEdge, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Text(stringResource(failure.text()), color = PaperEdge, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.weight(1f))
                 Text(stringResource(Res.string.party_help), color = PaperEdge, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.pressClickable(onClick = onHelp).padding(4.dp))
             }
         }
@@ -149,11 +152,13 @@ private fun NearbyPaper(party: PartyState, onPlay: (NearbyPlayer) -> Unit, onHel
                     stringResource(Res.string.party_nearby_many, party.nearby.joinToString { it.name }),
                     color = PaperEdge,
                     fontSize = 15.sp,
+                    lineHeight = 19.sp,
                     fontWeight = FontWeight.Bold,
-                    maxLines = 1,
+                    // several players are named under it once more
+                    maxLines = if (party.nearby.size == 1) 4 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(stringResource(Res.string.party_room_subtitle, MAX_PLAYERS), color = NearbyText, fontSize = 12.sp)
+                Text(stringResource(Res.string.party_room_subtitle, MAX_PLAYERS), color = NearbyText, fontSize = 12.sp, lineHeight = 16.sp)
             }
             if (party.nearby.size == 1) PlayButton(enabled = !party.connecting) { onPlay(first) }
         }
@@ -208,9 +213,9 @@ private fun PartyFailure.text(): StringResource = when (this) {
 @Composable
 internal fun PartyHelp(party: PartyState, onJoinManual: (String) -> Unit, modifier: Modifier = Modifier) {
     var address by rememberSaveable { mutableStateOf("") }
-    Column(modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(Res.string.party_help_title), color = AppTheme.color.textColor, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Text(stringResource(Res.string.party_help_check), color = AppTheme.color.textSecondaryColor, fontSize = 13.sp)
+        Text(stringResource(Res.string.party_help_check), color = AppTheme.color.textSecondaryColor, fontSize = 13.sp, lineHeight = 18.sp)
         Check(1, stringResource(Res.string.party_help_wifi), stringResource(Res.string.party_help_wifi_hint))
         Check(2, stringResource(Res.string.party_help_network), stringResource(if (party.hasWifiDirect) Res.string.party_help_network_hint else Res.string.party_help_network_hint_wifi_only))
         Check(3, stringResource(Res.string.party_help_open), stringResource(Res.string.party_help_open_hint))
@@ -223,7 +228,7 @@ internal fun PartyHelp(party: PartyState, onJoinManual: (String) -> Unit, modifi
                 Text(stringResource(Res.string.party_my_address), color = DimColor, fontSize = 12.sp)
                 Text(myAddress, color = AppTheme.color.textColor, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             } else {
-                Text(stringResource(Res.string.party_no_address), color = DimColor, fontSize = 12.sp)
+                Text(stringResource(Res.string.party_no_address), color = DimColor, fontSize = 12.sp, lineHeight = 16.sp)
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(LineColor))
             Text(stringResource(Res.string.party_enter_address), color = DimColor, fontSize = 12.sp)
@@ -258,11 +263,11 @@ private fun Check(number: Int, title: String, hint: String) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Box(Modifier.size(22.dp).clip(CircleShape).background(LineColor), contentAlignment = Alignment.Center) {
-            Text("$number", color = AppTheme.color.textSecondaryColor, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            CircleLetter("$number", AppTheme.color.textSecondaryColor, 12.sp, circle = 22.dp)
         }
         Column {
-            Text(title, color = AppTheme.color.textColor, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            Text(hint, color = DimColor, fontSize = 11.sp)
+            Text(title, color = AppTheme.color.textColor, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium)
+            Text(hint, color = DimColor, fontSize = 11.sp, lineHeight = 15.sp)
         }
     }
 }

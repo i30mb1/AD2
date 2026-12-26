@@ -59,6 +59,14 @@ class NewsDataTest {
     }
 
     @Test
+    fun `a new announcement of Valve has its own picture`() = runBlocking {
+        answer = posts(
+            """{"title":"NEW HERO","contents":"[img src=\"{STEAM_CLAN_LOC_IMAGE}/3703047/a.png\"][/img] later https://other/b.jpg","feed_type":1}""",
+        )
+        assertEquals("https://clan.cloudflare.steamstatic.com/images/3703047/a.png", data.loadPage(1).single().urlImage)
+    }
+
+    @Test
     fun `without the internet the reason is told so the saved news are not taken for old ones`() {
         answer = { throw IOException("no internet") }
         assertThrows(IOException::class.java) { runBlocking { data.getNews(1).single() } }

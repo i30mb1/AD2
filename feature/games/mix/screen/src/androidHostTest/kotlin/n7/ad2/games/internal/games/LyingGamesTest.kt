@@ -175,9 +175,11 @@ class LyingGamesTest(private val window: String) {
         val screen = compose.onRoot().getUnclippedBoundsInRoot()
         val cards = listOf("Juggernaut", "Sniper", "Shadow Fiend", "Lina").map { compose.onNodeWithText(it).getUnclippedBoundsInRoot() }
         cards.forEach { assertWithMessage("$window: the picture is a strip, the card is $it").that(it.width / it.height).isLessThan(1.6f) }
-        if (screen.width > screen.height) assertWithMessage("$window: the rows of the heroes").that(cards.map { it.top }.distinct()).hasSize(1)
-        // the page scrolls on a phone
-        if (screen.height < 700.dp) return
+        // beside the heroes of a phone on its side stands the choice of the bot
+        val isLow = screen.height < 480.dp
+        if (screen.width > screen.height) assertWithMessage("$window: the rows of the heroes").that(cards.map { it.top }.distinct()).hasSize(if (isLow) 2 else 1)
+        // the page scrolls on a phone that stands
+        if (!isLow && screen.height < 700.dp) return
         val go = whole(compose.onNodeWithText("To the lane"), "To the lane")
         listOf("easy", "medium", "pro").forEach {
             assertWithMessage("$window: '$it' is above the button").that(whole(compose.onNodeWithText(it), it, atLeast = 36.dp).bottom).isAtMost(go.top)

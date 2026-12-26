@@ -30,6 +30,9 @@ class NewsFeedViewModel internal constructor(private val now: () -> Instant = Cl
     /** All that came, by their addresses: an open post is known even when the list has begun anew. */
     private val known = HashMap<String, News>()
 
+    /** The same posts as they are shown: their dates are slow to write, so each is made once. */
+    private val shown = HashMap<String, NewsVO>()
+
     // the addresses in the order of the list: a new post moves the others, so a page may begin with the end of the one before it
     private var listed = LinkedHashSet<String>()
     private var pages = 0
@@ -119,11 +122,13 @@ class NewsFeedViewModel internal constructor(private val now: () -> Instant = Cl
         }
     }
 
-    private fun keep(page: List<News>) = page.forEach { known[it.articleUrl] = it }
+    private fun keep(page: List<News>) = page.forEach { post ->
+        known[post.articleUrl] = post
+        shown[post.articleUrl] = post.toVO(id = post.articleUrl)
+    }
 
-    private fun postsOf(filter: NewsFilter): List<NewsVO> = listed.map(known::getValue)
+    private fun postsOf(filter: NewsFilter): List<NewsVO> = listed.map(shown::getValue)
         .filter { post -> filter == NewsFilter.ALL || post.isOfficial == (filter == NewsFilter.OFFICIAL) }
-        .map { post -> post.toVO(id = post.articleUrl) }
 }
 
 internal class LoadedPosts(private val posts: List<NewsVO>, private val onEndNear: () -> Unit) : NewsPosts {

@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,6 +31,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -74,8 +78,11 @@ internal fun LiveContent(
     val rune = match.rune
     val plate = match.plate
     val isPicking = match.phase == Phase.PICK && match.hero == null
+    val direction = LocalLayoutDirection.current
+    val start = insets.asPaddingValues().calculateStartPadding(direction)
+    val end = insets.asPaddingValues().calculateEndPadding(direction)
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val screen = remember(maxWidth, maxHeight) { ScreenShape(maxWidth, maxHeight) }
+        val screen = remember(maxWidth, maxHeight, start, end) { ScreenShape(maxWidth, maxHeight, start, end) }
         val mood = if (death == null) Mood.EMBER else Mood.COLD
         Scene(mood, screen.placement(match), figure.takeUnless { screen.isTooLowForHero }, shift)
         if (match.phase == Phase.PICK) match.hero?.let { hero -> Box(Modifier.fillMaxSize().semantics { contentDescription = hero.name }) }
@@ -237,8 +244,12 @@ private fun Modifier.shade(): Modifier = drawWithCache {
     onDrawBehind { scale(1f, size.height * .65f / radius, pivot = center) { drawCircle(dark, radius, center) } }
 }
 
-/** The window of a match. The design is drawn for 390x844, 844x390 and 690x717, the rest is between them. */
-private class ScreenShape(private val width: Dp, private val height: Dp) {
+/**
+ * The window of a match. The design is drawn for 390x844, 844x390 and 690x717, the rest is between them.
+ *
+ * @param start taken by the camera or the bars at this side, and at the other one - [end]
+ */
+private class ScreenShape(private val width: Dp, private val height: Dp, private val start: Dp, private val end: Dp) {
     val isWide = width >= 600.dp
     val isLow = height < 740.dp
     val isLarge = isWide && height >= 600.dp
@@ -274,8 +285,9 @@ private class ScreenShape(private val width: Dp, private val height: Dp) {
 
     private fun lying(death: Death?): Placement {
         val scale = height / 390.dp
-        val plateStart = width - 16.dp - plateWidth
-        val faceX = plateStart - (if (death == null) 128 else 98).dp * scale
+        val plateStart = width - end - 16.dp - plateWidth
+        // a short phone has no room for the title, the hero and the plate: a part of the hero goes under the plate
+        val faceX = maxOf(plateStart - (if (death == null) 128 else 98).dp * scale, start + 200.dp)
         return Placement(
             face = DpOffset(faceX, 118.dp * scale),
             width = 520.dp * scale,

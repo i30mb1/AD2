@@ -1,9 +1,9 @@
 package n7.ad2.news.internal.compose
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -29,17 +29,23 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val JUMP_INDEX = 20
 
+/** Wider rows are a short text and an empty tail. */
+private val WIDEST_LIST = 840.dp
+
 @Composable
 internal fun NewsScreen(posts: NewsPosts, filter: NewsFilter, onFilter: (filter: NewsFilter) -> Unit, onPost: (id: String) -> Unit, openPart: () -> Float) {
     val state = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val isFiltersScrolledAway by remember { derivedStateOf { state.firstVisibleItemIndex > 0 } }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val side = maxOf(12.dp, (maxWidth - WIDEST_LIST) / 2)
+        // under a picture that takes more than a half of the screen its title is not seen
+        val isBeside = (maxWidth - side * 2) / IMAGE_RATIO > maxHeight / 2
         LazyColumn(
             state = state,
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = rememberMenuPadding(openPart, side = 12.dp),
+            contentPadding = rememberMenuPadding(openPart, side),
         ) {
             item(key = "filters") {
                 Filters(selected = filter, onSelect = { selected ->
@@ -49,7 +55,7 @@ internal fun NewsScreen(posts: NewsPosts, filter: NewsFilter, onFilter: (filter:
             }
             items(posts.count) { index: Int ->
                 val item = posts[index] ?: return@items
-                if (index == 0) FeaturedNewsItem(item, onPost) else NewsItem(item, onPost)
+                if (index == 0) FeaturedNewsItem(item, isBeside, onPost) else NewsItem(item, onPost)
             }
         }
         StatusBarScrim({ state.canScrollBackward }, openPart)
@@ -70,7 +76,7 @@ internal fun NewsScreen(posts: NewsPosts, filter: NewsFilter, onFilter: (filter:
 private fun Filters(selected: NewsFilter, onSelect: (NewsFilter) -> Unit) {
     Column {
         ScreenTitle(stringResource(Res.string.news_title), Modifier.padding(start = 2.dp, bottom = 10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             FilterChip(stringResource(Res.string.news_filter_all), selected == NewsFilter.ALL, onClick = { onSelect(NewsFilter.ALL) })
             FilterChip(stringResource(Res.string.news_filter_official), selected == NewsFilter.OFFICIAL, onClick = { onSelect(NewsFilter.OFFICIAL) })
             FilterChip(stringResource(Res.string.news_filter_press), selected == NewsFilter.PRESS, onClick = { onSelect(NewsFilter.PRESS) })

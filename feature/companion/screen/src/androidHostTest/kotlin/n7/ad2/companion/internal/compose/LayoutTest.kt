@@ -1,0 +1,227 @@
+package n7.ad2.companion.internal.compose
+
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.FontScale
+import androidx.compose.ui.test.WindowInsets
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.then
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.sp
+import androidx.core.graphics.Insets
+import androidx.core.view.WindowInsetsCompat
+import com.google.common.truth.Truth.assertThat
+import kotlin.math.abs
+import kotlinx.coroutines.runBlocking
+import n7.ad2.companion.internal.CompanionState
+import n7.ad2.companion.resources.Res
+import n7.ad2.companion.resources.companion_connect
+import n7.ad2.companion.resources.companion_demo
+import n7.ad2.companion.resources.companion_home_update
+import n7.ad2.companion.resources.companion_intro_demo
+import n7.ad2.companion.resources.companion_intro_title
+import n7.ad2.companion.resources.companion_page_text
+import n7.ad2.companion.resources.companion_settings
+import n7.ad2.companion.resources.companion_title
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** How the pages stand on screens of other sizes; a dp is a pixel here. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "ru-w390dp-h844dp-mdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class LayoutTest {
+
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private fun show(statusBar: Int = 0, fontScale: Float = 1f, content: @Composable () -> Unit) {
+        val insets = WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, statusBar, 0, 0)).build()
+        val device = DeviceConfigurationOverride.WindowInsets(insets) then DeviceConfigurationOverride.FontScale(fontScale)
+        compose.setContent { DeviceConfigurationOverride(device, content) }
+    }
+
+    private fun text(id: StringResource) = runBlocking { getString(id) }
+    private fun node(id: StringResource) = compose.onNodeWithText(text(id), useUnmergedTree = true)
+    private fun place(id: StringResource) = node(id).fetchSemanticsNode().boundsInRoot
+    private fun layout(id: StringResource): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        node(id).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        return results.single()
+    }
+
+    /** Of the letters: the place of a text may be wider. */
+    private fun textEnd(id: StringResource) = place(id).left + layout(id).multiParagraph.maxIntrinsicWidth
+    private fun pixels() = compose.onRoot().captureToImage().toPixelMap()
+
+    // ---- no matches yet
+
+    @Test
+    fun `the head of the hero starts under the button of an old address`() {
+        show { CompanionScreen(home(isAddressOld = true), RecordedActions(), catalog) }
+
+        val y = place(Res.string.companion_home_update).bottom.toInt() + 20
+        val pixels = pixels()
+        val brightest = (0 until pixels.width).maxOf { pixels[it, y].luminance() }
+        assertThat(brightest).isLessThan(pixels[1, y].luminance() + .004f)
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w820dp-h1180dp-mdpi")
+    fun `on a wide screen the hero is not cut at the edge of the page`() {
+        show { CompanionScreen(home(), RecordedActions(), catalog) }
+
+        val pixels = pixels()
+        val edge = (820 - pageWidth.value.toInt()) / 2
+        // the hand with the sword is beside the page, the light of the page is above it
+        val hand = (0 until edge).count { x -> (300..500).any { y -> pixels[x, y].luminance() > .03f } }
+        assertThat(hand).isGreaterThan(edge / 2)
+    }
+
+    // ---- the first page
+
+    /** Of the drawn phone, by its black frame. */
+    private fun PixelMap.drawnPhone(until: Int = width): Pair<IntRange, IntRange> {
+        fun isFrame(x: Int, y: Int) = this[x, y].run { listOf(red * 255 - 11, green * 255 - 10, blue * 255 - 10).all { abs(it) < 1.5f } }
+        val rows = (0 until height).filter { y -> (0 until until).count { isFrame(it, y) } > 20 }
+        val columns = (0 until until).filter { x -> (0 until height).count { isFrame(x, it) } > 60 }
+        return columns.first()..columns.last() to rows.first()..rows.last()
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w820dp-h1180dp-mdpi")
+    fun `on a tablet the picture stands beside the words`() {
+        show(statusBar = 24) { CompanionScreen(CompanionState.Intro, RecordedActions(), catalog) }
+
+        val (_, rows) = pixels().drawnPhone(until = 410)
+        val words = (place(Res.string.companion_intro_title).top + place(Res.string.companion_intro_demo).bottom) / 2
+        assertThat((rows.first + rows.last) / 2f).isWithin(40f).of(words)
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w390dp-h700dp-mdpi")
+    fun `with large letters the picture is in the middle and under the clock`() {
+        show(statusBar = 47, fontScale = 1.5f) { CompanionScreen(CompanionState.Intro, RecordedActions(), catalog) }
+
+        val (columns, rows) = pixels().drawnPhone()
+        assertThat(rows.first).isAtLeast(47)
+        // the monitor is to the left of it
+        assertThat(columns.last).isGreaterThan(390 * 2 / 3)
+    }
+
+    // ---- the example
+
+    private var isHeroThere by mutableStateOf(true)
+
+    /** The first and the last column the hero is seen in between [rows]. */
+    private fun heroColumns(rows: IntRange): IntRange {
+        val with = pixels()
+        isHeroThere = false
+        compose.waitForIdle()
+        val without = pixels()
+        val columns = (0 until with.width).filter { x -> rows.any { y -> abs(with[x, y].luminance() - without[x, y].luminance()) > .01f } }
+        return columns.first()..columns.last()
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w844dp-h390dp-mdpi")
+    fun `beside the camera of a phone that lies the hero fades out before the plate`() {
+        val insets = WindowInsets(left = 47, top = 20, right = 47, bottom = 24)
+        show { LiveContent(demoMatch(catalog), legionFigure().takeIf { isHeroThere }, actions = null, insets = insets) {} }
+
+        val plateStart = 844 - 47 - 16 - 384
+        assertThat(heroColumns(100..300).last).isLessThan(plateStart - 3)
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w640dp-h360dp-mdpi")
+    fun `on a small phone that lies the hero does not touch the title of the example`() {
+        var isDemo by mutableStateOf(true)
+        show {
+            if (isDemo) IntroScreen(RecordedActions(), catalog) else LiveContent(demoMatch(catalog), legionFigure().takeIf { isHeroThere }, actions = null) {}
+        }
+        node(Res.string.companion_intro_demo).performClick()
+        val title = place(Res.string.companion_demo)
+        val titleEnd = textEnd(Res.string.companion_demo)
+        isDemo = false
+        compose.waitForIdle()
+
+        assertThat(heroColumns(title.top.toInt()..title.bottom.toInt()).first.toFloat()).isGreaterThan(titleEnd)
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w360dp-h780dp-mdpi")
+    fun `with large letters the title of the example is one line beside the button`() {
+        show(fontScale = 1.5f) { IntroScreen(RecordedActions(), catalog) }
+        node(Res.string.companion_intro_demo).performClick()
+
+        assertThat(layout(Res.string.companion_demo).lineCount).isEqualTo(1)
+        // the edge of the button is 20 dp before its word
+        assertThat(textEnd(Res.string.companion_demo)).isLessThan(place(Res.string.companion_connect).left - 20)
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w360dp-h780dp-mdpi")
+    fun `the largest letters do not push the titles out of their headers`() {
+        var isHome by mutableStateOf(true)
+        show(fontScale = 2f) { if (isHome) CompanionScreen(home(), RecordedActions(), catalog) else IntroScreen(RecordedActions(), catalog) }
+        // the icon of the button, its edges and the gap are before its word
+        assertThat(textEnd(Res.string.companion_title)).isLessThan(place(Res.string.companion_settings).left - 58)
+
+        isHome = false
+        node(Res.string.companion_intro_demo).performClick()
+        assertThat(textEnd(Res.string.companion_demo)).isLessThan(place(Res.string.companion_connect).left - 33)
+    }
+
+    // ---- connecting
+
+    @Test
+    @Config(qualifiers = "ru-w360dp-h780dp-mdpi")
+    fun `with large letters the names of the steps stand apart`() {
+        show(fontScale = 1.5f) { CompanionScreen(CompanionState.Setup(CompanionState.Setup.Step.PAGE, "192.168.1.15:3000"), RecordedActions(), catalog) }
+
+        val pixels = pixels()
+        // the second name starts after two thirds of the page
+        val second = 24 + (360 - 48 + 6) / 3
+        val rows = 114..138
+        val blank = (1..60).takeWhile { back -> rows.none { y -> pixels[second - back, y].luminance() > .1f } }.size
+        assertThat(blank).isAtLeast(16)
+    }
+
+    @Test
+    fun `no word of the advice is left alone on a line`() {
+        lateinit var measurer: TextMeasurer
+        show { measurer = rememberTextMeasurer() }
+        compose.waitForIdle()
+
+        val text = text(Res.string.companion_page_text)
+        val style = TextStyle(fontSize = 18.sp)
+        val alone = (240..560 step 2).filter { width ->
+            val result = measurer.measure(text, style, constraints = Constraints(maxWidth = width))
+            (0 until result.lineCount).any { text.substring(result.getLineStart(it), result.getLineEnd(it)).trim().split(' ', '\u00a0').size == 1 }
+        }
+        assertThat(alone).isEmpty()
+    }
+}

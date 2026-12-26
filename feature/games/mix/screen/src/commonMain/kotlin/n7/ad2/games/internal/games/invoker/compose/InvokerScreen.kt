@@ -27,7 +27,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -61,7 +61,6 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -81,7 +80,9 @@ import n7.ad2.games.internal.compose.GamePicture
 import n7.ad2.games.internal.compose.PopIn
 import n7.ad2.games.internal.compose.RollingNumber
 import n7.ad2.games.internal.compose.ShowGold
+import n7.ad2.games.internal.compose.isLarge
 import n7.ad2.games.internal.compose.isLying
+import n7.ad2.games.internal.compose.isTight
 import n7.ad2.games.internal.compose.minutes
 import n7.ad2.games.internal.compose.points
 import n7.ad2.games.internal.compose.pressClickable
@@ -158,10 +159,11 @@ private fun ColumnScope.InvokerPlay(state: InvokerViewModel.State, elapsedMs: ()
     val currentActions by rememberUpdatedState(actions)
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val run = state.run
-    val card = @Composable { picture: Dp ->
+    // the card gives its height to the rest: on a low phone the picture on it gets smaller, the keys stay whole
+    val card: @Composable ColumnScope.() -> Unit = {
         Header(state, secondsLeft)
-        Box {
-            TargetCard(run, picture, actions)
+        Box(Modifier.weight(1f, fill = false)) {
+            TargetCard(run, actions)
             // the countdown lies over the card and fades away when the minute starts
             Appear(visible = secondsToStart > 0, modifier = Modifier.matchParentSize(), enter = fadeIn()) {
                 Box(Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp)).background(PaperCard.copy(alpha = 0.92f)).padding(top = 40.dp), contentAlignment = Alignment.TopCenter) {
@@ -172,11 +174,7 @@ private fun ColumnScope.InvokerPlay(state: InvokerViewModel.State, elapsedMs: ()
             }
         }
     }
-    val orbs = @Composable {
-        NextRow(run)
-        OrbsNow(run)
-    }
-    BoxWithConstraints(
+    Box(
         Modifier
             .weight(1f)
             .focusRequester(focus)
@@ -193,33 +191,34 @@ private fun ColumnScope.InvokerPlay(state: InvokerViewModel.State, elapsedMs: ()
                 true
             },
     ) {
+        val isLarge = isLarge
+        val gap = if (isTight) 10.dp else 18.dp
         if (isLying) {
-            val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-            // on a low phone the picture gives way: the hint under it must stay on the screen
-            val picture = (maxHeight - CardWordsHeight * fontScale).coerceIn(SmallestPicture, SpellPicture)
             Row(Modifier.fillMaxSize(), Arrangement.spacedBy(24.dp)) {
-                Column(Modifier.weight(1f), Arrangement.spacedBy(18.dp)) { card(picture) }
+                Column(Modifier.weight(1f), Arrangement.spacedBy(18.dp)) { card() }
                 Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.SpaceBetween) {
-                    Column(verticalArrangement = Arrangement.spacedBy(18.dp)) { orbs() }
+                    Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                        NextRow(run)
+                        if (!isLarge) OrbsNow(run)
+                    }
+                    if (isLarge) OrbsNow(run)
                     Buttons(actions)
                 }
             }
         } else {
-            Column(Modifier.fillMaxSize(), Arrangement.spacedBy(18.dp)) {
-                card(SpellPicture)
-                orbs()
-                Spacer(Modifier.weight(1f))
-                Buttons(actions)
+            Column(Modifier.fillMaxSize(), Arrangement.SpaceBetween) {
+                Column(Modifier.weight(1f, fill = false), Arrangement.spacedBy(gap)) {
+                    card()
+                    NextRow(run)
+                    if (!isLarge) OrbsNow(run)
+                }
+                // a large screen has a place for the orbs in the middle, between the card and the keys
+                if (isLarge) OrbsNow(run)
+                Buttons(actions, Modifier.padding(top = gap))
             }
         }
     }
 }
-
-private val SpellPicture = 104.dp
-private val SmallestPicture = 40.dp
-
-/** The header and the card without the picture of the spell */
-private val CardWordsHeight = 222.dp
 
 private fun secondsLeft(elapsedMs: Long): Int = (((InvokerViewModel.RUN_MS - elapsedMs.coerceAtLeast(0)).coerceAtLeast(0) + 999) / 1000).toInt()
 
@@ -248,7 +247,7 @@ private fun Header(state: InvokerViewModel.State, seconds: Int) {
 
 /** The spell to invoke; the recipe opens on a tap for half the points */
 @Composable
-private fun TargetCard(run: InvokerRun, picture: Dp, actions: InvokerActions) {
+private fun TargetCard(run: InvokerRun, actions: InvokerActions) {
     val spell = run.target
     val shape = RoundedCornerShape(18.dp)
     Column(
@@ -267,6 +266,7 @@ private fun TargetCard(run: InvokerRun, picture: Dp, actions: InvokerActions) {
         // an invoked spell leaves to the left and the next one comes from the right, as cards on a table
         AnimatedContent(
             targetState = run.invoked to spell,
+            modifier = Modifier.weight(1f, fill = false),
             contentKey = { it.first },
             transitionSpec = {
                 (slideInHorizontally(tween(200)) { it / 3 } + fadeIn(tween(200))) togetherWith (slideOutHorizontally(tween(160)) { -it / 3 } + fadeOut(tween(160)))
@@ -274,12 +274,18 @@ private fun TargetCard(run: InvokerRun, picture: Dp, actions: InvokerActions) {
             label = "spell",
         ) { (_, shown) ->
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                GamePicture(
-                    source = shown.imageUrl,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(picture).clip(RoundedCornerShape(14.dp)).border(3.dp, PaperEdge, RoundedCornerShape(14.dp)),
-                )
+                BoxWithConstraints(Modifier.weight(1f, fill = false)) {
+                    // a dot tells nothing, the name is enough there
+                    if (maxHeight >= 24.dp) GamePicture(
+                        source = shown.imageUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(minOf(maxHeight, if (isLarge) 240.dp else 104.dp))
+                            .clip(RoundedCornerShape(14.dp))
+                            .border(3.dp, PaperEdge, RoundedCornerShape(14.dp)),
+                    )
+                }
                 Text(shown.title, color = Ink, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
             }
         }
@@ -293,7 +299,9 @@ private fun TargetCard(run: InvokerRun, picture: Dp, actions: InvokerActions) {
                     stringResource(Res.string.invoker_hint),
                     color = InkDim,
                     fontSize = 12.sp,
-                    modifier = Modifier.pressClickable(onClick = actions.onHint).clip(RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 4.dp),
+                    lineHeight = 16.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.pressClickable(onClick = actions.onHint).clip(RoundedCornerShape(8.dp)).padding(8.dp),
                 )
             }
         }
@@ -327,8 +335,9 @@ private fun NextRow(run: InvokerRun) {
 /** The orbs now; after a wrong invoke the ones that do not belong are ringed red and the missing ones are named */
 @Composable
 private fun OrbsNow(run: InvokerRun) {
+    val size = if (isLarge) 88.dp else 58.dp
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(stringResource(Res.string.invoker_orbs), color = LightDim, fontSize = 12.sp)
+        Text(stringResource(Res.string.invoker_orbs), color = LightDim, fontSize = 12.sp, lineHeight = 16.sp, textAlign = TextAlign.Center)
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             repeat(3) { index ->
                 val orb = run.orbs.getOrNull(index)
@@ -340,16 +349,16 @@ private fun OrbsNow(run: InvokerRun) {
                     },
                     label = "orb ring",
                 )
-                Box(Modifier.size(58.dp).shadow(4.dp, CircleShape).clip(CircleShape).background(Color(0xFF2F3136)).border(3.dp, ring, CircleShape)) {
+                Box(Modifier.size(size).shadow(4.dp, CircleShape).clip(CircleShape).background(Color(0xFF2F3136)).border(3.dp, ring, CircleShape)) {
                     // a pushed orb pops into its place
                     AnimatedContent(targetState = orb, transitionSpec = { PopIn togetherWith fadeOut(tween(90)) }, label = "orb") { inPlace ->
-                        if (inPlace != null) OrbImage(inPlace, 58.dp) else Spacer(Modifier.size(58.dp))
+                        if (inPlace != null) OrbImage(inPlace, size) else Spacer(Modifier.size(size))
                     }
                 }
             }
         }
         val wrong = run.wrong
-        Text(wrong?.let { missingText(it) }.orEmpty(), color = WrongText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(wrong?.let { missingText(it) }.orEmpty(), color = WrongText, fontSize = 12.sp, lineHeight = 16.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -367,9 +376,9 @@ private fun OrbImage(orb: Orb, size: Dp) {
 
 /** Q W E add orbs, R invokes; a touch counts at once, without waiting for the finger to go up */
 @Composable
-private fun Buttons(actions: InvokerActions) {
+private fun Buttons(actions: InvokerActions, modifier: Modifier = Modifier) {
     val current by rememberUpdatedState(actions)
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Orb.entries.forEach { orb ->
             KeyButton(orb.imageUrl, orb.key, orb.title, PaperCard, CircleShape, Modifier.weight(1f)) { current.onOrb(orb) }
         }
@@ -384,7 +393,7 @@ private fun KeyButton(image: String, key: String, label: String, color: Color, i
     val shape = RoundedCornerShape(16.dp)
     Column(
         modifier = modifier
-            .height(92.dp)
+            .heightIn(min = 92.dp)
             .pressScale(pressed)
             .shadow(5.dp, shape)
             .clip(shape)
@@ -402,11 +411,12 @@ private fun KeyButton(image: String, key: String, label: String, color: Color, i
                     waitForUpOrCancellation()
                     pressed = false
                 }
-            },
+            }
+            .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
     ) {
         GamePicture(source = image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(46.dp).clip(imageShape))
-        Text(key, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+        Text(key, color = Ink, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.ExtraBold)
     }
 }

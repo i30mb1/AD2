@@ -5,13 +5,16 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,7 +25,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.material.LocalTextStyle
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -42,11 +44,16 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
@@ -55,6 +62,7 @@ import n7.ad2.core.ui.Picture
 import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.core.ui.compose.view.ErrorScreen
 import n7.ad2.core.ui.compose.view.FilterChip
+import n7.ad2.core.ui.compose.view.FittingLetters
 import n7.ad2.core.ui.compose.view.LoadingScreen
 import n7.ad2.core.ui.compose.view.NumberText
 import n7.ad2.core.ui.compose.view.ScreenTitle
@@ -70,6 +78,16 @@ import n7.ad2.tournaments.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 private const val JUMP_INDEX = 20
+
+/** In a wider row the two teams do not read as a pair. */
+internal val WIDEST_LIST = 840.dp
+
+/** Letters that do not fit get smaller down to this. With the largest text of Android they are still as large as the usual ones. */
+private val SMALLEST_TEXT = 8.sp
+
+/** The same for the short words that say what is what, they are always whole. */
+internal val SMALLEST_LABEL = 6.sp
+
 private const val LOSER_ALPHA = 0.55f
 private val LEAD_WIDTH = 54.dp
 private val RAIL_WIDTH = 14.dp
@@ -111,10 +129,10 @@ private fun MatchesList(matches: List<TournamentMatch>, today: LocalDate, onMatc
     val colors = remember(matches) { tournamentColors(matches.map { it.tournament }, tournamentPalette.size) }
     fun colorOf(match: TournamentMatch): Color = tournamentPalette[colors[match.tournament] ?: 0]
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             state = state,
-            contentPadding = rememberMenuPadding(openPart, side = 12.dp),
+            contentPadding = rememberMenuPadding(openPart, side = maxOf(12.dp, (maxWidth - WIDEST_LIST) / 2)),
         ) {
             item(key = "filters") {
                 Column {
@@ -173,7 +191,7 @@ private fun MatchesList(matches: List<TournamentMatch>, today: LocalDate, onMatc
 
 @Composable
 private fun Filters(selected: MatchStatus?, liveCount: Int, onSelect: (MatchStatus?) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FilterChip(stringResource(Res.string.tournaments_filter_all), selected == null, onClick = { onSelect(null) })
         FilterChip(
             text = stringResource(Res.string.tournaments_live_badge),
@@ -228,25 +246,22 @@ private fun LiveCard(match: TournamentMatch, onMatchClicked: (TournamentMatch) -
                 .padding(top = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BigTeam(match.team1, Modifier.weight(1f))
+            BigTeam(match.team1, Modifier.weight(1f).align(Alignment.Top))
             Column(modifier = Modifier.width(96.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 NumberText(stringResource(Res.string.tournaments_versus), fontSize = 30.sp)
                 val time = match.time
                 if (!time.isNullOrEmpty()) {
-                    Text(
+                    FittingText(
                         // "Игра 1/3 · +19:40": each part on its own line instead of a break in a random place
                         text = time.uppercase().split('·').joinToString("\n") { it.trim() },
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.8.sp,
-                        color = StyleKit.bad,
-                        textAlign = TextAlign.Center,
+                        style = TextStyle(color = StyleKit.bad, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, lineHeight = 1.4.em, textAlign = TextAlign.Center),
                         maxLines = 2,
-                        modifier = Modifier.padding(top = 6.dp),
+                        modifier = Modifier.padding(top = 6.dp, start = 4.dp, end = 4.dp),
                     )
                 }
             }
-            BigTeam(match.team2, Modifier.weight(1f))
+            BigTeam(match.team2, Modifier.weight(1f).align(Alignment.Top))
         }
     }
 }
@@ -255,33 +270,72 @@ private fun LiveCard(match: TournamentMatch, onMatchClicked: (TournamentMatch) -
 internal fun LiveBadge(text: String = stringResource(Res.string.tournaments_live_badge)) {
     Row(
         modifier = Modifier
-            .height(20.dp)
+            .heightIn(min = 20.dp)
             .clip(RoundedCornerShape(6.dp))
             .background(AppTheme.color.primary)
-            .padding(horizontal = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(6.dp).clip(CircleShape).background(Color.White))
-        Text(text = text, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp, color = Color.White, maxLines = 1)
+        StateText(text, color = Color.White, lineHeight = 1.2.em)
     }
+}
+
+/** What is going on with a match, always one line. */
+@Composable
+internal fun StateText(text: String, color: Color, lineHeight: TextUnit) {
+    FittingText(text, fontSize = 11.sp, TextStyle(color = color, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp, lineHeight = lineHeight), smallest = SMALLEST_LABEL)
+}
+
+/** Written smaller, not cut, when there is no room for it. */
+@Composable
+internal fun FittingText(text: String, fontSize: TextUnit, style: TextStyle, modifier: Modifier = Modifier, maxLines: Int = 1, smallest: TextUnit = SMALLEST_TEXT) {
+    BasicText(
+        text = text,
+        style = LocalTextStyle.current.merge(style),
+        maxLines = maxLines,
+        softWrap = maxLines > 1,
+        overflow = TextOverflow.Ellipsis,
+        autoSize = FittingLetters(smallest, largest = fontSize),
+        modifier = modifier,
+    )
 }
 
 @Composable
 private fun BigTeam(team: MatchTeam, modifier: Modifier = Modifier) {
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         TeamLogo(team.logoUrl, tile = 66)
-        Text(
-            text = team.name,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Bold,
-            color = AppTheme.color.textColor,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 6.dp),
-        )
+        TeamName(team.name, fontSize = 15.sp)
     }
+}
+
+/** A name of two words may take two lines, a single long word is never broken in the middle. */
+internal fun linesOf(name: String): Int = if (' ' in name) 2 else 1
+
+/** The name under a big logo. */
+@Composable
+internal fun TeamName(name: String, fontSize: TextUnit, modifier: Modifier = Modifier) {
+    FittingText(
+        text = name,
+        fontSize = fontSize,
+        style = TextStyle(color = AppTheme.color.textColor, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 1.5.em),
+        maxLines = linesOf(name),
+        modifier = modifier.padding(top = 6.dp),
+    )
+}
+
+/** A time or a score in the font of the numbers. The site has words too, "П:ТЛ", which that font has no letters for. */
+@Composable
+internal fun ScoreText(text: String, numberSize: TextUnit, wordSize: TextUnit, modifier: Modifier = Modifier) {
+    val isWord = text.any { it.isLetter() }
+    val style = TextStyle(color = AppTheme.color.textColor)
+    FittingText(
+        text = text,
+        fontSize = if (isWord) wordSize else numberSize,
+        style = if (isWord) style.copy(fontWeight = FontWeight.Bold, lineHeight = 1.2.em) else style.copy(fontFamily = StyleKit.numberFont, lineHeight = 1.em),
+        modifier = modifier,
+    )
 }
 
 /** A logo on a dark tile: logos are drawn for a dark page and many are dark themselves, the tile keeps them visible on red. */
@@ -322,16 +376,8 @@ private fun TimelineRow(
             .height(IntrinsicSize.Min),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // the time of a match is read whole at any text size: it is written smaller, not cut
         Box(Modifier.width(LEAD_WIDTH), contentAlignment = Alignment.CenterStart) {
-            BasicText(
-                text = lead,
-                style = LocalTextStyle.current.copy(fontFamily = StyleKit.numberFont, color = AppTheme.color.textColor),
-                maxLines = 1,
-                softWrap = false,
-                autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 21.sp),
-                modifier = Modifier.padding(start = 2.dp),
-            )
+            ScoreText(lead, numberSize = 21.sp, wordSize = 14.sp, Modifier.padding(start = 2.dp, end = 4.dp))
         }
         Box(
             Modifier
@@ -352,27 +398,46 @@ private fun TimelineRow(
                 .clip(StyleKit.tileShape)
                 .background(AppTheme.color.surface)
                 .clickable(role = Role.Button) { onMatchClicked(match) }
+                .heightIn(min = 65.dp)
                 .padding(horizontal = 8.dp, vertical = 7.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
         ) {
             Text(
                 text = listOfNotNull(match.tournament, match.time.takeIf { match.status == MatchStatus.FINISHED }).joinToString(" · "),
                 fontSize = 10.sp,
+                lineHeight = 1.3.em,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.3.sp,
                 color = color,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                SmallTeam(match.team1, isLeft = true, isWinner = rightAlpha < 1f, modifier = Modifier.weight(1f, fill = false).alpha(leftAlpha))
-                SmallTeam(match.team2, isLeft = false, isWinner = leftAlpha < 1f, modifier = Modifier.weight(1f, fill = false).alpha(rightAlpha))
+            TwoSides {
+                SmallTeam(match.team1, isLeft = true, isWinner = rightAlpha < 1f, modifier = Modifier.alpha(leftAlpha))
+                SmallTeam(match.team2, isLeft = false, isWinner = leftAlpha < 1f, modifier = Modifier.alpha(rightAlpha))
             }
         }
     }
 }
 
-/** Both names get the room they need and are cut only when the two do not fit together. */
+/** Two things at the edges of a row. One that needs less than a half leaves the rest to the other, only two long ones get a half each. */
+@Composable
+private fun TwoSides(content: @Composable () -> Unit) {
+    Layout(content, Modifier.fillMaxWidth()) { (left, right), constraints ->
+        val width = constraints.maxWidth
+        val leftWidth = left.maxIntrinsicWidth(Constraints.Infinity)
+        val rightWidth = right.maxIntrinsicWidth(Constraints.Infinity)
+        val leftRoom = maxOf(width / 2, width - rightWidth)
+        val rightRoom = maxOf(width / 2, width - leftWidth)
+        val sides = listOf(left.measure(Constraints(maxWidth = leftRoom)), right.measure(Constraints(maxWidth = rightRoom)))
+        val height = sides.maxOf { it.height }
+        layout(width, height) {
+            sides[0].place(0, (height - sides[0].height) / 2)
+            sides[1].place(width - sides[1].width, (height - sides[1].height) / 2)
+        }
+    }
+}
+
 @Composable
 private fun SmallTeam(team: MatchTeam, isLeft: Boolean, isWinner: Boolean, modifier: Modifier = Modifier) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
@@ -380,9 +445,11 @@ private fun SmallTeam(team: MatchTeam, isLeft: Boolean, isWinner: Boolean, modif
         Text(
             text = team.name,
             fontSize = 13.sp,
+            lineHeight = 1.2.em,
             fontWeight = if (isWinner) FontWeight.Bold else FontWeight.Medium,
             color = AppTheme.color.textColor,
-            maxLines = 1,
+            textAlign = if (isLeft) TextAlign.Start else TextAlign.End,
+            maxLines = linesOf(team.name),
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .weight(1f, fill = false)

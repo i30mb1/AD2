@@ -3,11 +3,16 @@ package n7.ad2.hero.page.internal.pager
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
 import n7.ad2.core.ui.compose.AppTheme
@@ -19,6 +24,8 @@ import n7.ad2.heroes.domain.model.Matchups
 import n7.ad2.heroes.domain.usecase.GetGuideForHeroUseCase
 import n7.ad2.heroes.domain.usecase.GetHeroDescriptionUseCase
 import n7.ad2.heroes.domain.usecase.GetMatchupsUseCase
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -51,5 +58,21 @@ class HeroPageTest {
         compose.onNode(isSelectable() and hasText("Guides")).performClick()
 
         compose.onNodeWithText("The guide is not loaded yet", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "en-w734dp-h372dp-land")
+    fun `on a lying phone the page moves under a finger that is on its header`() {
+        show()
+        val tab = compose.onNode(isSelectable() and hasText("Guides"))
+        val before = tab.getBoundsInRoot().top
+
+        // the tabs are in the middle of such a screen: this is where the finger is
+        tab.performTouchInput { swipeUp(startY = centerY, endY = centerY - 80.dp.toPx()) }
+        val folded = tab.getBoundsInRoot().top
+        assertTrue("$before -> $folded", before - folded > 50.dp)
+
+        tab.performTouchInput { swipeDown(startY = centerY, endY = centerY + 120.dp.toPx()) }
+        assertEquals(before, tab.getBoundsInRoot().top)
     }
 }

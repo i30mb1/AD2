@@ -128,9 +128,7 @@ private fun Upgrade(upgrade: VOUpgrade, hotkey: String?) {
             is VOUpgrade.Change -> {
                 RichText(upgrade.text, style = AppTheme.style.H5.copy(fontSize = 13.5.sp), color = AppTheme.color.textColor)
                 upgrade.values.forEach { value ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        RichText(value.label, style = AppTheme.style.body, color = AppTheme.color.textSecondaryColor, modifier = Modifier.weight(1f))
-                        HSpace(12.dp)
+                    LabelLine(value.label, AppTheme.style.body) {
                         Text(
                             text = buildAnnotatedString {
                                 value.value?.let { append("$it ") }

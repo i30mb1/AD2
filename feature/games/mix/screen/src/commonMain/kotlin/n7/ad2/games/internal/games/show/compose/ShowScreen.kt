@@ -38,7 +38,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -66,7 +68,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import n7.ad2.core.ui.compose.AppTheme
+import n7.ad2.core.ui.compose.view.FittingLetters
 import n7.ad2.games.internal.compose.BuzzOnAnswer
+import n7.ad2.games.internal.compose.CircleLetter
 import n7.ad2.games.internal.compose.Digits
 import n7.ad2.games.internal.compose.DimColor
 import n7.ad2.games.internal.compose.Fold
@@ -388,8 +392,8 @@ private fun PlayerChip(player: ShowPlayer, index: Int, state: ShowViewModel.Stat
     val (status, statusColor) = when {
         player.id in match.gone -> stringResource(Res.string.show_status_left) to InkDim
         !asking -> null to InkDim
-        match.answerOf(player.id) != null -> stringResource(Res.string.show_status_answered) to InkGood
-        else -> stringResource(Res.string.show_status_thinking) to InkDim
+        match.answerOf(player.id) != null -> stringResource(if (isMe) Res.string.show_status_answered_me else Res.string.show_status_answered) to InkGood
+        else -> stringResource(if (isMe) Res.string.show_status_thinking_me else Res.string.show_status_thinking) to InkDim
     }
     val shape = RoundedCornerShape(12.dp)
     Column(
@@ -403,7 +407,7 @@ private fun PlayerChip(player: ShowPlayer, index: Int, state: ShowViewModel.Stat
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Box(Modifier.size(26.dp).clip(CircleShape).background(PlayerColors[index % PlayerColors.size]), contentAlignment = Alignment.Center) {
-            Text(avatarLetter(player.name), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            CircleLetter(avatarLetter(player.name), Color.White, 12.sp, circle = 26.dp)
         }
         Text(if (isMe) stringResource(Res.string.show_you) else player.name, color = InkDim, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         RollingNumber(match.score(player.id)) { Text(it, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, style = Digits) }
@@ -424,8 +428,11 @@ private fun RoundHeader(state: ShowViewModel.State) {
             },
             color = if (round.final) ShowGold else DimColor,
             fontSize = 12.sp,
+            lineHeight = 16.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.sp,
+            // the bet beside it is not broken in two
+            modifier = Modifier.weight(1f, fill = false),
         )
         AnimatedVisibility(visible = state.bet, enter = PopIn, exit = fadeOut(), label = "bet") {
             Text(
@@ -486,7 +493,7 @@ private fun Intro(state: ShowViewModel.State, actions: ShowActions) {
 private fun BetTick(visible: Boolean) {
     Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
         AnimatedVisibility(visible = visible, enter = PopIn, exit = fadeOut(), label = "tick") {
-            Text("✓", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            CircleLetter("✓", Ink, 20.sp, circle = 32.dp, FontWeight.ExtraBold)
         }
     }
 }
@@ -566,18 +573,17 @@ private fun PowerUp(text: String, enabled: Boolean, modifier: Modifier, onClick:
     val paper by animateColorAsState(if (enabled) PaperCard else Color.Transparent, label = "power")
     val edge by animateColorAsState(if (enabled) PaperEdge else LineColor, label = "power edge")
     val ink by animateColorAsState(if (enabled) Ink else DimColor, label = "power ink")
-    Text(
+    BasicText(
         text = text,
-        color = ink,
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Bold,
-        textAlign = TextAlign.Center,
+        style = LocalTextStyle.current.merge(color = ink, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+        maxLines = 1,
+        autoSize = FittingLetters(smallest = 9.sp, largest = 14.sp),
         modifier = modifier
             .pressClickable(enabled = enabled, onClick = onClick)
             .clip(shape)
             .background(paper)
             .border(1.dp, edge, shape)
-            .padding(vertical = 12.dp),
+            .padding(horizontal = 6.dp, vertical = 12.dp),
     )
 }
 

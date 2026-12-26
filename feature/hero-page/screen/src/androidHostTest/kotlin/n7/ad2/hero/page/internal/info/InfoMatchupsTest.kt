@@ -1,20 +1,28 @@
 package n7.ad2.hero.page.internal.info
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import n7.ad2.core.ui.compose.AppTheme
+import n7.ad2.hero.page.internal.cutTexts
 import n7.ad2.hero.page.internal.info.domain.vo.VOHeroInfo
+import n7.ad2.hero.page.internal.matchups.MatchupLists
+import n7.ad2.hero.page.internal.matchups.MatchupsCards
 import n7.ad2.hero.page.internal.matchups.VOMatchups
 import n7.ad2.hero.page.internal.matchups.toVOMatchups
+import n7.ad2.hero.page.internal.text
 import n7.ad2.heroes.domain.model.HeroDescription
 import n7.ad2.heroes.domain.model.Matchup
 import n7.ad2.heroes.domain.model.Matchups
@@ -83,6 +91,7 @@ internal class InfoMatchupsTest {
         val enemies = List(8) { Matchup("Outworld Destroyer", "", advantage = 4.0, winrate = 55.0) }
         open(Matchups("2026-12-24", 50.0, enemies, enemies.mapIndexed { i, it -> it.copy(advantage = if (i == 0) -12.0 else -4.0) }).toVOMatchups())
 
+        compose.onAllNodesWithText("+4%", useUnmergedTree = true).onFirst().performScrollTo()
         val strong = nodes("+4%")
         val weak = nodes("−12%") + nodes("−4%")
         listOf(strong, weak).forEach { side ->
@@ -105,6 +114,61 @@ internal class InfoMatchupsTest {
         val layouts = mutableListOf<TextLayoutResult>()
         config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
         return layouts.single().run { multiParagraph.maxIntrinsicWidth > layoutInput.constraints.maxWidth }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "ru-w390dp-h1200dp-mdpi")
+    fun `the names of the enemies are whole in two columns of a phone`() {
+        openLists()
+        assertEquals("two columns", compose.text("СИЛЁН ПРОТИВ ГЕРОЕВ").bounds.top, compose.text("СЛАБ ПРОТИВ ГЕРОЕВ").bounds.top)
+        assertEquals(emptyList<String>(), compose.cutTexts())
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "ru-w360dp-h1200dp-mdpi")
+    fun `a narrow phone puts the lists one under another`() {
+        openLists()
+        assertTrue(compose.text("СЛАБ ПРОТИВ ГЕРОЕВ").bounds.top > compose.text("СИЛЁН ПРОТИВ ГЕРОЕВ").bounds.bottom)
+        assertEquals(emptyList<String>(), compose.cutTexts())
+    }
+
+    private val names = listOf("Monkey King", "Beastmaster", "Phantom Assassin", "Storm Spirit", "Outworld Destroyer")
+    private fun enemies(advantage: Double) = names.map { Matchup(it, "", advantage, winrate = 50.0) }
+    private val five = Matchups("2026-12-24", 50.0, enemies(3.0), enemies(-2.0)).toVOMatchups()
+
+    private fun openLists() = compose.setContent { AppTheme(isDarkTheme = true) { MatchupLists(five, Modifier.padding(horizontal = 16.dp)) } }
+
+    private fun openCards() = compose.setContent { AppTheme(isDarkTheme = true) { MatchupsCards(five, onOpen = {}) } }
+
+    private fun picture(name: String) = compose.onAllNodesWithContentDescription(name, useUnmergedTree = true).onFirst().fetchSemanticsNode().boundsInRoot
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "ru-w390dp-h763dp-mdpi", fontScale = 1.35f)
+    fun `the titles over the pictures are whole with a large font`() {
+        openCards()
+        assertEquals(emptyList<String>(), compose.cutTexts())
+        assertTrue("the first picture is under its title", picture(names[0]).left - compose.text("СИЛЁН ПРОТИВ ГЕРОЕВ").bounds.left <= 2)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "ru-w360dp-h763dp-mdpi", fontScale = 2f)
+    fun `with the largest font too`() {
+        openCards()
+        assertEquals(emptyList<String>(), compose.cutTexts())
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "ru-w768dp-h1024dp-mdpi")
+    fun `on an iPad the pictures are large and stand together under their title`() {
+        openCards()
+        assertTrue(picture(names[0]).left - compose.text("СИЛЁН ПРОТИВ ГЕРОЕВ").bounds.left <= 2)
+        assertTrue("${picture(names[0])}", picture(names[0]).height > 30)
+        assertTrue("a gap between them", picture(names[1]).left - picture(names[0]).right <= 4)
     }
 
     @Test

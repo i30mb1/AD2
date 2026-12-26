@@ -39,4 +39,6 @@
     </plurals>
     <string name="menu_thousands">%1$sK</string>
     <string name="menu_millions">%1$sM</string>
+    <string name="menu_open_section">Open the section</string>
+    <string name="menu_show">Show the menu</string>
 </resources>

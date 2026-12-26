@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -70,7 +71,7 @@ internal fun DailyCard(daily: GamesViewModel.DailyCard, online: Boolean, onClick
                 fontSize = 15.sp,
                 fontWeight = FontWeight.ExtraBold,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(ShowGold).padding(12.dp),
+                modifier = Modifier.widthIn(max = 400.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(ShowGold).padding(12.dp),
             )
         } else {
             Text(

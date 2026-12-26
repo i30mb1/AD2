@@ -13,13 +13,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,7 +33,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,6 +44,7 @@ import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.core.ui.compose.view.StyleKit
 import n7.ad2.core.ui.squareErrorPlaceholder
 import n7.ad2.core.ui.squarePlaceholder
+import n7.ad2.hero.page.internal.OneLineText
 import n7.ad2.hero.page.internal.info.domain.vo.VOAbilityGroup
 import n7.ad2.hero.page.internal.info.domain.vo.VOAghanim
 import n7.ad2.hero.page.internal.info.domain.vo.VOUpgrade
@@ -55,6 +58,9 @@ internal const val AGHANIM_TAB = "\u0000aghanim"
 private val MAX_ICON = 52.dp
 private val MIN_ICON = 38.dp
 private val WRAPPED_ICON = 44.dp
+
+/** Abilities after the innate one in a row of a phone, when all of them do not fit in one. */
+private const val WRAPPED_IN_ROW = 7
 private val GAP = 6.dp
 private const val INNATE_SCALE = 0.8f
 private const val AGHANIM_SCALE = 1.45f
@@ -91,7 +97,8 @@ internal fun AbilityBar(
         // 2 dp spare: the sizes are rounded to pixels, without it the last entry may wrap
         val free = maxWidth - GAP * (entries + dividers - 1) - 1.dp * dividers - 2.dp
         val fitted = free / (innate * INNATE_SCALE + others + AGHANIM_SCALE)
-        val icon = if (fitted >= MIN_ICON) minOf(fitted, MAX_ICON) else WRAPPED_ICON
+        val isWrapped = fitted < MIN_ICON
+        val icon = if (isWrapped) minOf((maxWidth - GAP * WRAPPED_IN_ROW - 2.dp) / (INNATE_SCALE + WRAPPED_IN_ROW), WRAPPED_ICON) else minOf(fitted, MAX_ICON)
         FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
@@ -100,7 +107,8 @@ internal fun AbilityBar(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             groups.forEachIndexed { index, group ->
-                if (index > 0) GroupDivider()
+                // at the end of a row it would divide nothing
+                if (index > 0 && !isWrapped) GroupDivider()
                 val isInnate = group.group == VOAbilityGroup.Group.INNATE
                 group.abilities.forEach { ability ->
                     AbilityTab(
@@ -119,7 +127,7 @@ internal fun AbilityBar(
                     )
                 }
             }
-            GroupDivider()
+            if (!isWrapped) GroupDivider()
             AghanimTab(isSelected = selected == AGHANIM_TAB, width = icon * AGHANIM_SCALE, height = icon, onClick = { onSelect(AGHANIM_TAB) })
         }
     }
@@ -170,7 +178,7 @@ private fun AbilityTab(ability: Ability, label: String, badge: String?, isRound:
                 )
             }
         }
-        TabLabel(label, if (isSelected) AppTheme.color.textColor else AppTheme.color.textSecondaryColor)
+        if (label.isNotEmpty()) TabLabel(label, size, if (isSelected) AppTheme.color.textColor else AppTheme.color.textSecondaryColor)
     }
 }
 
@@ -195,19 +203,20 @@ private fun AghanimTab(isSelected: Boolean, width: Dp, height: Dp, onClick: () -
             Picture(source = SCEPTER_SYMBOL, contentDescription = null, modifier = Modifier.size(height * 0.52f).clip(RoundedCornerShape(6.dp)))
             Picture(source = SHARD_SYMBOL, contentDescription = null, modifier = Modifier.size(height * 0.52f).clip(RoundedCornerShape(6.dp)))
         }
-        TabLabel(stringResource(Res.string.aghanim_tab), if (isSelected) AppTheme.color.textColor else InfoColors.aghanim)
+        TabLabel(stringResource(Res.string.aghanim_tab), width, if (isSelected) AppTheme.color.textColor else InfoColors.aghanim)
     }
 }
 
+/** The word may be a little wider than its icon, [width], it takes the gaps beside it. */
 @Composable
-private fun TabLabel(text: String, color: Color) {
-    Text(
+private fun TabLabel(text: String, width: Dp, color: Color) {
+    OneLineText(
         text = text.uppercase(),
-        fontSize = 10.sp,
-        fontWeight = FontWeight.Bold,
-        color = color,
-        maxLines = 1,
-        modifier = Modifier.padding(top = 6.dp),
+        style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Bold, color = color, textAlign = TextAlign.Center),
+        smallest = 6.dp,
+        modifier = Modifier
+            .padding(top = 9.dp)
+            .requiredWidth(width + GAP * 2),
     )
 }
 

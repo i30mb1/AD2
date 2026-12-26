@@ -127,7 +127,9 @@
     <string name="show_fifty">50 на 50 · %1$d</string>
     <string name="show_freeze">Заморозка · %1$d</string>
     <string name="show_status_thinking">думает</string>
+    <string name="show_status_thinking_me">думаете</string>
     <string name="show_status_answered">ответил</string>
+    <string name="show_status_answered_me">ответили</string>
     <string name="show_status_left">вышел</string>
     <string name="show_waiting">ждём: %1$s</string>
     <string name="show_voice_loading">голос загружается…</string>

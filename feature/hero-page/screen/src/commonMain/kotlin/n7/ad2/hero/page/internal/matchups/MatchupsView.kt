@@ -40,7 +40,10 @@ private val numberSize = 16.sp
 private const val LETTER_WIDTH = 0.62f
 
 /** Two lists stand side by side when the names have at least this much, a large font needs more. */
-private val twoLists = 300.dp
+private val twoLists = 350.dp
+
+/** The clearest enemies are one group on a wide screen too. */
+private val cardWidth = 300.dp
 private val strongColor = Color(0xFF8FD17F)
 private val weakColor = Color(0xFFFF8A80)
 
@@ -75,11 +78,12 @@ private fun MatchupCard(title: String, heroes: List<VOMatchup>, color: Color, mo
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(title.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 0.8.sp, color = color, maxLines = 1)
-        BoxWithConstraints {
+        Text(title.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Black, lineHeight = 15.sp, letterSpacing = 0.8.sp, color = color, maxLines = 3)
+        BoxWithConstraints(Modifier.widthIn(max = cardWidth)) {
             // a large font takes the place of the last enemies, the clearest ones stay
             val letters = with(LocalDensity.current) { maxWidth / (numberSize.toDp() * LETTER_WIDTH) }
             val fitting = heroes.take(CARD_HEROES).runningFold(0) { sum, hero -> sum + hero.advantage.length }.count { it <= letters } - 1
+            val height = maxWidth / fitting.coerceAtLeast(3) * 0.65f
             Row {
                 heroes.take(fitting).forEach { hero ->
                     Column(Modifier.weight(hero.advantage.length.toFloat()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -89,9 +93,8 @@ private fun MatchupCard(title: String, heroes: List<VOMatchup>, color: Color, mo
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .padding(horizontal = 1.dp)
-                                .widthIn(max = 32.dp)
                                 .fillMaxWidth()
-                                .height(22.dp)
+                                .height(height)
                                 .clip(RoundedCornerShape(5.dp))
                                 .background(StyleKit.tile),
                         )
@@ -126,7 +129,7 @@ internal fun MatchupLists(matchups: VOMatchups, modifier: Modifier = Modifier) {
 @Composable
 private fun MatchupList(title: String, heroes: List<VOMatchup>, color: Color, modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(text = title.uppercase(), fontSize = 11.sp, letterSpacing = 0.8.sp, fontWeight = FontWeight.Black, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text = title.uppercase(), fontSize = 11.sp, lineHeight = 15.sp, letterSpacing = 0.8.sp, fontWeight = FontWeight.Black, color = color, maxLines = 2, overflow = TextOverflow.Ellipsis)
         heroes.forEach { hero ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Picture(
@@ -143,7 +146,7 @@ private fun MatchupList(title: String, heroes: List<VOMatchup>, color: Color, mo
                         .weight(1f)
                         .padding(horizontal = 8.dp),
                 ) {
-                    Text(hero.heroName, fontSize = 14.sp, lineHeight = 17.sp, color = AppTheme.color.textColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(hero.heroName, fontSize = 14.sp, lineHeight = 17.sp, letterSpacing = 0.sp, color = AppTheme.color.textColor, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(stringResource(Res.string.matchups_wins, hero.winrate), fontSize = 11.sp, lineHeight = 14.sp, color = StyleKit.faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 NumberText(hero.advantage, fontSize = 18.sp, color = color)

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -46,6 +48,8 @@ import n7.ad2.core.ui.compose.view.SectionTitle
 import n7.ad2.core.ui.compose.view.StyleKit
 import n7.ad2.core.ui.fixedText
 import n7.ad2.hero.page.api.foldsHeroBanner
+import n7.ad2.hero.page.internal.LimitedFont
+import n7.ad2.hero.page.internal.OneLineText
 import n7.ad2.hero.page.internal.guides.domain.vo.VOGuide
 import n7.ad2.hero.page.internal.guides.domain.vo.VOGuideBar
 import n7.ad2.hero.page.internal.guides.domain.vo.VOGuideItem
@@ -98,9 +102,10 @@ private fun GuideContent(guide: VOGuide, matchups: VOMatchups?) {
         if (guide.startingItems.isNotEmpty() || guide.phases.isNotEmpty()) {
             item(key = "items") {
                 Section(stringResource(Res.string.guide_items)) {
+                    val inRow = maxOf(1, guide.startingItems.size, guide.phases.maxOfOrNull { it.items.size } ?: 0)
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         if (guide.startingItems.isNotEmpty()) {
-                            PhaseRow(stringResource(Res.string.guide_phase_start), stringResource(Res.string.guide_phase_start_time), AppTheme.color.textColor, guide.startingItems)
+                            PhaseRow(stringResource(Res.string.guide_phase_start), stringResource(Res.string.guide_phase_start_time), AppTheme.color.textColor, guide.startingItems, inRow)
                         }
                         guide.phases.forEach { phase ->
                             val (title, time, color) = when (phase.phase) {
@@ -108,7 +113,7 @@ private fun GuideContent(guide: VOGuide, matchups: VOMatchups?) {
                                 VOGuidePhase.Phase.MID -> Triple(Res.string.guide_phase_mid, Res.string.guide_phase_mid_time, midColor)
                                 VOGuidePhase.Phase.LATE -> Triple(Res.string.guide_phase_late, Res.string.guide_phase_late_time, lateColor)
                             }
-                            PhaseRow(stringResource(title), stringResource(time), color, phase.items)
+                            PhaseRow(stringResource(title), stringResource(time), color, phase.items, inRow)
                         }
                     }
                 }
@@ -135,37 +140,53 @@ private fun GuideContent(guide: VOGuide, matchups: VOMatchups?) {
     }
 }
 
-/** The winrate is the number people come for, so it is the largest thing here; the ranks stand next to it around the 50% line. */
+/** The winrate is the number people come for, so it is the largest thing here; the ranks around the 50% line stand next to it, on a phone under it. */
 @Composable
 private fun Summary(guide: VOGuide) {
-    val winrateLabel = stringResource(Res.string.guide_winrate)
-    Row(
-        modifier = Modifier.padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalAlignment = Alignment.Bottom,
-    ) {
-        Column {
-            NumberText(guide.winrate, fontSize = 56.sp, color = if (isAboveEven(guide.winrate)) goodColor else badColor, modifier = Modifier.semantics { contentDescription = "$winrateLabel ${guide.winrate}" })
-            Text(
-                text = "$winrateLabel · ${guide.matches} ${stringResource(Res.string.guide_matches).lowercase()}",
-                fontSize = 12.sp,
-                color = AppTheme.color.textSecondaryColor,
-            )
-            Text(
-                text = buildString {
-                    append("${stringResource(Res.string.guide_pro_picks)}: ${guide.proPicks}")
-                    guide.proWinrate?.let { append(" ($it)") }
-                    append(" · ${stringResource(Res.string.guide_bans)}: ${guide.proBans}")
-                },
-                fontSize = 12.sp,
-                color = StyleKit.faint,
-                modifier = Modifier.padding(top = 2.dp),
-            )
+    BoxWithConstraints(Modifier.padding(horizontal = 16.dp)) {
+        if (maxWidth >= WIDE_SUMMARY * LocalDensity.current.fontScale) {
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Bottom) {
+                Winrate(guide)
+                if (guide.rankWinrates.isNotEmpty()) RankBars(guide.rankWinrates, Modifier.weight(1f))
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Winrate(guide)
+                if (guide.rankWinrates.isNotEmpty()) LimitedFont(RANKS_FONT) { RankBars(guide.rankWinrates, Modifier.fillMaxWidth()) }
+            }
         }
-        if (guide.rankWinrates.isNotEmpty()) RankBars(guide.rankWinrates, Modifier.weight(1f))
     }
 }
 
+@Composable
+private fun Winrate(guide: VOGuide) {
+    val winrateLabel = stringResource(Res.string.guide_winrate)
+    Column {
+        NumberText(guide.winrate, fontSize = 56.sp, color = if (isAboveEven(guide.winrate)) goodColor else badColor, modifier = Modifier.semantics { contentDescription = "$winrateLabel ${guide.winrate}" })
+        Text(
+            text = "$winrateLabel · ${guide.matches} ${stringResource(Res.string.guide_matches).lowercase()}",
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            color = AppTheme.color.textSecondaryColor,
+        )
+        Text(
+            text = buildString {
+                append("${stringResource(Res.string.guide_pro_picks)}: ${guide.proPicks}")
+                guide.proWinrate?.let { append(" ($it)") }
+                append(" · ${stringResource(Res.string.guide_bans)}: ${guide.proBans}")
+            },
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            color = StyleKit.faint,
+            modifier = Modifier.padding(top = 2.dp),
+        )
+    }
+}
+
+/** The ranks have place beside the winrate from this width, a large font needs more. */
+private val WIDE_SUMMARY = 520.dp
+/** Seven ranks share the width of a phone. */
+private const val RANKS_FONT = 1.35f
 private val RANK_BAR_UP = 22.dp
 private val RANK_BAR_DOWN = 10.dp
 
@@ -173,13 +194,15 @@ private val RANK_BAR_DOWN = 10.dp
 private fun RankBars(bars: List<VOGuideBar>, modifier: Modifier) {
     val shapes = remember(bars) { rankBars(bars.map { it.winrate }) }
     val title = stringResource(Res.string.guide_rank_winrate)
+    val highest = shapes.maxOf { if (it.isAbove) it.fraction else 0f }
+    val numberHeight = 20.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
     Row(modifier = modifier.semantics { contentDescription = title }, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         bars.forEachIndexed { index, bar ->
             val shape = shapes[index]
             val color = if (shape.isAbove) goodColor else badColor
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Column(Modifier.height(RANK_BAR_UP + 20.dp), verticalArrangement = Arrangement.Bottom, horizontalAlignment = Alignment.CenterHorizontally) {
-                    NumberText(fixedText(bar.winrate, digits = 1), fontSize = 14.sp, color = color)
+                Column(Modifier.height(RANK_BAR_UP * highest + numberHeight), verticalArrangement = Arrangement.Bottom, horizontalAlignment = Alignment.CenterHorizontally) {
+                    NumberText(winrateText(bar.winrate), fontSize = 14.sp, color = color)
                     if (shape.isAbove) {
                         Box(
                             Modifier
@@ -203,7 +226,7 @@ private fun RankBars(bars: List<VOGuideBar>, modifier: Modifier) {
                         )
                     }
                 }
-                Text(text = bar.label.text(), fontSize = 10.sp, color = AppTheme.color.textSecondaryColor, maxLines = 1)
+                OneLineText(bar.label.text(), LocalTextStyle.current.copy(fontSize = 10.sp, lineHeight = 13.sp, color = AppTheme.color.textSecondaryColor), smallest = 7.dp)
             }
         }
     }
@@ -231,7 +254,7 @@ private fun WinrateBars(bars: List<VOGuideBar>) {
             // the bars only show the difference between groups, so they grow from the lowest one, not from zero
             val fraction = if (max > min) ((bar.winrate - min) / (max - min)).toFloat() else 1f
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                NumberText(fixedText(bar.winrate, digits = 1), fontSize = 14.sp)
+                NumberText(winrateText(bar.winrate), fontSize = 14.sp)
                 Box(
                     Modifier
                         .padding(vertical = 3.dp)
@@ -240,11 +263,14 @@ private fun WinrateBars(bars: List<VOGuideBar>) {
                         .clip(RoundedCornerShape(3.dp))
                         .background(if (bar.winrate >= 50.0) goodColor else badColor),
                 )
-                Text(text = bar.label.text(), fontSize = 10.sp, color = AppTheme.color.textSecondaryColor, maxLines = 1)
+                Text(text = bar.label.text(), fontSize = 10.sp, lineHeight = 13.sp, color = AppTheme.color.textSecondaryColor, maxLines = 1)
             }
         }
     }
 }
+
+/** With a point in every language, as the other numbers of the page. */
+private fun winrateText(winrate: Double): String = fixedText(winrate, digits = 1).replace(',', '.')
 
 @Composable
 private fun VOGuideBar.Label.text(): String = when (this) {
@@ -262,12 +288,19 @@ private fun SkillBuildGrid(build: VOSkillBuild) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val gap = 2.dp
         val icon = 24.dp
-        val cell = ((maxWidth - icon - gap * (build.levels + 1)) / build.levels).coerceAtMost(24.dp)
+        val density = LocalDensity.current
+        // whole pixels: rounded up, the cells of a narrow phone squeezed the last one
+        val cell = with(density) { ((maxWidth - icon - gap * (build.levels + 1)) / build.levels).toPx().toInt().toDp() }
+        val cellHeight = (cell * 0.6f).coerceIn(20.dp, 30.dp)
+        // a large font must not push the second digit out of its cell
+        val takenSize = with(density) { minOf(14.sp.toDp(), cell * 0.9f).toSp() }
+        val levelSize = with(density) { minOf(12.sp.toDp(), cell * 0.85f).toSp() }
+        val markSize = with(density) { minOf(10.sp.toDp(), 14.dp).toSp() }
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                 Spacer(Modifier.width(icon))
                 repeat(build.levels) { index ->
-                    Box(Modifier.width(cell), contentAlignment = Alignment.Center) { NumberText("${index + 1}", fontSize = 12.sp, color = StyleKit.faint) }
+                    Box(Modifier.width(cell), contentAlignment = Alignment.Center) { NumberText("${index + 1}", fontSize = levelSize, color = StyleKit.faint) }
                 }
             }
             build.rows.forEach { row ->
@@ -284,7 +317,7 @@ private fun SkillBuildGrid(build: VOSkillBuild) {
                                 .size(icon)
                                 .border(1.dp, color, RoundedCornerShape(5.dp)),
                             contentAlignment = Alignment.Center,
-                        ) { Text(mark, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = color) }
+                        ) { Text(mark, fontSize = markSize, lineHeight = markSize, letterSpacing = 0.sp, fontWeight = FontWeight.Bold, color = color) }
                     } else {
                         Picture(
                             source = row.imageUrl,
@@ -300,12 +333,12 @@ private fun SkillBuildGrid(build: VOSkillBuild) {
                         val isTaken = level in row.levels
                         Box(
                             modifier = Modifier
-                                .size(width = cell, height = 20.dp)
+                                .size(width = cell, height = cellHeight)
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(if (isTaken) color else Color.White.copy(alpha = 0.06f)),
                             contentAlignment = Alignment.Center,
                         ) {
-                            if (isTaken) NumberText("$level", fontSize = 14.sp, color = Color.White)
+                            if (isTaken) NumberText("$level", fontSize = takenSize, color = if (row.kind == VOSkillRow.Kind.TALENT) AppTheme.color.background else Color.White)
                         }
                     }
                 }
@@ -314,24 +347,30 @@ private fun SkillBuildGrid(build: VOSkillBuild) {
     }
 }
 
-private val PHASE_LABEL = 76.dp
+/** The name of a phase with a gap after it, a large font needs more. */
+private val PHASE_LABEL = 82.dp
 private val PHASE_GAP = 4.dp
 private val PHASE_ICON = 40.dp
-private val PHASE_ICON_MIN = 30.dp
+private val PHASE_ICON_WIDE = 64.dp
+private val PHASE_ICON_MIN = 26.dp
 
-/** The icons shrink a little to stay on one line: a single icon wrapped to a second line reads as a different group. */
+/**
+ * The icons shrink a little to stay on one line: a single icon wrapped to a second line reads as a different group.
+ *
+ * @param inRow how many items the longest phase has: the icons of all the phases are of one size and stand in columns
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PhaseRow(title: String, time: String, color: Color, items: List<VOGuideItem>) {
+private fun PhaseRow(title: String, time: String, color: Color, items: List<VOGuideItem>, inRow: Int) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(modifier = Modifier.width(PHASE_LABEL)) {
-            Text(text = title.uppercase(), fontSize = 11.sp, letterSpacing = 0.8.sp, fontWeight = FontWeight.Black, color = color, maxLines = 1)
-            Text(text = time, fontSize = 11.sp, color = StyleKit.faint)
+        Column(modifier = Modifier.width(PHASE_LABEL * LocalDensity.current.fontScale).padding(end = 6.dp)) {
+            Text(text = title.uppercase(), fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.8.sp, fontWeight = FontWeight.Black, color = color, maxLines = 1)
+            Text(text = time, fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.sp, color = StyleKit.faint)
         }
         BoxWithConstraints(Modifier.weight(1f)) {
             // 2 dp spare: the sizes are rounded to pixels, without it the last icon may wrap
-            val fitted = (maxWidth - 2.dp - PHASE_GAP * (items.size - 1).coerceAtLeast(0)) / items.size.coerceAtLeast(1)
-            val width = if (fitted >= PHASE_ICON_MIN) minOf(fitted, PHASE_ICON) else PHASE_ICON
+            val fitted = (maxWidth - 2.dp - PHASE_GAP * (inRow - 1)) / inRow
+            val width = if (fitted >= PHASE_ICON_MIN) minOf(fitted, if (maxWidth > 480.dp) PHASE_ICON_WIDE else PHASE_ICON) else PHASE_ICON
             FlowRow(horizontalArrangement = Arrangement.spacedBy(PHASE_GAP), verticalArrangement = Arrangement.spacedBy(PHASE_GAP)) {
                 items.forEach { item ->
                     Picture(

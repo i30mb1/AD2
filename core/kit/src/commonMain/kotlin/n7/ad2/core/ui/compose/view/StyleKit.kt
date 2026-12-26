@@ -2,9 +2,7 @@ package n7.ad2.core.ui.compose.view
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,7 +13,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.Icon
 import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
@@ -24,8 +21,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -86,30 +88,43 @@ fun NumberText(
 /** Title of a part of a screen: a red mark, capitals, and what is on the right of it (a count, a source). What does not fit beside the title goes under it. */
 @Composable
 fun SectionTitle(title: String, modifier: Modifier = Modifier, trailing: String? = null) {
-    FlowRow(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(width = 4.dp, height = 13.dp)
-                    .clip(RoundedCornerShape(1.dp))
-                    .background(AppTheme.color.primary),
-            )
+    val mark = AppTheme.color.primary
+    Layout(
+        content = {
             Text(
                 text = title.uppercase(),
                 style = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp),
                 color = AppTheme.color.textColor,
-                maxLines = 2,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
-                    .padding(start = 8.dp)
+                    .drawBehind {
+                        val height = 13.dp.toPx()
+                        drawRoundRect(mark, topLeft = Offset(0f, (size.height - height) / 2), size = Size(4.dp.toPx(), height), cornerRadius = CornerRadius(1.dp.toPx()))
+                    }
+                    .padding(start = 12.dp)
                     .semantics { heading() },
             )
+            if (trailing != null) Text(text = trailing, fontSize = 12.sp, lineHeight = 18.sp, color = StyleKit.faint, modifier = Modifier.padding(start = 12.dp))
+        },
+        modifier = modifier.fillMaxWidth(),
+    ) { measurables, constraints ->
+        val texts = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+        val name = texts[0]
+        val note = texts.getOrNull(1)
+        val width = constraints.maxWidth
+        if (note == null || name.width + note.width <= width) {
+            val height = maxOf(name.height, note?.height ?: 0)
+            layout(width, height) {
+                name.placeRelative(0, (height - name.height) / 2)
+                note?.placeRelative(width - note.width, (height - note.height) / 2)
+            }
+        } else {
+            layout(width, name.height + note.height) {
+                name.placeRelative(0, 0)
+                note.placeRelative(0, name.height)
+            }
         }
-        if (trailing != null) Text(text = trailing, fontSize = 12.sp, lineHeight = 18.sp, color = StyleKit.faint, modifier = Modifier.padding(start = 12.dp))
     }
 }
 
@@ -191,7 +206,7 @@ fun SegmentedTabs(
                         lineHeight = TextUnit.Unspecified,
                     ),
                     maxLines = 1,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 14.sp),
+                    autoSize = FittingLetters(smallest = 8.sp, largest = 14.sp),
                 )
             }
         }

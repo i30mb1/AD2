@@ -126,7 +126,7 @@ private fun hubScreen(help: Boolean, party: PartyState?): HubScreen {
 }
 
 @Composable
-private fun GamesList(
+internal fun GamesList(
     games: List<GameVO>,
     records: Map<String, FriendsRecords>,
     progress: Progress,
@@ -135,6 +135,8 @@ private fun GamesList(
     header: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // not from the constraints: they change with every frame of the menu that moves the list, and it would be built anew
+    val isWide = windowWidth >= TwoInRow
     Column(
         verticalArrangement = Arrangement.spacedBy(18.dp),
         modifier = modifier
@@ -150,12 +152,21 @@ private fun GamesList(
         Text(stringResource(Res.string.games_title).uppercase(), color = AppTheme.color.textSecondaryColor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.5.sp)
         // the games with a picture first, then two small cards in a row
         val (big, small) = games.partition { it is GameVO.Show || it is GameVO.Mid }
-        big.forEachIndexed { index, game -> BigGameCard(game, records[game.id], tilt = if (index % 2 == 0) 0f else -0.4f, online) { onGameClicked(game) } }
-        small.chunked(2).forEach { row ->
-            Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                row.forEachIndexed { index, game -> SmallGameCard(game, records[game.id], tilt = if (index % 2 == 0) 0f else 0.6f, modifier = Modifier.weight(1f).fillMaxHeight()) { onGameClicked(game) } }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
-            }
+        CardRows(big, columns = if (isWide) 2 else 1) { index, game, cell -> BigGameCard(game, records[game.id], tilt = if (index % 2 == 0) 0f else -0.4f, cell, online) { onGameClicked(game) } }
+        CardRows(small, columns = 2) { index, game, cell -> SmallGameCard(game, records[game.id], tilt = if (index % 2 == 0) 0f else 0.6f, cell) { onGameClicked(game) } }
+    }
+}
+
+/** From here on a large card has enough width in a half of the list */
+private val TwoInRow = 632.dp
+
+/** The cards in [columns], those beside each other are of one height */
+@Composable
+private fun CardRows(games: List<GameVO>, columns: Int, card: @Composable (index: Int, game: GameVO, modifier: Modifier) -> Unit) {
+    games.chunked(columns).forEachIndexed { row, cells ->
+        Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            cells.forEachIndexed { column, game -> card(row * columns + column, game, Modifier.weight(1f).fillMaxHeight()) }
+            repeat(columns - cells.size) { Spacer(Modifier.weight(1f)) }
         }
     }
 }

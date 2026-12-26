@@ -1,6 +1,7 @@
 package n7.ad2.news.domain.internal
 
-private val CLAN_IMAGE_TOKEN = Regex("""\{STEAM_CLAN_(?:LOC_)?IMAGE\}""")
+/** The newer posts have the second one, LOC is for a picture in the language of the reader. */
+internal val CLAN_IMAGE_TOKEN = Regex("""\{STEAM_CLAN_(?:LOC_)?IMAGE\}""")
 
 /** The body of the post as html, whatever Steam gave it in. */
 internal fun SteamPost.html(): String {

@@ -150,7 +150,7 @@ internal fun StandingRow(place: Int, name: String, score: Int, isMe: Boolean, co
         val textColor = if (isMe) Ink else AppTheme.color.textColor
         Text("$place", color = textColor, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
         Box(Modifier.size(28.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
-            Text(avatarLetter(name), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            CircleLetter(avatarLetter(name), Color.White, 13.sp, circle = 28.dp)
         }
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

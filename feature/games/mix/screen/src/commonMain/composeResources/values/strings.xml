@@ -127,7 +127,9 @@
     <string name="show_fifty">50/50 · %1$d</string>
     <string name="show_freeze">Freeze · %1$d</string>
     <string name="show_status_thinking">thinking</string>
+    <string name="show_status_thinking_me">thinking</string>
     <string name="show_status_answered">answered</string>
+    <string name="show_status_answered_me">answered</string>
     <string name="show_status_left">left</string>
     <string name="show_waiting">waiting: %1$s</string>
     <string name="show_voice_loading">the voice is loading…</string>

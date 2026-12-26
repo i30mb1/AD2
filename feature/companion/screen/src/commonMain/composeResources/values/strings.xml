@@ -26,7 +26,7 @@
     <string name="companion_step_dota" translatable="false">Dota</string>
     <string name="companion_step_state">Step %1$d of %2$d</string>
     <string name="companion_page_title">Open this in a\u00a0browser on\u00a0the\u00a0computer</string>
-    <string name="companion_page_text">The computer and the phone must be in the same network.\nDoesn't open? Turn off the VPN.</string>
+    <string name="companion_page_text">The computer and the phone must be in the same\u00a0network.\nDoesn't open? Turn off the\u00a0VPN.</string>
     <string name="companion_file_title">Download the\u00a0file and put it in\u00a0the\u00a0Dota folder</string>
     <string name="companion_file_hint">The button and the path to the folder are on\u00a0the computer screen</string>
     <string name="companion_file_text">The phone will go to the next step by itself.</string>

@@ -1,13 +1,11 @@
 package n7.ad2.itempage.internal.compose
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -15,23 +13,29 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.material.Icon
+import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -40,7 +44,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,22 +57,36 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import n7.ad2.core.ui.Picture
 import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.core.ui.compose.view.ErrorScreen
+import n7.ad2.core.ui.compose.view.FittingLetters
 import n7.ad2.core.ui.compose.view.LoadingScreen
 import n7.ad2.core.ui.compose.view.NumberText
 import n7.ad2.core.ui.compose.view.SectionTitle
+import n7.ad2.core.ui.compose.view.StatusBarScrim
 import n7.ad2.core.ui.compose.view.StyleKit
 import n7.ad2.core.ui.compose.view.TileButton
+import n7.ad2.core.ui.compose.view.WholeWords
 import n7.ad2.core.ui.goldText
 import n7.ad2.itempage.internal.ItemInfoViewModel
 import n7.ad2.itempage.internal.domain.vo.VOAbility
@@ -88,8 +105,27 @@ import org.jetbrains.compose.resources.stringResource
 
 private val headerTopColor = Color(0xFF3A3020)
 private val manaColor = Color(0xFF3D7BD8)
+private val bonusNumberSize = 19.sp
 private val itemTileWidth = 58.dp
 private val itemTileHeight = 42.dp
+
+/** Longer lines are hard to read, and a value is too far from its name. */
+private val widestPage = 720.dp
+
+/** What the parts of the page leave at the left and at the right: the camera of a phone on its side, the free room of a wide screen. */
+private data class Sides(val start: Dp, val end: Dp)
+
+@Composable
+private fun sides(screenWidth: Dp): Sides {
+    val insets = WindowInsets.safeDrawing.asPaddingValues()
+    val direction = LocalLayoutDirection.current
+    val start = insets.calculateStartPadding(direction)
+    val end = insets.calculateEndPadding(direction)
+    val free = ((screenWidth - start - end - widestPage) / 2).coerceAtLeast(0.dp)
+    return Sides(start + free, end + free)
+}
+
+private fun Modifier.padding(sides: Sides) = padding(start = sides.start, end = sides.end)
 
 @Composable
 internal fun ItemPageScreen(
@@ -100,13 +136,30 @@ internal fun ItemPageScreen(
     onItemClicked: (key: String) -> Unit,
     onHeroClicked: (name: String) -> Unit,
     onPlayClicked: (url: String) -> Unit,
-) {
+) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val sides = sides(maxWidth)
     when (state) {
-        is ItemInfoViewModel.State.Loading -> LoadingScreen()
-        is ItemInfoViewModel.State.Error -> ErrorScreen(state.error, onRetryClicked)
-        is ItemInfoViewModel.State.Content -> ItemPage(state.page, playingUrl, onBackClicked, onItemClicked, onHeroClicked, onPlayClicked)
+        is ItemInfoViewModel.State.Loading -> WithBack(sides, onBackClicked) { LoadingScreen() }
+        is ItemInfoViewModel.State.Error -> WithBack(sides, onBackClicked) { ErrorScreen(state.error, onRetryClicked) }
+        is ItemInfoViewModel.State.Content -> ItemPage(state.page, sides, playingUrl, onBackClicked, onItemClicked, onHeroClicked, onPlayClicked)
     }
 }
+
+/** The button is where the header of the page has it. */
+@Composable
+private fun WithBack(sides: Sides, onBackClicked: () -> Unit, content: @Composable () -> Unit) = Box(Modifier.fillMaxSize().padding(sides)) {
+    content()
+    BackButton(onBackClicked, Modifier.statusBarsPadding().padding(start = 12.dp, top = 4.dp))
+}
+
+@Composable
+private fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier) = TileButton(
+    icon = Icons.AutoMirrored.Filled.ArrowBack,
+    contentDescription = stringResource(Res.string.desc_back),
+    onClick = onClick,
+    modifier = modifier,
+    background = Color.Black.copy(alpha = 0.35f),
+)
 
 /**
  * The picture and the price first, then what the item gives in large numbers, then how it is built and what it does.
@@ -115,6 +168,7 @@ internal fun ItemPageScreen(
 @Composable
 private fun ItemPage(
     page: VOItemPage,
+    sides: Sides,
     playingUrl: String?,
     onBackClicked: () -> Unit,
     onItemClicked: (key: String) -> Unit,
@@ -123,34 +177,30 @@ private fun ItemPage(
 ) {
     val insetsBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val listState = rememberLazyListState()
-    // once the header is scrolled away the cards would run under the clock, a scrim keeps the status bar readable
-    val isHeaderScrolledAway by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
+    // the back button begins this close to the clock, it is the first to run under it
+    val headerGap = with(LocalDensity.current) { 4.dp.roundToPx() }
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
             verticalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(bottom = insetsBottom + 24.dp),
         ) {
-            item(key = "header") { Header(page, onBackClicked) }
-            if (page.bonuses.isNotEmpty()) item(key = "bonuses") { Bonuses(page.bonuses) }
-            page.recipe?.let { recipe -> item(key = "recipe") { Recipe(recipe, page, onItemClicked) } }
-            if (page.upgrades.isNotEmpty()) item(key = "upgrades") { Upgrades(page.upgrades, onItemClicked) }
-            items(page.abilities, key = { "ability_${it.kind}_${it.name}" }) { ability -> AbilityCard(ability, playingUrl, onPlayClicked) }
-            if (page.properties.isNotEmpty()) item(key = "properties") { Properties(page.properties) }
-            if (page.recommendations.isNotEmpty()) item(key = "recommended") { Recommendations(page.recommendations, onHeroClicked) }
-            items(page.sections, key = { it.kind }) { section -> Section(section) }
-            if (page.related.isNotEmpty()) item(key = "related") { Related(page.related, onItemClicked) }
+            // the header and the related items reach the edges of the screen, the rest stands between the sides
+            item(key = "header") { Header(page, sides, onBackClicked) }
+            if (page.bonuses.isNotEmpty()) part("bonuses", sides) { Bonuses(page.bonuses) }
+            page.recipe?.let { recipe -> part("recipe", sides) { Recipe(recipe, page, onItemClicked) } }
+            if (page.upgrades.isNotEmpty()) part("upgrades", sides) { Upgrades(page.upgrades, onItemClicked) }
+            page.abilities.forEach { ability -> part("ability_${ability.kind}_${ability.name}", sides) { AbilityCard(ability, playingUrl, onPlayClicked) } }
+            if (page.properties.isNotEmpty()) part("properties", sides) { Properties(page.properties) }
+            if (page.recommendations.isNotEmpty()) part("recommended", sides) { Recommendations(page.recommendations, onHeroClicked) }
+            page.sections.forEach { section -> part(section.kind, sides) { Section(section) } }
+            if (page.related.isNotEmpty()) item(key = "related") { Related(page.related, sides, onItemClicked) }
         }
-        AnimatedVisibility(visible = isHeaderScrolledAway, enter = fadeIn(), exit = fadeOut()) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .windowInsetsTopHeight(WindowInsets.statusBars)
-                    .background(AppTheme.color.background.copy(alpha = 0.92f)),
-            )
-        }
+        StatusBarScrim({ listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > headerGap })
     }
 }
+
+private fun LazyListScope.part(key: Any, sides: Sides, content: @Composable () -> Unit) = item(key) { Box(Modifier.padding(sides)) { content() } }
 
 @Composable
 private fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -170,7 +220,7 @@ private fun Card(modifier: Modifier = Modifier, content: @Composable () -> Unit)
 @Composable
 private fun Part(title: String, trailing: String? = null, content: @Composable () -> Unit) {
     Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp)) {
-        SectionTitle(title, Modifier.padding(start = 4.dp, bottom = 8.dp), trailing = trailing)
+        SectionTitle(title, Modifier.padding(start = 4.dp, end = 4.dp, bottom = 8.dp), trailing = trailing)
         content()
     }
 }
@@ -189,24 +239,20 @@ private fun Gold(cost: Int?, modifier: Modifier = Modifier, fontSize: Int = 15) 
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Header(page: VOItemPage, onBackClicked: () -> Unit) {
+private fun Header(page: VOItemPage, sides: Sides, onBackClicked: () -> Unit) {
     val insetsTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(Brush.verticalGradient(listOf(headerTopColor, AppTheme.color.background)))
+            .padding(sides)
             .padding(top = insetsTop + 4.dp),
     ) {
-        TileButton(
-            icon = Icons.AutoMirrored.Filled.ArrowBack,
-            contentDescription = stringResource(Res.string.desc_back),
-            onClick = onBackClicked,
-            modifier = Modifier.padding(start = 10.dp),
-            background = Color.Black.copy(alpha = 0.35f),
-        )
+        BackButton(onBackClicked, Modifier.padding(start = 12.dp))
         Row(
-            modifier = Modifier.padding(start = 14.dp, end = 16.dp, top = 10.dp, bottom = 12.dp),
+            modifier = Modifier.padding(start = 12.dp, end = 16.dp, top = 10.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Picture(
@@ -225,8 +271,12 @@ private fun Header(page: VOItemPage, onBackClicked: () -> Unit) {
                     .padding(start = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(text = page.title, fontSize = 26.sp, lineHeight = 28.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.3).sp, color = AppTheme.color.textColor)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                BasicText(
+                    text = page.title,
+                    style = LocalTextStyle.current.copy(fontSize = 26.sp, lineHeight = 28.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.3).sp, color = AppTheme.color.textColor),
+                    autoSize = WholeWords(26.sp),
+                )
+                FlowRow(itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Gold(page.cost, fontSize = 24)
                     page.boughtFrom?.let { shop -> Text(text = shop, fontSize = 13.sp, color = AppTheme.color.textSecondaryColor) }
                 }
@@ -248,6 +298,7 @@ private fun Header(page: VOItemPage, onBackClicked: () -> Unit) {
 /** The first bonus is what the item is bought for, it is the large one; the rest is a column of numbers. */
 @Composable
 private fun Bonuses(bonuses: List<VOBonus>) {
+    val numbersWidth = numbersWidth(bonuses.drop(1))
     Column(Modifier.padding(horizontal = 16.dp)) {
         bonuses.forEachIndexed { index, bonus ->
             val isLead = index == 0
@@ -255,22 +306,38 @@ private fun Bonuses(bonuses: List<VOBonus>) {
                 if (bonus.value.isNotEmpty()) {
                     NumberText(
                         text = bonus.value,
-                        fontSize = if (isLead) 38.sp else 19.sp,
+                        fontSize = if (isLead) 38.sp else bonusNumberSize,
                         color = if (isLead) StyleKit.good else AppTheme.color.textColor,
                         modifier = Modifier
-                            .widthIn(min = if (isLead) 0.dp else 52.dp)
+                            .then(if (isLead) Modifier else Modifier.width(numbersWidth))
                             .padding(end = 10.dp),
                     )
                 }
-                Text(
+                BasicText(
                     text = if (isLead) bonus.text.uppercase() else bonus.text,
-                    fontSize = 14.sp,
-                    fontWeight = if (isLead) FontWeight.Black else FontWeight.Normal,
-                    letterSpacing = if (isLead) 0.8.sp else 0.sp,
-                    color = if (isLead) AppTheme.color.textColor else AppTheme.color.textSecondaryColor,
+                    style = LocalTextStyle.current.copy(
+                        fontSize = 14.sp,
+                        fontWeight = if (isLead) FontWeight.Black else FontWeight.Normal,
+                        letterSpacing = if (isLead) 0.8.sp else 0.sp,
+                        color = if (isLead) AppTheme.color.textColor else AppTheme.color.textSecondaryColor,
+                    ),
+                    autoSize = WholeWords(14.sp),
                 )
             }
         }
+    }
+}
+
+/** The column of the numbers is as wide as the widest of them, so the texts beside them begin at one line. */
+@Composable
+private fun numbersWidth(bonuses: List<VOBonus>): Dp {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val font = StyleKit.numberFont
+    return remember(bonuses, measurer, density, font) {
+        val style = TextStyle(fontFamily = font, fontSize = bonusNumberSize, lineHeight = bonusNumberSize)
+        val widest = bonuses.maxOfOrNull { measurer.measure(it.value, style, maxLines = 1).size.width } ?: 0
+        maxOf(with(density) { widest.toDp() } + 10.dp, 52.dp)
     }
 }
 
@@ -302,23 +369,29 @@ private fun ItemTile(link: VOItemLink?, cost: Int?, onClick: (() -> Unit)?, isRe
                     .background(AppTheme.color.background),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(text = stringResource(Res.string.item_recipe), fontSize = 10.sp, color = AppTheme.color.textSecondaryColor)
+                // with large letters a smaller word is better than a half of it
+                BasicText(
+                    text = stringResource(Res.string.item_recipe),
+                    style = LocalTextStyle.current.copy(color = AppTheme.color.textSecondaryColor, letterSpacing = 0.sp, lineHeight = TextUnit.Unspecified),
+                    maxLines = 1,
+                    autoSize = FittingLetters(smallest = 5.sp, largest = 10.sp),
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
             }
         }
         Gold(cost)
     }
 }
 
+/** The [sign] goes to the next line together with its [tile] and stands at the middle of the picture, not of the price under it. */
 @Composable
-private fun Operator(text: String) {
-    Text(
-        text = text,
-        fontSize = 18.sp,
-        color = StyleKit.faint,
-        modifier = Modifier
-            .height(itemTileHeight)
-            .padding(top = 8.dp),
-    )
+private fun AfterSign(sign: String, tile: @Composable () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.height(itemTileHeight), contentAlignment = Alignment.Center) {
+            Text(text = sign, fontSize = 18.sp, lineHeight = 18.sp, letterSpacing = 0.sp, color = StyleKit.faint)
+        }
+        tile()
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -335,24 +408,24 @@ private fun Recipe(recipe: VORecipe, page: VOItemPage, onItemClicked: (key: Stri
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             recipe.parts.forEachIndexed { index, part ->
-                if (index > 0) Operator("+")
-                ItemTile(part, part.cost, onClick = { onItemClicked(part.key) })
+                val tile = @Composable { ItemTile(part, part.cost, onClick = { onItemClicked(part.key) }) }
+                if (index > 0) AfterSign("+", tile) else tile()
             }
-            recipe.recipeCost?.let { cost ->
-                Operator("+")
-                ItemTile(null, cost, onClick = null)
-            }
-            Operator("=")
-            ItemTile(VOItemLink("", page.title, page.imageUrl, page.cost), page.cost, onClick = null, isResult = true)
+            recipe.recipeCost?.let { cost -> AfterSign("+") { ItemTile(null, cost, onClick = null) } }
+            AfterSign("=") { ItemTile(VOItemLink("", page.title, page.imageUrl, page.cost), page.cost, onClick = null, isResult = true) }
         }
     }
 }
 
 /** The other items of the shop section in one row that scrolls sideways, a tap opens the item. */
 @Composable
-private fun Related(related: List<VOItemLink>, onItemClicked: (key: String) -> Unit) {
-    Part(stringResource(Res.string.item_related), trailing = related.size.toString()) {
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun Related(related: List<VOItemLink>, sides: Sides, onItemClicked: (key: String) -> Unit) {
+    Column(Modifier.padding(top = 10.dp)) {
+        SectionTitle(stringResource(Res.string.item_related), Modifier.padding(sides).padding(start = 16.dp, end = 16.dp, bottom = 8.dp), trailing = related.size.toString())
+        LazyRow(
+            contentPadding = PaddingValues(start = sides.start + 12.dp, end = sides.end + 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             items(related, key = { it.key }) { link -> ItemTile(link, link.cost, onClick = { onItemClicked(link.key) }) }
         }
     }
@@ -441,6 +514,7 @@ private fun AbilityCard(ability: VOAbility, playingUrl: String?, onPlayClicked: 
                 modifier = Modifier.padding(top = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 ability.cooldown?.let { cooldown -> Pill(stringResource(Res.string.item_cooldown, cooldown), dotColor = AppTheme.color.textSecondaryColor) }
                 ability.mana?.let { mana -> Pill(mana, dotColor = manaColor) }
@@ -481,7 +555,7 @@ private fun Pill(text: String, dotColor: Color?) {
         modifier = Modifier
             .clip(RoundedCornerShape(8.dp))
             .background(AppTheme.color.background)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (dotColor != null) {
@@ -492,9 +566,18 @@ private fun Pill(text: String, dotColor: Color?) {
                     .clip(RoundedCornerShape(2.dp))
                     .background(dotColor),
             )
-            NumberText(text = text, fontSize = 16.sp)
+            // the number font has no Cyrillic: the unit of the usual font at the size of the digits looks like one of them
+            val unitStart = text.indexOfLast { it.isDigit() } + 1
+            Text(
+                text = buildAnnotatedString {
+                    append(text.take(unitStart))
+                    withStyle(SpanStyle(fontFamily = FontFamily.Default, fontSize = 12.sp)) { append(text.drop(unitStart)) }
+                },
+                style = TextStyle(fontFamily = StyleKit.numberFont, fontSize = 16.sp, lineHeight = 16.sp),
+                color = AppTheme.color.textColor,
+            )
         } else {
-            Text(text = text, fontSize = 12.sp, color = AppTheme.color.textSecondaryColor)
+            Text(text = text, fontSize = 12.sp, lineHeight = 16.sp, color = AppTheme.color.textSecondaryColor)
         }
     }
 }
@@ -504,15 +587,22 @@ private fun Facts(facts: List<VOFact>, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
         facts.forEachIndexed { index, fact ->
             if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(StyleKit.hairline))
-            Row(modifier = Modifier.padding(vertical = 7.dp)) {
-                Text(text = fact.key, fontSize = 13.sp, color = AppTheme.color.textSecondaryColor, modifier = Modifier.weight(1f))
+            Row(modifier = Modifier.padding(vertical = 10.dp)) {
+                Text(text = fact.key, fontSize = 13.sp, lineHeight = 18.sp, color = AppTheme.color.textSecondaryColor, modifier = Modifier.weight(1f))
                 Text(
                     text = fact.value,
                     fontSize = 13.sp,
+                    lineHeight = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = AppTheme.color.textColor,
                     textAlign = TextAlign.End,
-                    modifier = Modifier.padding(start = 12.dp),
+                    modifier = Modifier
+                        // a long value does not squeeze its name into a narrow column
+                        .layout { measurable, constraints ->
+                            val placeable = measurable.measure(constraints.copy(maxWidth = constraints.maxWidth * 6 / 10))
+                            layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                        }
+                        .padding(start = 12.dp),
                 )
             }
         }
@@ -553,7 +643,7 @@ private fun Recommendations(recommendations: List<VORecommendation>, onHeroClick
 private fun HeroChip(hero: VOHero, onHeroClicked: (name: String) -> Unit) {
     Row(
         modifier = Modifier
-            .height(34.dp)
+            .heightIn(min = 34.dp)
             .clip(StyleKit.chipShape)
             .background(StyleKit.tile)
             .clickable(role = Role.Button) { onHeroClicked(hero.name) }

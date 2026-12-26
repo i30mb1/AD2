@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -36,6 +37,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,11 +53,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import n7.ad2.companion.engine.Catalog
 import n7.ad2.companion.engine.Hero
@@ -126,8 +130,8 @@ private fun Matches(state: CompanionState.Home, actions: CompanionActions, catal
 }
 
 @Composable
-private fun Waiting(state: CompanionState.Home, actions: CompanionActions) {
-    Column(Modifier.padding(top = 22.dp, bottom = 20.dp), Arrangement.spacedBy(24.dp)) {
+private fun Waiting(state: CompanionState.Home, actions: CompanionActions, modifier: Modifier = Modifier) {
+    Column(modifier.padding(top = 22.dp, bottom = 20.dp), Arrangement.spacedBy(24.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
             val (color, text) = when {
                 state.isOffline -> Palette.red to Res.string.companion_home_offline
@@ -148,9 +152,19 @@ private fun Waiting(state: CompanionState.Home, actions: CompanionActions) {
 private fun ColumnScope.NoMatches(state: CompanionState.Home, actions: CompanionActions, bottom: Dp) {
     BoxWithConstraints(Modifier.weight(1f)) {
         val isLow = maxHeight < 440.dp
-        if (!isLow) Spacer(Modifier.matchParentSize().emptyArt())
+        var waiting by remember { mutableIntStateOf(0) }
+        if (!isLow) {
+            Spacer(
+                Modifier.matchParentSize()
+                    // the head stays under a button or a second line
+                    .offset { IntOffset(0, (waiting - ONE_LINE.roundToPx()).coerceAtLeast(0)) }
+                    // the hero is wider than the page of a tablet
+                    .requiredWidth(windowSize.width)
+                    .emptyArt(),
+            )
+        }
         Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(horizontal = 24.dp)) {
-            Waiting(state, actions)
+            Waiting(state, actions, Modifier.onSizeChanged { waiting = it.height })
             Spacer(Modifier.weight(1f))
             // with an old address or without a network starting Dota is not enough
             if (!state.isAddressOld && !state.isOffline) {
@@ -274,3 +288,6 @@ private const val FADE = 700
 private val PICTURE = 72.dp
 private val GAP = 14.dp
 private const val BREATH = 4_500
+
+/** The height of the words about the wait when nothing is under them. */
+private val ONE_LINE = 66.dp

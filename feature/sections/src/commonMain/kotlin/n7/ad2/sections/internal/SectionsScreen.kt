@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -90,6 +91,8 @@ internal fun SectionsScreen(app: SectionsApp, match: @Composable (onBack: () -> 
                     // these two take the whole screen and keep their buttons away from the edges by themselves
                     Page.MyMatch -> currentMatch(app.route::back)
                     is Page.Stream -> Stream(app, page)
+                    // the picture of their header reaches the edges, the text beside the camera is their own care
+                    is Page.Item, is Page.Article, is Page.Match -> OpenedPage(app, page)
                     else -> BesideCutouts { OpenedPage(app, page) }
                 }
             }
@@ -123,6 +126,7 @@ private fun MenuPage(app: SectionsApp, saved: SaveableStateHolder) {
 @Composable
 private fun Menu(app: SectionsApp, cardWidth: Dp) {
     val cards by app.cards.menu.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
     var usage by remember { mutableStateOf(emptyList<DeviceUsage>()) }
     // the device is not measured for nobody
     if (app.menu.isMenuSeen) {
@@ -137,7 +141,8 @@ private fun Menu(app: SectionsApp, cardWidth: Dp) {
         performance = remember(usage) { PerformanceMapper.map(usage.map { it.resources }) },
         isJank = usage.lastOrNull()?.isJank,
         version = "v${app.phone.version}",
-        onMenuClicked = { app.openCard(it.type) },
+        // the first tap shows the section beside the menu, the second one opens it
+        onMenuClicked = { if (it.isSelected) app.menu.slide(scope, isOpened = true) else app.openCard(it.type) },
         modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)),
         cardWidth = cardWidth,
     )

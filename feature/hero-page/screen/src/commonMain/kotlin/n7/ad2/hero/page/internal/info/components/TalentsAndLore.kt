@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -50,7 +51,8 @@ internal fun TalentsSection(talents: List<TalentLevel>) {
                         .border(1.5.dp, InfoColors.pure, RoundedCornerShape(50)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    NumberText(talent.level.toString(), fontSize = 20.sp, color = InfoColors.pure)
+                    // a large font must not push the digits out of the ring
+                    NumberText(talent.level.toString(), fontSize = with(LocalDensity.current) { minOf(20.sp.toDp(), 22.dp).toSp() }, color = InfoColors.pure)
                 }
                 TalentOption(talent.right, TextAlign.Start, Modifier.weight(1f))
             }

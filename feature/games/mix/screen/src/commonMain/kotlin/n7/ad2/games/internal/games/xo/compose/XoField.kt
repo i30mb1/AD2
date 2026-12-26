@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import n7.ad2.games.internal.compose.Appear
 import n7.ad2.games.internal.compose.pressClickable
 import n7.ad2.games.internal.compose.rememberLast
@@ -52,10 +53,10 @@ import org.jetbrains.compose.resources.stringResource
 internal val XColor = Color(0xFF7FE08A)
 internal val OColor = Color(0xFFFF8A80)
 internal val XoGold = Color(0xFFD9A23A)
-private val BoardColor = Color(0xFF2F3136)
-private val ActiveBoard = Color(0xFF3A3326)
+private val BoardColor = Color(0xFF454850)
+private val ActiveBoard = Color(0xFF57492E)
 private val CellColor = Color(0xFF202225)
-private val LastMove = Color(0xFF6B5522)
+private val LastMove = Color(0xFF8A6A1F)
 private val WonX = Color(0xFF1F4D2B)
 private val WonO = Color(0xFF4D1F1F)
 
@@ -226,7 +227,7 @@ private fun MiniBoard(game: XoGame, board: Int, modifier: Modifier) {
         Cells(Modifier.fillMaxSize(), 2.dp) { cell, cellModifier ->
             Box(cellModifier.clip(RoundedCornerShape(3.dp)).background(BoardColor), contentAlignment = Alignment.Center) {
                 val mark = game.cell(board, cell)
-                if (mark != null) Text(mark.name, color = mark.color(), fontSize = fontSize, fontWeight = FontWeight.ExtraBold)
+                if (mark != null) Text(mark.name, color = mark.color(), fontSize = fontSize, lineHeight = 1.2.em, fontWeight = FontWeight.ExtraBold)
             }
         }
     }
@@ -245,7 +246,7 @@ private fun Cell(mark: Mark?, last: Boolean, fontSize: TextUnit, modifier: Modif
         // a move is drawn with a pop
         val drawn = rememberLast(mark)
         Appear(visible = mark != null) {
-            if (drawn != null) Text(drawn.name, color = drawn.color(), fontSize = fontSize, fontWeight = FontWeight.ExtraBold)
+            if (drawn != null) Text(drawn.name, color = drawn.color(), fontSize = fontSize, lineHeight = 1.2.em, fontWeight = FontWeight.ExtraBold)
         }
     }
 }

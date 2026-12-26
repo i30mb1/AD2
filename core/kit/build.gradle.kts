@@ -20,6 +20,9 @@ kotlin {
             implementation(libs.cmpNavigationEvent)
             implementation(libs.okio)
         }
+        iosTest.dependencies {
+            implementation(kotlin("test"))
+        }
         getByName("androidHostTest").dependencies {
             implementation(libs.test.junit)
             implementation(libs.test.junit.kotlin)

@@ -17,7 +17,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.Text
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.material.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -31,7 +32,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,11 +46,14 @@ import n7.ad2.core.ui.compose.view.FilterChip
 import n7.ad2.core.ui.compose.view.NumberText
 import n7.ad2.core.ui.compose.view.ScreenTitle
 import n7.ad2.core.ui.compose.view.ScrollToTopFab
-import n7.ad2.core.ui.compose.view.StatusBarScrim
 import n7.ad2.core.ui.compose.view.SearchField
 import n7.ad2.core.ui.compose.view.SectionTitle
+import n7.ad2.core.ui.compose.view.StatusBarScrim
 import n7.ad2.core.ui.compose.view.StyleKit
+import n7.ad2.core.ui.compose.view.WholeWords
 import n7.ad2.core.ui.compose.view.rememberMenuPadding
+import n7.ad2.core.ui.compose.view.toScreenEdges
+import n7.ad2.core.ui.goldText
 import n7.ad2.items.internal.model.ItemUI
 import n7.ad2.items.resources.*
 import org.jetbrains.compose.resources.painterResource
@@ -57,6 +63,10 @@ private const val JUMP_INDEX = 20
 private const val ITEM_IMAGE_RATIO = 88f / 64f
 private val MIN_TILE_WIDTH = 132.dp
 private val GAP = 6.dp
+private val LIST_SIDE = 4.dp
+
+/** "Appearance" is whole on such a tile with letters of the usual size. */
+private val NARROWEST_TILE = 82.dp
 
 private class Section(val title: String, val items: List<ItemUI.Body>)
 
@@ -83,9 +93,16 @@ internal fun ItemsScreen(
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val perRow = (maxWidth / MIN_TILE_WIDTH).toInt().coerceAtLeast(3)
+        val narrowTile = (maxWidth - LIST_SIDE * 2 - GAP * perRow) / (perRow + 1)
+        // on a wide screen most sections would keep a short row anyway, and the tiles of the others would be of another size
+        val fontScale = LocalDensity.current.fontScale
+        val canWiden = perRow == 3 && narrowTile >= NARROWEST_TILE * fontScale
+        val tile = (maxWidth - LIST_SIDE * 2 - GAP * (perRow - 1)) / perRow
+        // the largest letters of Android do not grow over what a tile can hold
+        val textScale = minOf(1f, tile / (NARROWEST_TILE * fontScale))
         LazyColumn(
             state = state,
-            contentPadding = rememberMenuPadding(openPart),
+            contentPadding = rememberMenuPadding(openPart, side = LIST_SIDE),
             verticalArrangement = Arrangement.spacedBy(GAP),
         ) {
             item(key = "top", contentType = "top") {
@@ -102,13 +119,13 @@ internal fun ItemsScreen(
             }
             shown.forEach { section ->
                 item(key = "header_${section.title}", contentType = "header") {
-                    SectionTitle(sectionTitle(section.title), Modifier.padding(start = 8.dp, top = 10.dp, bottom = 2.dp), trailing = section.items.size.toString())
+                    SectionTitle(sectionTitle(section.title), Modifier.padding(start = 8.dp, end = 8.dp, top = 10.dp, bottom = 2.dp), trailing = section.items.size.toString())
                 }
                 var from = 0
-                rowSizes(section.items.size, perRow).forEach { size ->
+                rowSizes(section.items.size, perRow, canWiden).forEach { size ->
                     val row = section.items.subList(from, from + size)
                     from += size
-                    item(key = "row_${section.title}_${row[0].name}", contentType = size) { ItemRow(row, slots = maxOf(size, perRow), onItemClick) }
+                    item(key = "row_${section.title}_${row[0].name}", contentType = size) { ItemRow(row, slots = maxOf(size, perRow), textScale, onItemClick) }
                 }
             }
         }
@@ -154,15 +171,16 @@ private fun sectionTitle(type: String): String = sectionTitleRes(type)?.let { st
 @Composable
 private fun Top(query: String, onQueryChange: (query: String) -> Unit, sections: List<Section>, picked: String?, onPick: (title: String?) -> Unit) {
     Column {
-        Row(modifier = Modifier.padding(start = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             ScreenTitle(stringResource(Res.string.items_title), Modifier.padding(end = 12.dp))
             SearchField(query = query, onQueryChange = onQueryChange, hint = stringResource(Res.string.search_item), modifier = Modifier.weight(1f))
         }
         Row(
             modifier = Modifier
                 .padding(top = 10.dp)
+                .toScreenEdges(LIST_SIDE)
                 .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 6.dp),
+                .padding(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             FilterChip(stringResource(Res.string.items_all), picked == null, onClick = { onPick(null) }, count = sections.sumOf { it.items.size })
@@ -175,15 +193,17 @@ private fun Top(query: String, onQueryChange: (query: String) -> Unit, sections:
 
 /** [slots] is how many tiles the width is divided by: a short row keeps its tiles the size of a full one. */
 @Composable
-private fun ItemRow(row: List<ItemUI.Body>, slots: Int, onItemClick: (item: ItemUI.Body) -> Unit) {
+private fun ItemRow(row: List<ItemUI.Body>, slots: Int, textScale: Float, onItemClick: (item: ItemUI.Body) -> Unit) {
+    // one for the tiles of a row, they are of one size: it has many lines, and each of its own would draw them again
+    val placeholder = painterResource(Res.drawable.item_placeholder)
     Row(horizontalArrangement = Arrangement.spacedBy(GAP)) {
-        row.forEach { item -> ItemCard(item, onItemClick, Modifier.weight(1f)) }
+        row.forEach { item -> ItemCard(item, placeholder, textScale, onItemClick, Modifier.weight(1f)) }
         repeat(slots - row.size) { Spacer(Modifier.weight(1f)) }
     }
 }
 
 @Composable
-private fun ItemCard(item: ItemUI.Body, onItemClick: (item: ItemUI.Body) -> Unit, modifier: Modifier = Modifier) {
+private fun ItemCard(item: ItemUI.Body, placeholder: Painter, textScale: Float, onItemClick: (item: ItemUI.Body) -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .aspectRatio(ITEM_IMAGE_RATIO)
@@ -196,26 +216,26 @@ private fun ItemCard(item: ItemUI.Body, onItemClick: (item: ItemUI.Body) -> Unit
             source = item.imageUrl,
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            placeholder = painterResource(Res.drawable.item_placeholder),
+            placeholder = placeholder,
         )
-        Text(
+        val fontSize = 12.sp * textScale
+        BasicText(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f))))
                 .padding(start = 6.dp, end = 6.dp, top = 14.dp, bottom = 5.dp),
             text = item.title,
-            fontSize = 12.sp,
-            lineHeight = 13.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.White,
-            maxLines = 2,
+            style = LocalTextStyle.current.copy(fontSize = fontSize, lineHeight = 13.sp * textScale, letterSpacing = 0.sp, fontWeight = FontWeight.Bold, color = Color.White),
+            // a line more than most names take: "Aghanim's Shard - Consumable" with large letters
+            maxLines = 3,
             overflow = TextOverflow.Ellipsis,
+            autoSize = WholeWords(fontSize),
         )
         item.cost?.let { cost ->
             NumberText(
-                text = cost.toString(),
-                fontSize = 15.sp,
+                text = goldText(cost),
+                fontSize = 15.sp * textScale,
                 color = StyleKit.gold,
                 modifier = Modifier
                     .align(Alignment.TopEnd)

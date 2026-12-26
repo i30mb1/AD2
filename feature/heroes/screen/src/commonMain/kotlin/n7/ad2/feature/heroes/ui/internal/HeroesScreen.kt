@@ -32,7 +32,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,11 +45,12 @@ import n7.ad2.core.ui.Picture
 import n7.ad2.core.ui.compose.view.FilterChip
 import n7.ad2.core.ui.compose.view.ScreenTitle
 import n7.ad2.core.ui.compose.view.ScrollToTopFab
-import n7.ad2.core.ui.compose.view.StatusBarScrim
 import n7.ad2.core.ui.compose.view.SearchField
 import n7.ad2.core.ui.compose.view.SectionTitle
+import n7.ad2.core.ui.compose.view.StatusBarScrim
 import n7.ad2.core.ui.compose.view.StyleKit
 import n7.ad2.core.ui.compose.view.rememberMenuPadding
+import n7.ad2.core.ui.compose.view.toScreenEdges
 import n7.ad2.feature.heroes.ui.internal.domain.vo.VOHero
 import n7.ad2.heroes.domain.model.HeroAttribute
 import n7.ad2.heroes.resources.*
@@ -58,6 +61,14 @@ import org.jetbrains.compose.resources.stringResource
 private const val JUMP_INDEX = 30
 private const val HERO_IMAGE_RATIO = 256f / 144f
 private val MIN_TILE_WIDTH = 132.dp
+private val LIST_SIDE = 4.dp
+private val GAP = 6.dp
+
+/** "Dawnbreaker" is whole on such a tile with letters of the usual size. */
+private val NARROWEST_TILE = 90.dp
+
+/** The upper of two lines of a name lies on a picture that may be light. */
+private val nameShade = Brush.verticalGradient(0.3f to Color.Transparent, 0.6f to Color.Black.copy(alpha = 0.45f), 1f to Color.Black.copy(alpha = 0.8f))
 
 /** The same shop window as the items: a title with the search, chips by attribute, portraits with the name on them. */
 @Composable
@@ -77,12 +88,18 @@ internal fun HeroesScreen(
     val shown = shownGroups(groups, picked)
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val perRow = (maxWidth / MIN_TILE_WIDTH).toInt().coerceAtLeast(3)
+        val tile = (maxWidth - LIST_SIDE * 2 - GAP * (perRow - 1)) / perRow
+        // the largest letters of Android do not grow over what a tile can hold
+        val textScale = minOf(1f, tile / (NARROWEST_TILE * LocalDensity.current.fontScale))
+        // one for all the tiles: it has many lines, and each of its own would draw them again
+        val placeholder = painterResource(Res.drawable.hero_placeholder)
         LazyVerticalGrid(
-            columns = GridCells.Fixed((maxWidth / MIN_TILE_WIDTH).toInt().coerceAtLeast(3)),
+            columns = GridCells.Fixed(perRow),
             state = state,
-            contentPadding = rememberMenuPadding(openPart),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            contentPadding = rememberMenuPadding(openPart, side = LIST_SIDE),
+            horizontalArrangement = Arrangement.spacedBy(GAP),
+            verticalArrangement = Arrangement.spacedBy(GAP),
         ) {
             item(key = "top", span = { GridItemSpan(maxLineSpan) }, contentType = "top") {
                 Top(
@@ -98,9 +115,9 @@ internal fun HeroesScreen(
             }
             shown.forEach { group ->
                 item(key = "header_${group.attribute}", span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
-                    SectionTitle(stringResource(group.attribute.title), Modifier.padding(start = 8.dp, top = 10.dp, bottom = 2.dp), trailing = group.heroes.size.toString())
+                    SectionTitle(stringResource(group.attribute.title), Modifier.padding(start = 8.dp, end = 8.dp, top = 10.dp, bottom = 2.dp), trailing = group.heroes.size.toString())
                 }
-                items(group.heroes, key = { "${group.attribute}_${it.name}" }, contentType = { "hero" }) { hero -> HeroCard(hero, onHeroClick) }
+                items(group.heroes, key = { "${group.attribute}_${it.name}" }, contentType = { "hero" }) { hero -> HeroCard(hero, placeholder, textScale, onHeroClick) }
             }
         }
         StatusBarScrim({ state.canScrollBackward }, openPart)
@@ -120,15 +137,16 @@ internal fun HeroesScreen(
 @Composable
 private fun Top(query: String, onQueryChange: (query: String) -> Unit, groups: List<HeroGroup>, picked: HeroAttribute?, onPick: (attribute: HeroAttribute?) -> Unit) {
     Column {
-        Row(modifier = Modifier.padding(start = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             ScreenTitle(stringResource(Res.string.heroes_title), Modifier.padding(end = 12.dp))
             SearchField(query = query, onQueryChange = onQueryChange, hint = stringResource(Res.string.search_hero), modifier = Modifier.weight(1f))
         }
         Row(
             modifier = Modifier
                 .padding(top = 10.dp)
+                .toScreenEdges(LIST_SIDE)
                 .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 6.dp),
+                .padding(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             FilterChip(stringResource(Res.string.heroes_all), picked == null, onClick = { onPick(null) }, count = groups.sumOf { it.heroes.size })
@@ -148,7 +166,7 @@ private val HeroAttribute.title: StringResource
     }
 
 @Composable
-private fun HeroCard(hero: VOHero.Body, onHeroClick: (hero: VOHero.Body) -> Unit, modifier: Modifier = Modifier) {
+private fun HeroCard(hero: VOHero.Body, placeholder: Painter, textScale: Float, onHeroClick: (hero: VOHero.Body) -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -162,19 +180,20 @@ private fun HeroCard(hero: VOHero.Body, onHeroClick: (hero: VOHero.Body) -> Unit
             source = hero.imageUrl,
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            placeholder = painterResource(Res.drawable.hero_placeholder),
+            placeholder = placeholder,
         )
+        Box(Modifier.fillMaxSize().background(nameShade))
         Text(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f))))
-                .padding(start = 6.dp, end = 6.dp, top = 12.dp, bottom = 4.dp),
+                .padding(start = 6.dp, end = 6.dp, bottom = 5.dp),
             text = hero.name,
-            fontSize = 12.sp,
+            fontSize = 12.sp * textScale,
+            lineHeight = 13.sp * textScale,
+            letterSpacing = 0.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }

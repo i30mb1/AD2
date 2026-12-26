@@ -9,8 +9,11 @@ import platform.Foundation.dateWithTimeIntervalSince1970
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.popoverPresentationController
 
+/** To make one is slower than to write a hundred dates with it. Only the main thread asks for them. */
+private val formatters = HashMap<String, NSDateFormatter>()
+
 internal actual fun formatDay(seconds: Long, pattern: String): String =
-    NSDateFormatter().apply { dateFormat = pattern }.stringFromDate(NSDate.dateWithTimeIntervalSince1970(seconds.toDouble()))
+    formatters.getOrPut(pattern) { NSDateFormatter().apply { dateFormat = pattern } }.stringFromDate(NSDate.dateWithTimeIntervalSince1970(seconds.toDouble()))
 
 internal actual fun pictureAddress(url: String): String = if (url.startsWith("http://")) "https://${url.substringAfter("://")}" else url
 

@@ -29,10 +29,10 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.sp
 import n7.ad2.games.internal.data.ASSETS
 import n7.ad2.games.internal.data.GameVO
 import n7.ad2.games.internal.games.mid.CreepType
@@ -177,7 +177,9 @@ private fun Asset(path: String, modifier: Modifier) {
 
 @Composable
 private fun Badge(text: String, modifier: Modifier, size: Dp, color: Color = Color.White) {
+    // a part of the drawing: it does not grow with the text of the phone
+    val letter = with(LocalDensity.current) { size.toSp() }
     Box(modifier, contentAlignment = Alignment.Center) {
-        Text(text, color = color, fontSize = (size.value).sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+        Text(text, color = color, fontSize = letter, lineHeight = letter * 1.2f, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
     }
 }

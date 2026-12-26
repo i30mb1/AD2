@@ -61,4 +61,20 @@ internal class SectionTitleTest {
         show("Винрейт по длительности матча", null)
         assertFalse(isCut("ВИНРЕЙТ ПО ДЛИТЕЛЬНОСТИ МАТЧА"))
     }
+
+    @Test
+    @Config(fontScale = 2f, qualifiers = "w360dp-h640dp")
+    fun `the longest title is whole with the largest letters`() {
+        show("Винрейт по длительности матча", null)
+        assertFalse(isCut("ВИНРЕЙТ ПО ДЛИТЕЛЬНОСТИ МАТЧА"))
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun `a chip grows with its letters`() {
+        compose.setContent { AppTheme { FilterChip("Расходуемые", isSelected = false, onClick = {}) } }
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText("Расходуемые", useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        assertFalse(layouts.single().didOverflowHeight)
+    }
 }

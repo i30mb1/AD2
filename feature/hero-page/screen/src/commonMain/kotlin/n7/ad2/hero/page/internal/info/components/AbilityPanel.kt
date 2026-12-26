@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -36,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -43,6 +45,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,7 +64,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-private val footerBackground = Color(0x38000000)
+private val footerBackground = Color(0x0FFFFFFF)
 private val talentColor = InfoColors.pure
 
 /**
@@ -86,7 +89,7 @@ internal fun AbilityPanel(ability: Ability, talents: List<VOAbilityTalent>, chan
                 HSpace(12.dp)
                 Column {
                     Text(ability.name, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = AppTheme.color.textColor)
-                    VSpace(4.dp)
+                    VSpace(7.dp)
                     AbilityTypeLine(ability, showKind = true)
                 }
             }
@@ -138,6 +141,7 @@ internal fun AbilityTypeLine(ability: Ability, showKind: Boolean) {
             }
         },
         fontSize = 12.sp,
+        lineHeight = 17.sp,
         color = AppTheme.color.textSecondaryColor,
     )
 }
@@ -163,11 +167,12 @@ internal fun AbilityBody(ability: Ability) {
                         withStyle(SpanStyle(color = AppTheme.color.textColor, fontWeight = FontWeight.Bold)) { append(value) }
                     },
                     fontSize = 11.5.sp,
+                    lineHeight = 16.sp,
                     color = AppTheme.color.textSecondaryColor,
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
                         .background(Color.White.copy(alpha = 0.07f))
-                        .padding(horizontal = 9.dp, vertical = 5.dp),
+                        .padding(horizontal = 9.dp, vertical = 6.dp),
                 )
             }
         }
@@ -193,21 +198,13 @@ internal fun AbilityBody(ability: Ability) {
 /** Labels of the datafeed come in capitals, here they are sentences: "МИН. УРОН" reads as "Мин. урон". */
 @Composable
 private fun ValueLine(label: String, value: String, talent: String?) {
-    Row(
+    LabelLine(
+        label = label.lowercase().replaceFirstChar { it.uppercase() },
+        style = AppTheme.style.body.copy(fontSize = 12.5.sp),
         modifier = Modifier
-            .fillMaxWidth()
             .heightIn(min = 30.dp)
             .padding(vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        RichText(
-            text = label.lowercase().replaceFirstChar { it.uppercase() },
-            style = AppTheme.style.body.copy(fontSize = 12.5.sp),
-            color = AppTheme.color.textSecondaryColor,
-            modifier = Modifier
-                .weight(1f)
-                .padding(end = 10.dp),
-        )
         Text(
             text = buildAnnotatedString {
                 value.split("/").forEachIndexed { index, part ->
@@ -217,12 +214,29 @@ private fun ValueLine(label: String, value: String, talent: String?) {
             },
             style = TextStyle(fontFamily = StyleKit.numberFont, fontSize = 18.sp),
             color = AppTheme.color.textColor,
-            maxLines = 1,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f, fill = false),
         )
         if (talent != null) {
             HSpace(8.dp)
             NumberText(talent, fontSize = 16.sp, color = talentColor)
         }
+    }
+}
+
+/** A name on the left and its [value] on the right. The value goes to a line of its own only when a word of the name would be broken beside it. */
+@Composable
+internal fun LabelLine(label: String, style: TextStyle, modifier: Modifier = Modifier, value: @Composable RowScope.() -> Unit) {
+    FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalArrangement = Arrangement.Center, itemVerticalAlignment = Alignment.CenterVertically) {
+        RichText(
+            text = label,
+            style = style,
+            color = AppTheme.color.textSecondaryColor,
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 10.dp),
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, content = value)
     }
 }
 
@@ -246,11 +260,7 @@ private fun UpgradeNote(symbol: String, title: String, text: String, values: Lis
         }
         RichText(text, style = AppTheme.style.H5.copy(fontSize = 13.sp), color = AppTheme.color.textColor)
         values.forEach { (label, value) ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                RichText(label.lowercase().replaceFirstChar { it.uppercase() }, style = AppTheme.style.body, color = AppTheme.color.textSecondaryColor, modifier = Modifier.weight(1f))
-                HSpace(10.dp)
-                NumberText(value, fontSize = 17.sp)
-            }
+            LabelLine(label.lowercase().replaceFirstChar { it.uppercase() }, AppTheme.style.body) { NumberText(value, fontSize = 17.sp) }
         }
     }
 }
@@ -260,18 +270,19 @@ private fun TalentLine(talent: VOAbilityTalent) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
-                .size(24.dp)
+                // the digits grow with the font of the phone
+                .size(24.dp * LocalDensity.current.fontScale.coerceAtLeast(1f))
                 .border(1.5.dp, talentColor, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             NumberText(talent.level.toString(), fontSize = 15.sp, color = talentColor)
         }
         HSpace(8.dp)
-        Text(talent.text, fontSize = 13.sp, color = talentColor)
+        Text(talent.text, fontSize = 13.sp, lineHeight = 18.sp, color = talentColor)
     }
 }
 
-/** Cooldown, mana and the other costs, each with the game's color, in one line. */
+/** Cooldown, mana and the other costs, each with the game's color, in one line when they fit. */
 @Composable
 internal fun AbilityCosts(ability: Ability, modifier: Modifier = Modifier) {
     val costs = buildList {
@@ -281,12 +292,13 @@ internal fun AbilityCosts(ability: Ability, modifier: Modifier = Modifier) {
     }
     if (ability.cooldown == null && costs.isEmpty()) return
     val cooldownLabel = stringResource(Res.string.ability_cooldown)
-    Row(
+    FlowRow(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 11.dp),
         horizontalArrangement = Arrangement.spacedBy(20.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         ability.cooldown?.let { cooldown ->
             Row(
@@ -294,7 +306,7 @@ internal fun AbilityCosts(ability: Ability, modifier: Modifier = Modifier) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // the vector is a full-color game icon, a tint would flatten it
-                Image(painterResource(Res.drawable.cooldown), contentDescription = null, modifier = Modifier.size(13.dp))
+                Image(painterResource(Res.drawable.cooldown), contentDescription = null, modifier = Modifier.size(13.dp).clip(RoundedCornerShape(2.dp)))
                 HSpace(7.dp)
                 NumberText(cooldown.replace("/", " / "), fontSize = 19.sp)
             }

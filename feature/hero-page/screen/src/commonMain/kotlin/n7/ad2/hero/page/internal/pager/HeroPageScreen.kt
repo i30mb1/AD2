@@ -1,5 +1,8 @@
 package n7.ad2.hero.page.internal.pager
 
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.rememberScrollableState
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -41,19 +44,22 @@ internal fun HeroPageScreen(heroName: String, viewModel: HeroPageViewModel, onBa
             .fillMaxSize()
             .statusBarsPadding(),
     ) {
-        HeroBanner(
-            heroName = description?.name?.ifEmpty { null } ?: heroName,
-            artUrl = heroArt(heroName),
-            description = description,
-            collapse = { collapse.fraction },
-            onBack = onBack,
-            trailing = if (responses != null && pagerState.currentPage == RESPONSES_PAGE) ({ ResponsesLanguage(responses.viewModel) }) else null,
-        )
-        HeroPageTabs(
-            titles = tabTitles,
-            selected = pagerState.currentPage,
-            onSelect = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
-        )
+        // on a lying phone these two are in the middle of the screen: the page must move under a finger there too
+        Column(Modifier.scrollable(rememberScrollableState(collapse::consume), Orientation.Vertical)) {
+            HeroBanner(
+                heroName = description?.name?.ifEmpty { null } ?: heroName,
+                artUrl = heroArt(heroName),
+                description = description,
+                collapse = { collapse.fraction },
+                onBack = onBack,
+                trailing = if (responses != null && pagerState.currentPage == RESPONSES_PAGE) ({ ResponsesLanguage(responses.viewModel) }) else null,
+            )
+            HeroPageTabs(
+                titles = tabTitles,
+                selected = pagerState.currentPage,
+                onSelect = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
+            )
+        }
         CompositionLocalProvider(LocalBannerCollapse provides collapse) {
             HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
                 when {

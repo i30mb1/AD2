@@ -20,12 +20,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -42,12 +44,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import n7.ad2.core.ui.BackHandler
 import n7.ad2.core.ui.compose.AppTheme
+import n7.ad2.core.ui.compose.view.FittingLetters
 import n7.ad2.games.internal.compose.Buzz
 import n7.ad2.games.internal.compose.BuzzOnIncrease
+import n7.ad2.games.internal.compose.CircleLetter
 import n7.ad2.games.internal.compose.Fold
 import n7.ad2.games.internal.compose.RollingNumber
 import n7.ad2.games.internal.compose.Unfold
@@ -114,10 +119,11 @@ internal fun XoScreen(state: XoViewModel.State, actions: XoActions) {
         if (isLying) {
             val side = minOf(maxHeight, maxOf(maxWidth - WordsWidth * fontScale, smallest))
             val hasRule = maxHeight >= LyingWordsHeight * fontScale
+            val hasTitle = maxHeight >= (if (state.result == null) LyingButtonsHeight else LyingResultHeight) * fontScale
             Row(Modifier.fillMaxSize(), Arrangement.spacedBy(20.dp), Alignment.CenterVertically) {
                 field(Modifier.size(side))
                 Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(14.dp)) {
-                    Top(state, hasRule)
+                    Top(state, hasRule, hasTitle)
                     words(side, Modifier.weight(1f))
                 }
             }
@@ -126,7 +132,7 @@ internal fun XoScreen(state: XoViewModel.State, actions: XoActions) {
             // at the end the field steps back smoothly to give room to the result
             val share by animateFloatAsState(if (state.result != null) 0.72f else 1f, spring(stiffness = Spring.StiffnessLow), label = "field")
             Column(Modifier.fillMaxSize(), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) {
-                Top(state, hasRule = true)
+                Top(state, hasRule = true, hasTitle = true)
                 field(Modifier.size(side * share))
                 words(side, Modifier.weight(1f))
             }
@@ -136,18 +142,22 @@ internal fun XoScreen(state: XoViewModel.State, actions: XoActions) {
 
 /** What the words take beside the field and over and under it: the field gets the rest. */
 private val WordsWidth = 360.dp
-private val WordsHeight = 330.dp
+private val WordsHeight = 306.dp
 
 /** All the words with the rule and the button, one under another */
 private val LyingWordsHeight = 310.dp
 
+/** The same without the rule, and with the result: where even this has no place the title gives way */
+private val LyingButtonsHeight = 240.dp
+private val LyingResultHeight = 270.dp
+
 @Composable
-private fun ColumnScope.Top(state: XoViewModel.State, hasRule: Boolean) {
-    Header()
+private fun ColumnScope.Top(state: XoViewModel.State, hasRule: Boolean, hasTitle: Boolean) {
+    AnimatedVisibility(visible = hasTitle, enter = Unfold, exit = Fold, label = "title") { Header() }
     Players(state)
     // an offered draw is higher than the buttons and takes the place of the rule
     AnimatedVisibility(visible = hasRule && state.result == null && state.drawOffer != DrawOffer.RECEIVED, enter = Unfold, exit = Fold, label = "rule") {
-        Text(stringResource(Res.string.xo_rule), color = XoLightDim, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp))
+        Text(stringResource(Res.string.xo_rule), color = XoLightDim, fontSize = 12.sp, lineHeight = 17.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp))
     }
 }
 
@@ -169,8 +179,8 @@ private fun Words(state: XoViewModel.State, actions: XoActions, zoomed: Boolean,
 
 @Composable
 private fun Header() {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(Res.string.xo), color = XoLight, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OneLine(stringResource(Res.string.xo), XoLight, smallest = 10.sp, largest = 20.sp, FontWeight.ExtraBold, Modifier.weight(1f))
         Text(stringResource(Res.string.xo_sides), color = XoLightDim, fontSize = 12.sp)
     }
 }
@@ -226,17 +236,31 @@ private fun PlayerCard(name: String, mark: Mark, paper: Boolean, active: Boolean
         if (paper) MarkAvatar(mark)
         // the words give way to the avatar, not the other way round
         Column(Modifier.weight(1f, fill = false), horizontalAlignment = if (paper) Alignment.Start else Alignment.End) {
-            Text(name, color = if (paper) Ink else XoLight, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(side, color = sideColor, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            // whose move it is on my card is always read whole, a long name of the opponent ends with dots before it gets too small
+            OneLine(name, if (paper) Ink else XoLight, smallest = if (paper) 5.sp else 11.sp, largest = 13.sp)
+            OneLine(side, sideColor, smallest = 5.sp, largest = 11.sp)
         }
         if (!paper) MarkAvatar(mark)
     }
 }
 
+/** Words that get smaller before they are cut */
+@Composable
+private fun OneLine(text: String, color: Color, smallest: TextUnit, largest: TextUnit, fontWeight: FontWeight = FontWeight.Bold, modifier: Modifier = Modifier) {
+    BasicText(
+        text = text,
+        style = LocalTextStyle.current.merge(color = color, fontWeight = fontWeight),
+        modifier = modifier,
+        overflow = TextOverflow.Ellipsis,
+        maxLines = 1,
+        autoSize = FittingLetters(smallest = smallest, largest = largest),
+    )
+}
+
 @Composable
 private fun MarkAvatar(mark: Mark) {
     Box(Modifier.size(32.dp).clip(CircleShape).background(if (mark == Mark.X) InkGood else InkBad), contentAlignment = Alignment.Center) {
-        Text(mark.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+        CircleLetter(mark.name, Color.White, 15.sp, circle = 32.dp, FontWeight.ExtraBold)
     }
 }
 
@@ -252,7 +276,7 @@ private fun Status(state: XoViewModel.State, zoomed: Boolean, canZoom: Boolean, 
         else -> stringResource(Res.string.xo_peer_move, peer)
     }
     Column(Modifier.fillMaxWidth().animateContentSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Crossfade(targetState = text, label = "status") { Text(it, color = XoLight, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center) }
+        Crossfade(targetState = text, label = "status") { Text(it, color = XoLight, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center) }
         when {
             zoomed -> Text(
                 text = stringResource(Res.string.xo_back_to_field),
@@ -282,7 +306,7 @@ private fun Controls(state: XoViewModel.State, actions: XoActions) {
             Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(PaperCard).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(stringResource(Res.string.xo_draw_offered, state.peerName.orEmpty()), color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(Res.string.xo_draw_offered, state.peerName.orEmpty()), color = Ink, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 XoButton(stringResource(Res.string.xo_accept), filled = true, Modifier.weight(1f), onClick = actions.onAcceptDraw)
                 XoButton(stringResource(Res.string.xo_decline), filled = false, Modifier.weight(1f), dark = true, onClick = actions.onDeclineDraw)
@@ -308,7 +332,7 @@ private fun XoButton(text: String, filled: Boolean, modifier: Modifier, enabled:
     val shape = RoundedCornerShape(12.dp)
     Box(
         modifier
-            .height(48.dp)
+            .heightIn(min = 48.dp)
             .pressClickable(enabled = enabled, onClick = onClick)
             .clip(shape)
             .then(if (filled) Modifier.background(DarkCard) else Modifier.border(1.dp, if (warn) Warn else Outline, shape))
@@ -321,6 +345,6 @@ private fun XoButton(text: String, filled: Boolean, modifier: Modifier, enabled:
             filled -> XoLight
             else -> XoLightDim
         }
-        Text(text, color = if (enabled) color else color.copy(alpha = 0.6f), fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
+        Text(text, color = if (enabled) color else color.copy(alpha = 0.6f), fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 3)
     }
 }

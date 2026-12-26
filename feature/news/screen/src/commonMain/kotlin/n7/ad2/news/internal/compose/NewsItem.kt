@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,52 +28,72 @@ import n7.ad2.core.ui.Picture
 import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.news.api.NewsVO
 import n7.ad2.news.internal.pictureAddress
+import n7.ad2.news.resources.*
+import org.jetbrains.compose.resources.painterResource
 
 internal const val IMAGE_RATIO = 16f / 9f
 private val pressColor = Color(0xFF64B5F6)
 internal val pressBadgeColor = Color(0xFF3A5A80)
 
-/** The newest post: big picture, the title under it so long titles stay readable. */
+/** The newest post: big picture and the whole title, [isBeside] it when the screen is low. */
 @Composable
-internal fun FeaturedNewsItem(item: NewsVO, onPost: (id: String) -> Unit, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(AppTheme.shape.medium)
-            .background(AppTheme.color.surface)
-            .clickable { onPost(item.id) },
-    ) {
-        Picture(
-            source = pictureAddress(item.imageUrl),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(IMAGE_RATIO)
-                .background(AppTheme.color.background),
-        )
-        Column(
-            modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                SourceBadge(item)
-                if (item.date.isNotEmpty()) {
-                    Text(
-                        text = item.date.uppercase(),
-                        style = AppTheme.style.body,
-                        fontWeight = FontWeight.Bold,
-                        color = AppTheme.color.textSecondaryColor,
-                        modifier = Modifier.padding(start = 8.dp),
-                    )
-                }
-            }
-            Text(text = item.title, fontSize = 18.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold, color = AppTheme.color.textColor)
+internal fun FeaturedNewsItem(item: NewsVO, isBeside: Boolean, onPost: (id: String) -> Unit, modifier: Modifier = Modifier) {
+    val card = modifier
+        .fillMaxWidth()
+        .clip(AppTheme.shape.medium)
+        .background(AppTheme.color.surface)
+        .clickable { onPost(item.id) }
+    if (isBeside) {
+        Row(card, verticalAlignment = Alignment.CenterVertically) {
+            PostPicture(item, Modifier.weight(1f))
+            FeaturedText(item, Modifier.weight(1f))
+        }
+    } else {
+        Column(card) {
+            PostPicture(item, Modifier.fillMaxWidth())
+            FeaturedText(item)
         }
     }
 }
 
-/** Every other post: small picture on the left, two lines of title and where it came from. */
+@Composable
+private fun FeaturedText(item: NewsVO, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SourceBadge(item)
+            if (item.date.isNotEmpty()) {
+                Text(
+                    text = item.date.uppercase(),
+                    style = AppTheme.style.body,
+                    fontWeight = FontWeight.Bold,
+                    color = AppTheme.color.textSecondaryColor,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+        }
+        Text(text = item.title, fontSize = 18.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold, color = AppTheme.color.textColor)
+    }
+}
+
+@Composable
+private fun PostPicture(item: NewsVO, modifier: Modifier) {
+    val placeholder = painterResource(Res.drawable.news_placeholder)
+    Picture(
+        source = pictureAddress(item.imageUrl),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        placeholder = placeholder,
+        error = placeholder,
+        modifier = modifier
+            .aspectRatio(IMAGE_RATIO)
+            .background(AppTheme.color.background),
+    )
+}
+
+/** Every other post: small picture on the left, up to three lines of title and where it came from. */
 @Composable
 internal fun NewsItem(item: NewsVO, onPost: (id: String) -> Unit, modifier: Modifier = Modifier) {
     Row(
@@ -84,21 +104,12 @@ internal fun NewsItem(item: NewsVO, onPost: (id: String) -> Unit, modifier: Modi
             .clickable { onPost(item.id) }
             .padding(8.dp),
     ) {
-        Picture(
-            source = pictureAddress(item.imageUrl),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .width(112.dp)
-                .aspectRatio(IMAGE_RATIO)
-                .clip(AppTheme.shape.small)
-                .background(AppTheme.color.background),
-        )
+        PostPicture(item, Modifier.width(112.dp).clip(AppTheme.shape.small))
         Column(
             modifier = Modifier
                 .weight(1f)
                 .padding(start = 12.dp)
-                .height(63.dp),
+                .heightIn(min = 63.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
@@ -106,8 +117,9 @@ internal fun NewsItem(item: NewsVO, onPost: (id: String) -> Unit, modifier: Modi
                 style = AppTheme.style.H5,
                 fontWeight = FontWeight.Medium,
                 color = AppTheme.color.textColor,
-                maxLines = 2,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(bottom = 4.dp),
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(

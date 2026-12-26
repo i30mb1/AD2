@@ -4,7 +4,7 @@ import n7.ad2.items.domain.model.News
 
 /**
  * Article images aren't a first-class field, so we pull the first image URL out of the post body (expanding Steam's
- * {STEAM_CLAN_IMAGE} token) and fall back to the Dota 2 header capsule when a post has none.
+ * token for its own pictures) and fall back to the Dota 2 header capsule when a post has none.
  */
 internal class NewsLoader(private val httpGet: suspend (url: String) -> String) {
 
@@ -32,7 +32,7 @@ internal class NewsLoader(private val httpGet: suspend (url: String) -> String) 
         feedLabel.substringBefore(" - ").trim().ifBlank { feedName }
 
     private fun imageFrom(contents: String): String {
-        val expanded = contents.replace("{STEAM_CLAN_IMAGE}", STEAM_CLAN_IMAGE)
+        val expanded = contents.replace(CLAN_IMAGE_TOKEN, STEAM_CLAN_IMAGE)
         return IMAGE_REGEX.find(expanded)?.value ?: DOTA_HEADER_IMAGE
     }
 

@@ -62,6 +62,17 @@ internal class SectionsScreenTest {
         compose.waitForIdle()
     }
 
+    @Test
+    fun `the card of the section that is already shown opens it`() {
+        open()
+        tab("Items").performClick()
+        compose.waitForIdle()
+        assertEquals(0f, app.menu.openPart, 0f)
+        tab("Items").performClick()
+        compose.waitForIdle()
+        assertEquals(1f, app.menu.openPart, 0f)
+    }
+
     /** The tournaments and the streams were once hidden inside the news. */
     @Test
     fun `every section is in the menu as on Android`() {
@@ -158,9 +169,11 @@ internal class SectionsScreenTest {
     fun `an item leads to its page`() {
         open()
         tab("Items").performClick()
+        compose.runOnUiThread { app.menu.openAtOnce() }
         type("blink dagger")
         compose.onAllNodes(hasText("Blink Dagger") or hasContentDescription("Blink Dagger")).onFirst().performClick()
         wait("2,250")
+        assertEquals(Page.Item("blink_dagger"), app.route.pages.last())
     }
 
     @Test
@@ -219,6 +232,7 @@ internal class SectionsScreenTest {
         open()
         tab("Streams").performClick()
         wait("Topson")
+        compose.runOnUiThread { app.menu.openAtOnce() }
         compose.onNodeWithText("Topson", substring = true).performClick()
         wait("the video")
         assertMenuGone()

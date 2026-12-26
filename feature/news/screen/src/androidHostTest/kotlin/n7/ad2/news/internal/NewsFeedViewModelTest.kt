@@ -15,6 +15,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -53,6 +54,17 @@ internal class NewsFeedViewModelTest {
         assertEquals("Post 12", posts[12].title)
         assertEquals(listOf(1, 2), asked)
         assertEquals(List(30) { "Post $it" }, viewModel.titles())
+    }
+
+    /** Their dates are slow to write, and it happened in the middle of a scroll. */
+    @Test
+    fun `the posts that are already in the list are not made anew for the next page`() {
+        val viewModel = viewModel()
+        val before = viewModel.state.value.posts
+        viewModel.loadMore()
+        val after = viewModel.state.value.posts
+        assertEquals(30, after.size)
+        before.forEachIndexed { index, post -> assertSame(post, after[index]) }
     }
 
     @Test

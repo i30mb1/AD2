@@ -4,7 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -36,7 +36,7 @@ fun FilterChip(
 ) {
     Row(
         modifier = modifier
-            .height(34.dp)
+            .heightIn(min = 34.dp)
             .clip(StyleKit.chipShape)
             .background(if (isSelected) AppTheme.color.primary else StyleKit.tile)
             .selectable(selected = isSelected, role = Role.Tab, onClick = onClick)
@@ -55,6 +55,7 @@ fun FilterChip(
         Text(
             text = text,
             fontSize = 13.sp,
+            lineHeight = 17.sp,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
             color = if (isSelected) Color.White else AppTheme.color.textSecondaryColor,
             maxLines = 1,

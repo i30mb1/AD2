@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
@@ -33,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -60,6 +63,9 @@ private val InkBody = Color(0xFF4A4038)
 private val ChipPaper = Color(0xFFE2D5BC)
 private val BarTrack = Color(0xFF45474D)
 
+/** The edge of a card, it lies over the top of the picture */
+private val CardFrame = 3.dp
+
 /** The level of the player and how far the next one is */
 @Composable
 internal fun LevelChip(progress: Progress, modifier: Modifier = Modifier) {
@@ -69,13 +75,13 @@ internal fun LevelChip(progress: Progress, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(Modifier.size(28.dp).clip(CircleShape).background(ShowGold), contentAlignment = Alignment.Center) {
-            RollingNumber(progress.level, format = Int::toString) { Text(it, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold) }
+            RollingNumber(progress.level, format = Int::toString) { CircleLetter(it, Ink, 12.sp, circle = 28.dp, FontWeight.ExtraBold) }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(Modifier.width(IntrinsicSize.Max), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(stringResource(Res.string.games_level, progress.inLevel, progress.needed), color = AppTheme.color.textSecondaryColor, fontSize = 11.sp, style = Digits)
             // back from a game the bar fills up to the new points
             val filled by animateFloatAsState(progress.fraction, tween(700), label = "level")
-            Box(Modifier.width(86.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(BarTrack)) {
+            Box(Modifier.fillMaxWidth().widthIn(min = 86.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(BarTrack)) {
                 Box(Modifier.fillMaxHeight().fillMaxWidth(filled).clip(RoundedCornerShape(2.dp)).background(ShowGold))
             }
         }
@@ -84,17 +90,17 @@ internal fun LevelChip(progress: Progress, modifier: Modifier = Modifier) {
 
 /** A game on a big paper card: the picture, the record and the place among the friends, what it is about and how to play it */
 @Composable
-internal fun BigGameCard(game: GameVO, records: FriendsRecords?, tilt: Float, online: Boolean = true, onClick: () -> Unit) {
+internal fun BigGameCard(game: GameVO, records: FriendsRecords?, tilt: Float, modifier: Modifier = Modifier, online: Boolean = true, onClick: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
     Column(
-        Modifier
+        modifier
             .fillMaxWidth()
             .pressClickable(onClick = onClick)
             .rotate(tilt)
             .shadow(6.dp, shape)
             .clip(shape)
             .background(PaperCard)
-            .border(3.dp, PaperEdge, shape),
+            .border(CardFrame, PaperEdge, shape),
     ) {
         GameBanner(game, Modifier.fillMaxWidth().height(116.dp))
         Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -124,12 +130,13 @@ internal fun SmallGameCard(game: GameVO, records: FriendsRecords?, tilt: Float, 
             .shadow(6.dp, shape)
             .clip(shape)
             .background(PaperCard)
-            .border(3.dp, PaperEdge, shape)
+            .border(CardFrame, PaperEdge, shape)
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        GameSign(game)
-        Text(stringResource(game.title), color = Ink, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+        // the signs are of different heights, the names under them stand on one line
+        Box(Modifier.height(SignHeight), contentAlignment = Alignment.CenterStart) { GameSign(game) }
+        Text(stringResource(game.title), color = Ink, fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.ExtraBold)
         Text(stringResource(game.rules()), color = InkBody, fontSize = 12.sp, lineHeight = 16.sp, minLines = 2)
         records?.mine?.let { Text(stringResource(Res.string.games_record_badge, it.score), color = InkDim, fontSize = 11.sp) }
         if (records != null && records.others.isNotEmpty()) FriendsStrip(records, compact = true)
@@ -209,7 +216,7 @@ private fun FriendFaces(records: FriendsRecords, size: Dp) {
                 Modifier.size(size).clip(CircleShape).background(PaperCard).padding(2.dp).clip(CircleShape).background(PlayerColors[index % PlayerColors.size]),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(avatarLetter(friend.playerName), color = Color.White, fontSize = if (size < 24.dp) 9.sp else 10.sp, fontWeight = FontWeight.Bold)
+                CircleLetter(avatarLetter(friend.playerName), Color.White, if (size < 24.dp) 9.sp else 10.sp, circle = size - 4.dp)
             }
         }
     }
@@ -240,21 +247,26 @@ private fun GameBanner(game: GameVO, modifier: Modifier) {
                             .graphicsLayer { if (side == Side.DIRE) scaleX = -1f },
                     )
                 }
-                Text("+41", color = Color(0xFFF3C969), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.offset(x = maxWidth * 0.44f, y = 6.dp))
+                // a part of the drawing: it does not grow with the text of the phone over the creep beside it
+                val unit = with(LocalDensity.current) { 1.dp.toSp() }
+                Text("+41", color = Color(0xFFF3C969), fontSize = unit * 16, lineHeight = unit * 24, letterSpacing = unit * 0.5f, fontWeight = FontWeight.ExtraBold, modifier = Modifier.offset(x = maxWidth * 0.44f, y = 6.dp))
             }
             is GameVO.Show -> {
                 Box(Modifier.fillMaxSize().background(Color(0xFF3E6E9C)))
-                val cards = listOf(Triple("heroes/pudge/full.webp", 0.08f, -9f), Triple("heroes/lion/full.webp", 0.38f, 4f), Triple("heroes/axe/full.webp", 0.66f, 8f))
-                cards.forEach { (path, x, angle) ->
+                val cards = listOf(Triple("heroes/pudge/full.webp", 0.21f, -9f), Triple("heroes/lion/full.webp", 0.51f, 4f), Triple("heroes/axe/full.webp", 0.79f, 8f))
+                // the portraits are 16:9: a wide card spreads them apart instead of cutting them to strips
+                val height = 62.dp
+                val width = minOf(maxWidth * 0.26f, height * 16 / 9)
+                cards.forEach { (path, center, angle) ->
                     val cardShape = RoundedCornerShape(8.dp)
                     GamePicture(
                         source = ASSETS + path,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
-                            .offset(x = maxWidth * x, y = 22.dp)
+                            .offset(x = maxWidth * center - width / 2, y = (maxHeight + CardFrame - height) / 2)
                             .rotate(angle)
-                            .size(width = maxWidth * 0.26f, height = 62.dp)
+                            .size(width, height)
                             .shadow(4.dp, cardShape)
                             .clip(cardShape)
                             .background(PaperCard)
@@ -266,6 +278,9 @@ private fun GameBanner(game: GameVO, modifier: Modifier) {
         }
     }
 }
+
+/** The highest of the signs, the board of nine */
+private val SignHeight = 42.dp
 
 /** The sign of a small card: the three orbs of Invoker, a board of nine for tic-tac-toe */
 @Composable

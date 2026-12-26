@@ -40,14 +40,14 @@ import org.jetbrains.compose.resources.painterResource
 @Composable
 internal fun IntroPicture(catalog: Catalog, modifier: Modifier) {
     val match = remember(catalog) { demoMatch(catalog) }
-    BoxWithConstraints(modifier.clearAndSetSemantics {}) {
-        val scale = minOf(maxWidth / 390.dp, maxHeight / 470.dp)
+    BoxWithConstraints(modifier.clearAndSetSemantics {}, Alignment.Center) {
+        val scale = minOf(maxWidth / WIDTH, maxHeight / HEIGHT)
         if (scale < SMALLEST_PICTURE) return@BoxWithConstraints
-        Scaled(scale) {
+        Scaled(scale, Modifier.requiredSize(WIDTH, HEIGHT)) {
             Monitor()
             val frame = RoundedCornerShape(22.dp)
             Box(
-                Modifier.offset(x = 178.dp, y = 58.dp)
+                Modifier.offset(x = 178.dp, y = 14.dp)
                     .requiredSize(186.dp, 392.dp)
                     .dropShadow(frame, Shadow(radius = 40.dp, color = Color.Black.copy(alpha = .55f), offset = DpOffset(0.dp, 18.dp)))
                     .background(black, frame)
@@ -70,7 +70,7 @@ internal fun IntroPicture(catalog: Catalog, modifier: Modifier) {
 private fun Monitor() {
     val frame = RoundedCornerShape(12.dp)
     Box(
-        Modifier.offset((-96).dp, 130.dp)
+        Modifier.offset((-96).dp, 86.dp)
             .requiredSize(330.dp, 206.dp)
             .dropShadow(frame, Shadow(radius = 50.dp, color = Color.Black.copy(alpha = .5f), offset = DpOffset(0.dp, 24.dp)))
             .background(Brush.radialGradient(listOf(Color(0xFF7A5A2A), Color(0xFF2A2018))), frame)
@@ -79,15 +79,15 @@ private fun Monitor() {
         Image(painterResource(Res.drawable.companion_art_juggernaut), null, Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).offset((-26).dp, (-28).dp).size(430.dp))
         Box(Modifier.fillMaxSize().border(6.dp, black, frame))
     }
-    Box(Modifier.offset(34.dp, 336.dp).requiredSize(60.dp, 46.dp).background(black))
-    Box(Modifier.offset((-6).dp, 380.dp).requiredSize(140.dp, 8.dp).background(black, RoundedCornerShape(4.dp)))
+    Box(Modifier.offset(34.dp, 292.dp).requiredSize(60.dp, 46.dp).background(black))
+    Box(Modifier.offset((-6).dp, 336.dp).requiredSize(140.dp, 8.dp).background(black, RoundedCornerShape(4.dp)))
 }
 
 /** Everything inside is [scale] times smaller, texts too, and stays sharp. */
 @Composable
-private fun Scaled(scale: Float, content: @Composable () -> Unit) {
+private fun Scaled(scale: Float, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val density = LocalDensity.current.density
-    CompositionLocalProvider(LocalDensity provides Density(density * scale, fontScale = 1f)) { Box { content() } }
+    CompositionLocalProvider(LocalDensity provides Density(density * scale, fontScale = 1f)) { Box(modifier) { content() } }
 }
 
 /** Legion Commander on the way to Black King Bar. */
@@ -114,6 +114,8 @@ private fun demoGoal(catalog: Catalog): Plate.Goal? {
 }
 
 private val black = Color(0xFF0B0A0A)
+private val WIDTH = 390.dp
+private val HEIGHT = 426.dp
 private const val PHONE_SCALE = .455f
 private const val SMALLEST_PICTURE = .35f
 private const val DEMO_MISSING = 360

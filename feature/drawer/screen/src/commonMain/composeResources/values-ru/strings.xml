@@ -47,4 +47,6 @@
     </plurals>
     <string name="menu_thousands">%1$s тыс.</string>
     <string name="menu_millions">%1$s млн</string>
+    <string name="menu_open_section">Открыть раздел</string>
+    <string name="menu_show">Показать меню</string>
 </resources>

@@ -1,28 +1,29 @@
 package n7.ad2.news.internal.compose
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -34,9 +35,6 @@ import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,6 +42,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
@@ -56,11 +56,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import n7.ad2.core.ui.Picture
 import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.core.ui.compose.view.LoadingAnimation
+import n7.ad2.core.ui.compose.view.StatusBarScrim
 import n7.ad2.items.domain.model.ArticleBlock
 import n7.ad2.items.domain.model.ArticleText
 import n7.ad2.news.internal.ArticleViewModel
@@ -71,6 +73,9 @@ import org.jetbrains.compose.resources.stringResource
 
 private val bodyColor = Color(0xFFE3E5E8)
 private val linkColor = Color(0xFFFF6E62)
+
+/** The eyes lose the beginning of the next line when the lines are longer. */
+private val WIDEST_TEXT = 720.dp
 
 /** Consecutive list items are drawn as one card, so the screen works with these instead of raw blocks. */
 private sealed interface ArticlePart {
@@ -88,19 +93,23 @@ internal fun ArticleScreen(state: ArticleViewModel.State, onBack: () -> Unit, on
         .toParts()
 
     val listState = rememberLazyListState()
-    // once the picture is scrolled away the text would run under the clock, a scrim keeps the status bar readable
-    val isHeaderScrolledAway by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
+    val clock = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this) }
 
-    Box(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // only the picture goes under the camera of a lying phone
+        val besideCamera = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+        val besideText = besideCamera.padding(horizontal = maxOf(16.dp, (maxWidth - WindowInsets.safeDrawing.width() - WIDEST_TEXT) / 2))
+        // the title is seen under the picture on a screen that lies on its side too
+        val imageHeight = minOf(maxWidth / IMAGE_RATIO, maxHeight / 2)
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = bottomInset + 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            item(key = "header") { HeaderImage(header, onBack) }
+            item(key = "header") { HeaderImage(header, onBack, imageHeight, besideCamera) }
             if (header != null) {
-                item(key = "meta") { Meta(header, Modifier.padding(horizontal = 16.dp)) }
+                item(key = "meta") { Meta(header, besideText) }
                 item(key = "title") {
                     Text(
                         text = header.title,
@@ -108,7 +117,7 @@ internal fun ArticleScreen(state: ArticleViewModel.State, onBack: () -> Unit, on
                         lineHeight = 31.sp,
                         fontWeight = FontWeight.Bold,
                         color = AppTheme.color.textColor,
-                        modifier = Modifier.padding(horizontal = 16.dp),
+                        modifier = besideText,
                     )
                 }
             }
@@ -118,32 +127,33 @@ internal fun ArticleScreen(state: ArticleViewModel.State, onBack: () -> Unit, on
                 }
                 state.isError -> item(key = "error") { ErrorBlock(onRetry) }
                 else -> parts.forEachIndexed { index, part ->
-                    item(key = "part-$index") { ArticlePartView(part, Modifier.padding(horizontal = 16.dp)) }
+                    item(key = "part-$index") { ArticlePartView(part, besideText) }
                 }
             }
             if (header != null && header.url.isNotEmpty() && !state.isLoading) {
-                item(key = "original") { OpenOriginalButton(header.url, Modifier.padding(horizontal = 16.dp)) }
+                item(key = "original") { OpenOriginalButton(header.url, besideText) }
             }
         }
-        AnimatedVisibility(visible = isHeaderScrolledAway, enter = fadeIn(), exit = fadeOut()) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .windowInsetsTopHeight(WindowInsets.statusBars)
-                    .background(AppTheme.color.background.copy(alpha = 0.92f)),
-            )
-        }
+        // the picture is under the clock on purpose, the text after it is not
+        StatusBarScrim({ listState.layoutInfo.visibleItemsInfo.firstOrNull()?.let { it.index > 0 || it.offset + it.size < clock * 2 } == true })
     }
 }
 
 @Composable
-private fun HeaderImage(header: ArticleViewModel.Header?, onBack: () -> Unit) {
+private fun WindowInsets.width(): Dp {
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    return with(density) { (getLeft(this, direction) + getRight(this, direction)).toDp() }
+}
+
+@Composable
+private fun HeaderImage(header: ArticleViewModel.Header?, onBack: () -> Unit, height: Dp, besideCamera: Modifier) {
     val shareTitle = stringResource(Res.string.news_share)
     val share = rememberShare(shareTitle)
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .aspectRatio(IMAGE_RATIO)
+            .height(height)
             .background(AppTheme.color.surface),
     ) {
         if (header != null) {
@@ -154,15 +164,17 @@ private fun HeaderImage(header: ArticleViewModel.Header?, onBack: () -> Unit) {
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0f to AppTheme.color.background.copy(alpha = 0.55f),
-                        0.3f to Color.Transparent,
+                        // the clock is white and so are many pictures
+                        0f to AppTheme.color.background.copy(alpha = 0.8f),
+                        0.15f to AppTheme.color.background.copy(alpha = 0.55f),
+                        0.35f to Color.Transparent,
                         0.7f to Color.Transparent,
                         1f to AppTheme.color.background,
                     ),
                 ),
         )
         Row(
-            modifier = Modifier
+            modifier = besideCamera
                 .fillMaxWidth()
                 .statusBarsPadding()
                 .padding(horizontal = 12.dp, vertical = 4.dp),
@@ -191,7 +203,12 @@ private fun RoundButton(icon: ImageVector, description: String, onClick: () -> U
 
 @Composable
 private fun Meta(header: ArticleViewModel.Header, modifier: Modifier) {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
         if (header.source.isNotEmpty()) {
             Text(
                 text = header.source.uppercase(),
@@ -210,8 +227,6 @@ private fun Meta(header: ArticleViewModel.Header, modifier: Modifier) {
                 text = details,
                 style = AppTheme.style.body,
                 color = AppTheme.color.textSecondaryColor,
-                maxLines = 1,
-                modifier = Modifier.padding(start = 8.dp),
             )
         }
     }

@@ -25,7 +25,7 @@
     <string name="companion_step_file">Файл</string>
     <string name="companion_step_state">Шаг %1$d из %2$d</string>
     <string name="companion_page_title">Открой на\u00a0компьютере в\u00a0браузере</string>
-    <string name="companion_page_text">Компьютер и телефон должны быть в\u00a0одной сети.\nНе открылась? Выключи VPN.</string>
+    <string name="companion_page_text">Компьютер и телефон должны быть в\u00a0одной\u00a0сети.\nНе открылась? Выключи\u00a0VPN.</string>
     <string name="companion_file_title">Скачай файл и\u00a0положи в\u00a0папку Dota</string>
     <string name="companion_file_hint">Кнопка и путь к папке уже на\u00a0экране компьютера</string>
     <string name="companion_file_text">Телефон сам перейдёт к\u00a0следующему\u00a0шагу.</string>

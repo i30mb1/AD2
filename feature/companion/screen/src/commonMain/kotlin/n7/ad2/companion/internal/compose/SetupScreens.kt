@@ -7,11 +7,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -52,8 +57,10 @@ internal fun IntroScreen(actions: CompanionActions, catalog: Catalog) {
         DemoScreen(catalog, onBack = { isDemoOpen = false }, onConnect = actions::onConnect)
         return
     }
-    val isWide = windowSize.width >= 600.dp
-    Box(Modifier.fillMaxSize().glow(Mood.EMBER, if (isWide) introLight.copy(sparks = 0.dp) else introLight)) {
+    val window = windowSize
+    val isWide = window.width >= 600.dp
+    val light = if (isWide) introLight.copy(face = DpOffset(window.width / 4, window.height / 2), sparks = 0.dp) else introLight
+    Box(Modifier.fillMaxSize().glow(Mood.EMBER, light)) {
         val words = @Composable {
             Column(Modifier.padding(horizontal = 24.dp)) {
                 Heading(stringResource(Res.string.companion_intro_title), 36)
@@ -64,13 +71,14 @@ internal fun IntroScreen(actions: CompanionActions, catalog: Catalog) {
         }
         if (isWide) {
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                IntroPicture(catalog, Modifier.weight(1f).fillMaxHeight())
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).windowInsetsPadding(screenInsets).widthIn(max = pageWidth)) { words() }
+                // not windowInsetsPadding: the phone in the picture has bars of its own
+                IntroPicture(catalog, Modifier.weight(1f).fillMaxHeight().padding(screenInsets.only(WindowInsetsSides.Vertical).asPaddingValues()))
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).windowInsetsPadding(screenInsets.only(WindowInsetsSides.Vertical + WindowInsetsSides.End)).widthIn(max = pageWidth)) { words() }
             }
         } else {
             Column(Modifier.fillMaxSize(), Arrangement.Bottom) {
-                IntroPicture(catalog, Modifier.weight(1f).fillMaxWidth())
-                Column(Modifier.heightIn(max = windowSize.height * WORDS_SHARE).verticalScroll(rememberScrollState()).windowInsetsPadding(screenInsets)) { words() }
+                IntroPicture(catalog, Modifier.weight(1f).fillMaxWidth().padding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top).asPaddingValues()))
+                Column(Modifier.heightIn(max = window.height * WORDS_SHARE).verticalScroll(rememberScrollState()).windowInsetsPadding(screenInsets)) { words() }
             }
         }
         BackButton(actions::onBack, Modifier.windowInsetsPadding(screenInsets).padding(horizontal = 16.dp))
@@ -83,9 +91,8 @@ private val introLight = Placement(face = DpOffset(204.dp, 280.dp), width = 0.dp
 private fun DemoScreen(catalog: Catalog, onBack: () -> Unit, onConnect: () -> Unit) {
     val match = remember(catalog) { demoMatch(catalog) }
     LiveContent(match, legionFigure(), actions = null) {
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            RoundButton(Res.drawable.companion_ic_back, stringResource(Res.string.companion_back), onBack)
-            Body(stringResource(Res.string.companion_demo), 20, Modifier.weight(1f), weight = FontWeight.SemiBold)
+        // a bigger title would touch the hero of a phone that lies
+        PageHeader(stringResource(Res.string.companion_demo), onBack, size = 22) {
             Box(
                 Modifier.tap(CircleShape, onClick = onConnect).background(Palette.ink, CircleShape).heightIn(min = 48.dp).padding(horizontal = 20.dp),
                 Alignment.Center,
@@ -196,23 +203,25 @@ internal fun SetupScreen(state: CompanionState.Setup, actions: CompanionActions)
 private fun Steps(current: CompanionState.Setup.Step, modifier: Modifier) {
     val steps = CompanionState.Setup.Step.entries
     val state = stringResource(Res.string.companion_step_state, current.ordinal + 1, steps.size)
-    Row(modifier.clearAndSetSemantics { contentDescription = state }, Arrangement.spacedBy(6.dp)) {
-        steps.forEach { step ->
-            val isCurrent = step == current
-            val name = when (step) {
-                CompanionState.Setup.Step.PAGE -> Res.string.companion_step_page
-                CompanionState.Setup.Step.FILE -> Res.string.companion_step_file
-                CompanionState.Setup.Step.DOTA -> Res.string.companion_step_dota
-            }
-            Column(Modifier.weight(1f), Arrangement.spacedBy(10.dp)) {
-                Segment(if (step <= current) 1f else 0f, if (isCurrent) SegmentLook.HOT else SegmentLook.QUIET)
-                Body(
-                    text = stringResource(name),
-                    size = 16,
-                    color = if (isCurrent) Palette.ink else Palette.dim,
-                    weight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
-                    maxLines = 1,
-                )
+    LimitedFont(STEPS_FONT) {
+        Row(modifier.clearAndSetSemantics { contentDescription = state }, Arrangement.spacedBy(6.dp)) {
+            steps.forEach { step ->
+                val isCurrent = step == current
+                val name = when (step) {
+                    CompanionState.Setup.Step.PAGE -> Res.string.companion_step_page
+                    CompanionState.Setup.Step.FILE -> Res.string.companion_step_file
+                    CompanionState.Setup.Step.DOTA -> Res.string.companion_step_dota
+                }
+                Column(Modifier.weight(1f), Arrangement.spacedBy(10.dp)) {
+                    Segment(if (step <= current) 1f else 0f, if (isCurrent) SegmentLook.HOT else SegmentLook.QUIET)
+                    Body(
+                        text = stringResource(name),
+                        size = 16,
+                        color = if (isCurrent) Palette.ink else Palette.dim,
+                        weight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }
@@ -291,3 +300,4 @@ private fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) =
 
 /** Of the height, not more for the words: the picture has the rest. */
 private const val WORDS_SHARE = .72f
+private const val STEPS_FONT = 1.2f

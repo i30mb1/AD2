@@ -5,7 +5,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,6 +33,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import n7.ad2.core.ui.Picture
@@ -53,6 +56,9 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val JUMP_INDEX = 20
 private const val IMAGE_RATIO = 16f / 9f
+
+/** Wider rows are a short text and an empty tail. */
+private val WIDEST_LIST = 840.dp
 private val scrimColor = Color.Black.copy(alpha = 0.65f)
 private val tagBorderColor = Color(0xFF3A3D43)
 
@@ -77,11 +83,14 @@ internal fun StreamsScreen(
     val now = rememberNowMillis()
 
     LaunchedEffect(streams, isEndNear) { if (isEndNear) onEndNear() }
-    Box(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val side = maxOf(12.dp, (maxWidth - WIDEST_LIST) / 2)
+        // under a picture that takes more than a half of the screen the name is not seen
+        val isBeside = (maxWidth - side * 2) / IMAGE_RATIO > maxHeight / 2
         LazyColumn(
             state = state,
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = rememberMenuPadding(openPart, side = 12.dp),
+            contentPadding = rememberMenuPadding(openPart, side),
         ) {
             item(key = "filters") {
                 Filters(selected = language, onSelect = { selected ->
@@ -100,7 +109,7 @@ internal fun StreamsScreen(
 
                 else -> items(count) { index: Int ->
                     val stream = streams.streams[index]
-                    if (index == 0) TopStream(stream, now, onStreamClicked) else StreamItem(stream, now, onStreamClicked)
+                    if (index == 0) TopStream(stream, now, isBeside, onStreamClicked) else StreamItem(stream, now, onStreamClicked)
                 }
             }
             if (streams.isLoadingMore) {
@@ -127,7 +136,7 @@ internal fun StreamsScreen(
 private fun Filters(selected: StreamsLanguage, onSelect: (StreamsLanguage) -> Unit) {
     Column {
         ScreenTitle(stringResource(Res.string.streams_title), Modifier.padding(start = 2.dp, bottom = 10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             FilterChip(stringResource(Res.string.streams_filter_all), selected == StreamsLanguage.ALL, onClick = { onSelect(StreamsLanguage.ALL) })
             FilterChip(stringResource(Res.string.streams_filter_russian), selected == StreamsLanguage.RUSSIAN, onClick = { onSelect(StreamsLanguage.RUSSIAN) })
             FilterChip(stringResource(Res.string.streams_filter_english), selected == StreamsLanguage.ENGLISH, onClick = { onSelect(StreamsLanguage.ENGLISH) })
@@ -135,53 +144,65 @@ private fun Filters(selected: StreamsLanguage, onSelect: (StreamsLanguage) -> Un
     }
 }
 
-/** The most watched stream: wide picture with the badges on it, the name and the title under it. */
+/** The most watched stream: wide picture with the badges on it, the name and the title under it or, on a low screen, [isBeside] it. */
 @Composable
-private fun TopStream(stream: VOStream, now: Long, onStreamClicked: (login: String) -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(AppTheme.shape.medium)
-            .background(AppTheme.color.surface)
-            .clickable { onStreamClicked(stream.streamerName) },
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(IMAGE_RATIO),
-        ) {
-            Thumbnail(stream, Modifier.fillMaxSize())
-            LiveBadge(Modifier.padding(8.dp).align(Alignment.TopStart))
-            ViewersBadge(stream.viewers, Modifier.padding(8.dp).align(Alignment.BottomStart))
-            val uptime = uptimeText(stream.startedAtMillis, now)
-            if (uptime.isNotEmpty()) {
-                Text(
-                    text = uptime,
-                    style = AppTheme.style.body,
-                    color = Color.White,
-                    modifier = Modifier
-                        .padding(8.dp)
-                        .align(Alignment.BottomEnd)
-                        .clip(AppTheme.shape.small)
-                        .background(scrimColor)
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                )
-            }
+private fun TopStream(stream: VOStream, now: Long, isBeside: Boolean, onStreamClicked: (login: String) -> Unit) {
+    val card = Modifier
+        .fillMaxWidth()
+        .clip(AppTheme.shape.medium)
+        .background(AppTheme.color.surface)
+        .clickable { onStreamClicked(stream.streamerName) }
+    if (isBeside) {
+        Row(card, verticalAlignment = Alignment.CenterVertically) {
+            TopPicture(stream, now, Modifier.weight(1f))
+            TopText(stream, Modifier.weight(1f))
         }
-        Column(modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text = stream.displayName, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AppTheme.color.textColor)
-                LanguageTag(stream.language, Modifier.padding(start = 8.dp))
-            }
+    } else {
+        Column(card) {
+            TopPicture(stream, now, Modifier.fillMaxWidth())
+            TopText(stream)
+        }
+    }
+}
+
+@Composable
+private fun TopPicture(stream: VOStream, now: Long, modifier: Modifier) {
+    Box(modifier.aspectRatio(IMAGE_RATIO)) {
+        Thumbnail(stream.largeImageUrl, Modifier.fillMaxSize())
+        LiveBadge(Modifier.padding(8.dp).align(Alignment.TopStart))
+        ViewersBadge(stream.viewers, Modifier.padding(8.dp).align(Alignment.BottomStart))
+        val uptime = uptimeText(stream.startedAtMillis, now)
+        if (uptime.isNotEmpty()) {
             Text(
-                text = stream.title,
-                style = AppTheme.style.H5,
-                color = AppTheme.color.textSecondaryColor,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 4.dp),
+                text = uptime,
+                style = AppTheme.style.body,
+                color = Color.White,
+                modifier = Modifier
+                    .padding(8.dp)
+                    .align(Alignment.BottomEnd)
+                    .clip(AppTheme.shape.small)
+                    .background(scrimColor)
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
             )
         }
+    }
+}
+
+@Composable
+private fun TopText(stream: VOStream, modifier: Modifier = Modifier) {
+    Column(modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(text = stream.displayName, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = AppTheme.color.textColor)
+            LanguageTag(stream.language, Modifier.padding(start = 8.dp))
+        }
+        Text(
+            text = stream.title,
+            style = AppTheme.style.H5,
+            color = AppTheme.color.textSecondaryColor,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 4.dp),
+        )
     }
 }
 
@@ -202,7 +223,7 @@ private fun StreamItem(stream: VOStream, now: Long, onStreamClicked: (login: Str
                 .aspectRatio(IMAGE_RATIO)
                 .clip(AppTheme.shape.small),
         ) {
-            Thumbnail(stream, Modifier.fillMaxSize())
+            Thumbnail(stream.imageUrl, Modifier.fillMaxSize())
             ViewersBadge(stream.viewers, Modifier.padding(4.dp).align(Alignment.BottomStart))
         }
         Column(
@@ -235,6 +256,7 @@ private fun StreamItem(stream: VOStream, now: Long, onStreamClicked: (login: Str
                 Text(
                     text = stringResource(Res.string.streams_on_air, uptime),
                     fontSize = 11.sp,
+                    lineHeight = 1.2.em,
                     color = AppTheme.color.textSecondaryColor.copy(alpha = 0.7f),
                     modifier = Modifier.padding(top = 2.dp),
                 )
@@ -244,9 +266,9 @@ private fun StreamItem(stream: VOStream, now: Long, onStreamClicked: (login: Str
 }
 
 @Composable
-private fun Thumbnail(stream: VOStream, modifier: Modifier) {
+private fun Thumbnail(url: String, modifier: Modifier) {
     Picture(
-        source = stream.imageUrl,
+        source = url,
         isChanging = true,
         contentDescription = null,
         contentScale = ContentScale.Crop,
@@ -301,10 +323,11 @@ private fun LanguageTag(language: String, modifier: Modifier = Modifier) {
     Text(
         text = language.uppercase(),
         fontSize = 9.sp,
+        lineHeight = 1.2.em,
         fontWeight = FontWeight.Bold,
         color = AppTheme.color.textSecondaryColor,
         modifier = modifier
             .border(1.dp, tagBorderColor, AppTheme.shape.small)
-            .padding(horizontal = 4.dp),
+            .padding(horizontal = 4.dp, vertical = 1.dp),
     )
 }

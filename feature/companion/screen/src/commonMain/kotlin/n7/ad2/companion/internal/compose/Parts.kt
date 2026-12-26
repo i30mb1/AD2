@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -52,6 +53,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
@@ -127,16 +129,32 @@ private fun Modifier.glass(shape: Shape): Modifier = background(Color(0xFF14100F
 
 // ---- pages
 
-/** [end] is something of the page at the right edge of its header. */
+/**
+ * @param size of the title, a smaller one is taken when it does not fit
+ * @param end something of the page at the right edge of its header
+ */
 @Composable
-internal fun PageHeader(title: String, onBack: () -> Unit, end: @Composable () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-        RoundButton(Res.drawable.companion_ic_back, stringResource(Res.string.companion_back), onBack)
-        BoxWithConstraints(Modifier.weight(1f)) {
-            Number(title, fittingSize(title, listOf(30, 26, 22, 19), maxWidth), Modifier.semantics { heading() })
+internal fun PageHeader(title: String, onBack: () -> Unit, size: Int = 30, end: @Composable () -> Unit = {}) {
+    // the largest letters of a button would leave no place for the title
+    LimitedFont(HEADER_FONT) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            RoundButton(Res.drawable.companion_ic_back, stringResource(Res.string.companion_back), onBack)
+            BoxWithConstraints(Modifier.weight(1f)) {
+                Number(title, fittingSize(title, listOf(30, 26, 22, 19, 16).filter { it <= size }, maxWidth), Modifier.semantics { heading() })
+            }
+            end()
         }
-        end()
     }
+}
+
+private const val HEADER_FONT = 1.4f
+
+/** For words that stand side by side: the font of the phone makes them at most [limit] times larger. */
+@Composable
+internal fun LimitedFont(limit: Float, content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    val limited = if (density.fontScale > limit) Density(density.density, limit) else density
+    CompositionLocalProvider(LocalDensity provides limited, content = content)
 }
 
 /**

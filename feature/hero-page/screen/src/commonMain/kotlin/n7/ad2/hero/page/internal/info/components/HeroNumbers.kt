@@ -3,11 +3,14 @@ package n7.ad2.hero.page.internal.info.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -23,10 +26,12 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -34,6 +39,8 @@ import kotlin.math.floor
 import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.core.ui.compose.view.NumberText
 import n7.ad2.core.ui.compose.view.StyleKit
+import n7.ad2.hero.page.internal.LimitedFont
+import n7.ad2.hero.page.internal.OneLineText
 import n7.ad2.hero.page.internal.info.domain.vo.STAT_LEVELS
 import n7.ad2.hero.page.internal.info.domain.vo.statsAt
 import n7.ad2.hero.page.resources.*
@@ -51,6 +58,13 @@ private val manaBarEnd = Color(0xFF3B7BE8)
 private val manaText = Color(0xFFE3F2FD)
 private val emptyDot = Color(0x24FFFFFF)
 private const val MAX_ROLE_LEVEL = 3
+private const val BAR_FONT = 1.35f
+
+/** Five names side by side: with larger letters only the short ones would grow. */
+private const val ROLES_FONT = 1.15f
+
+/** Two columns of the stats stand side by side when they have at least this much, a large font needs more. */
+private val TWO_COLUMNS = 320.dp
 
 /**
  * The hero in numbers, the way the game's hero page shows them: health and mana bars, the other stats as a table and
@@ -66,25 +80,34 @@ internal fun HeroNumbersCard(description: HeroDescription, level: Int, onLevelCh
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // no card around the numbers: the bars and the table are the shape of this block
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // on a phone the levels go under the text, beside it the words had a third of the width
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
                 text = description.short,
                 fontSize = 14.sp,
                 lineHeight = 19.sp,
                 color = AppTheme.color.textColor.copy(alpha = 0.86f),
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 4.dp, end = 10.dp),
+                modifier = Modifier.padding(start = 4.dp, end = 10.dp),
             )
-            Caption(stringResource(Res.string.info_hero_level), Modifier.padding(end = 8.dp))
-            LevelPicker(level, onLevelChange)
+            Row(modifier = Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Caption(stringResource(Res.string.info_hero_level), Modifier.padding(end = 8.dp))
+                LevelPicker(level, onLevelChange)
+            }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ResourceBar(stringResource(Res.string.stat_health), stats.health, stats.healthRegen, healthBar, healthBarEnd, healthText, Modifier.weight(1f))
-            ResourceBar(stringResource(Res.string.stat_mana), stats.mana, stats.manaRegen, manaBar, manaBarEnd, manaText, Modifier.weight(1f))
+        // the bars do not grow and must not lose digits
+        LimitedFont(BAR_FONT) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ResourceBar(stringResource(Res.string.stat_health), stats.health, stats.healthRegen, healthBar, healthBarEnd, healthText, Modifier.weight(1f))
+                ResourceBar(stringResource(Res.string.stat_mana), stats.mana, stats.manaRegen, manaBar, manaBarEnd, manaText, Modifier.weight(1f))
+            }
         }
         StatsTable(stats, description.attackType)
-        if (description.roles.isNotEmpty()) Roles(description.roles)
+        if (description.roles.isNotEmpty()) LimitedFont(ROLES_FONT) { Roles(description.roles) }
     }
 }
 
@@ -122,7 +145,11 @@ private fun ResourceBar(label: String, value: Double, regen: Double, color: Colo
         verticalAlignment = Alignment.CenterVertically,
     ) {
         NumberText(amount, fontSize = 26.sp, color = Color.White, modifier = Modifier.weight(1f))
-        NumberText(regenText, fontSize = 16.sp, color = textColor)
+        // the font of the numbers has no letters of every language, the unit looked like a "C" of the degrees
+        Row {
+            NumberText(regenText.substringBefore('/'), fontSize = 16.sp, color = textColor, modifier = Modifier.alignByBaseline())
+            Text("/" + regenText.substringAfter('/'), fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.sp, color = textColor, modifier = Modifier.alignByBaseline())
+        }
     }
 }
 
@@ -139,11 +166,14 @@ private fun StatsTable(stats: HeroStats, attackType: AttackType) {
         add(Res.string.stat_turn_rate to stats.turnRate.format())
         add(Res.string.stat_vision to "${stats.visionDay.format()}/${stats.visionNight.format()}")
     }
-    Column(Modifier.padding(horizontal = 4.dp)) {
-        rows.chunked(2).forEach { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                pair.forEach { (label, value) -> StatLine(stringResource(label), value, Modifier.weight(1f)) }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+    BoxWithConstraints(Modifier.padding(horizontal = 4.dp)) {
+        val columns = if (maxWidth < TWO_COLUMNS * LocalDensity.current.fontScale) 1 else 2
+        Column {
+            rows.chunked(columns).forEach { line ->
+                Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.Bottom) {
+                    line.forEach { (label, value) -> StatLine(stringResource(label), value, Modifier.weight(1f)) }
+                    if (line.size < columns) Spacer(Modifier.weight(1f))
+                }
             }
         }
     }
@@ -153,15 +183,17 @@ private fun StatsTable(stats: HeroStats, attackType: AttackType) {
 private fun StatLine(label: String, value: String, modifier: Modifier) {
     Row(
         modifier = modifier
-            .height(30.dp)
+            .heightIn(min = 30.dp)
             .drawBehind { drawLine(StyleKit.hairline, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx()) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
             fontSize = 14.sp,
+            lineHeight = 17.sp,
+            letterSpacing = 0.sp,
             color = AppTheme.color.textSecondaryColor,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
@@ -199,7 +231,7 @@ private fun Roles(roles: List<HeroRole>) {
                         )
                     }
                 }
-                Text(name, fontSize = 11.sp, color = AppTheme.color.textColor.copy(alpha = 0.86f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 5.dp))
+                OneLineText(name, TextStyle(fontSize = 11.sp, color = AppTheme.color.textColor.copy(alpha = 0.86f)), smallest = 7.dp, modifier = Modifier.padding(top = 8.dp))
             }
         }
     }
