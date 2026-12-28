@@ -81,8 +81,9 @@ internal fun LiveContent(
     val direction = LocalLayoutDirection.current
     val start = insets.asPaddingValues().calculateStartPadding(direction)
     val end = insets.asPaddingValues().calculateEndPadding(direction)
+    val statusBar = insets.asPaddingValues().calculateTopPadding()
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val screen = remember(maxWidth, maxHeight, start, end) { ScreenShape(maxWidth, maxHeight, start, end) }
+        val screen = remember(maxWidth, maxHeight, start, end, statusBar) { ScreenShape(maxWidth, maxHeight, start, end, statusBar) }
         val mood = if (death == null) Mood.EMBER else Mood.COLD
         Scene(mood, screen.placement(match), figure.takeUnless { screen.isTooLowForHero }, shift)
         if (match.phase == Phase.PICK) match.hero?.let { hero -> Box(Modifier.fillMaxSize().semantics { contentDescription = hero.name }) }
@@ -236,6 +237,9 @@ private fun BuybackLine(buyback: Buyback) {
     }
 }
 
+/** The clock of the phone in the design, 47 dp high, and the air under it. */
+private val DESIGN_TOP = 55.dp
+
 /** A soft dark spot behind a number that stands on the hero. */
 private fun Modifier.shade(): Modifier = drawWithCache {
     val center = Offset(0f, size.height * .55f)
@@ -248,8 +252,9 @@ private fun Modifier.shade(): Modifier = drawWithCache {
  * The window of a match. The design is drawn for 390x844, 844x390 and 690x717, the rest is between them.
  *
  * @param start taken by the camera or the bars at this side, and at the other one - [end]
+ * @param top taken by the clock and the camera, the header starts under it
  */
-private class ScreenShape(private val width: Dp, private val height: Dp, private val start: Dp, private val end: Dp) {
+private class ScreenShape(private val width: Dp, private val height: Dp, private val start: Dp, private val end: Dp, private val top: Dp) {
     val isWide = width >= 600.dp
     val isLow = height < 740.dp
     val isLarge = isWide && height >= 600.dp
@@ -266,8 +271,10 @@ private class ScreenShape(private val width: Dp, private val height: Dp, private
 
     private fun standing(match: LiveMatch): Placement {
         val scale = minOf(width / 390.dp, height / 844.dp)
+        // the header goes down with the clock and would cover the helmet
+        val lower = maxOf(top - DESIGN_TOP, 0.dp)
         fun place(faceX: Int, faceY: Int, size: Int, fade: ClosedRange<Dp>, left: Int, soft: Int) = Placement(
-            face = DpOffset(width - 390.dp * scale + faceX.dp * scale, faceY.dp * scale),
+            face = DpOffset(width - 390.dp * scale + faceX.dp * scale, faceY.dp * scale + lower),
             width = size.dp * scale,
             fade = fade.start * scale..fade.endInclusive * scale,
             left = width - (390 - left).dp * scale..width - (390 - left - soft).dp * scale,

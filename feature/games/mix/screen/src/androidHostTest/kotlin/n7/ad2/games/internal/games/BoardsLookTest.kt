@@ -51,6 +51,7 @@ import n7.ad2.games.internal.games.show.ShowQuestion
 import n7.ad2.games.internal.games.show.compose.ShowActions
 import n7.ad2.games.internal.games.show.compose.ShowScreen
 import n7.ad2.games.internal.games.show.showSample
+import n7.ad2.games.internal.progress.XpGain
 import n7.ad2.games.room.GameMode
 import org.junit.After
 import org.junit.Rule
@@ -287,6 +288,21 @@ class BoardsLookTest {
         fun item(cost: Int) = RecipeItem("item_$cost", "Item $cost", cost, emptyList())
         val build = BuildQuestion(item(3_000), slots = 4, tiles = (101..108).map { BuildTile(item(it), isCorrect = it < 105) })
         show { ShowScreen(showSample().copy(question = ShowQuestion.Build(build)), ShowActions(), online = true, clock = { 0 }) }
+    }
+
+    // the lower half of the score was behind «Ещё раз» on an iPhone 16 Pro
+    @Test
+    @Config(qualifiers = "ru-w750dp-h360dp-land-mdpi")
+    fun `the score of the lane is whole over the buttons of a lying phone`() {
+        show { MidScreen(midSample(MidViewModel.State.Phase.END).copy(xp = XpGain(points = 30, newLevel = null)), LaneSim(seed = 4), elapsedMs = { 0 }, countdown = { 0 }, actions = MidActions()) }
+
+        val denies = compose.onAllNodesWithText(" / ", substring = true, useUnmergedTree = true)
+        denies.assertCountEquals(2)
+        val again = compose.onNodeWithText("Ещё раз", substring = true).getUnclippedBoundsInRoot()
+        repeat(2) { assertThat(denies[it].getUnclippedBoundsInRoot().bottom).isAtMost(again.top) }
+        val other = compose.onNodeWithText("Другая игра").getUnclippedBoundsInRoot()
+        assertThat(other.left).isAtLeast(again.right)
+        assertWithMessage("the buttons are of one height").that(other.top to other.bottom).isEqualTo(again.top to again.bottom)
     }
 
     private fun showHeroes() = show { MidScreen(midSample(MidViewModel.State.Phase.PICK), LaneSim(seed = 4), elapsedMs = { 0 }, countdown = { 0 }, actions = MidActions()) }

@@ -224,7 +224,7 @@
     <string name="xo_end_agreed">a draw by agreement</string>
     <string name="xo_streak">Wins in a row: %1$d</string>
     <string name="party_room_title">Playing together</string>
-    <string name="party_room_subtitle">one Wi-Fi network · up to %1$d players</string>
+    <string name="party_room_subtitle">one Wi-Fi network · up to %1$d players</string>
     <string name="party_in_room">In the room · %1$d of %2$d</string>
     <string name="party_status_host">host</string>
     <string name="party_status_ready">ready</string>

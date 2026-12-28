@@ -112,6 +112,10 @@ private val besideCamera
 private val isNarrow
     @Composable get() = LocalWindowInfo.current.containerSize.width / LocalDensity.current.run { density * fontScale } < 330
 
+/** The items of a player leave no room for the name and the gold on a phone. They do not get smaller with the letters, so a small text does not help. */
+private val areItemsUnderName
+    @Composable get() = LocalWindowInfo.current.containerSize.width / LocalDensity.current.run { density * fontScale.coerceAtLeast(1f) } < 420
+
 /** Index of the game to show first: the one being played, of a finished match the last one. */
 internal fun openGame(maps: List<GameMap>): Int = maps.indexOfFirst { !it.isFinished }.takeIf { it >= 0 } ?: (maps.size - 1).coerceAtLeast(0)
 
@@ -515,7 +519,7 @@ private fun DraftIcon(hero: DraftHero, width: Int) {
 @Composable
 private fun TeamPlayers(teamName: String, players: List<MapPlayer>) {
     if (players.isEmpty()) return
-    val isNarrow = isNarrow
+    val areItemsUnderName = areItemsUnderName
     Text(modifier = Modifier.padding(top = 14.dp, bottom = 6.dp), fontSize = 13.sp, color = AppTheme.color.textColor, fontWeight = FontWeight.Bold, text = teamName)
     players.forEach { player ->
         Box(Modifier.fillMaxWidth().height(1.dp).background(StyleKit.hairline))
@@ -540,9 +544,9 @@ private fun TeamPlayers(teamName: String, players: List<MapPlayer>) {
             ) {
                 Text(fontSize = 14.sp, color = AppTheme.color.textColor, maxLines = 1, overflow = TextOverflow.Ellipsis, text = player.nick)
                 FittingText(stringResource(Res.string.tournaments_gpm_xpm, player.gpm, player.xpm), fontSize = 11.sp, TextStyle(color = StyleKit.faint, letterSpacing = 0.sp), smallest = SMALLEST_LABEL)
-                if (isNarrow) PlayerItems(player, Modifier.padding(bottom = 4.dp))
+                if (areItemsUnderName) PlayerItems(player, Modifier.padding(bottom = 4.dp))
             }
-            if (!isNarrow) PlayerItems(player, Modifier.padding(start = 8.dp))
+            if (!areItemsUnderName) PlayerItems(player, Modifier.padding(start = 8.dp))
             NumberText("${player.kills}/${player.deaths}/${player.assists}", fontSize = 18.sp, modifier = Modifier.padding(start = 8.dp))
         }
     }

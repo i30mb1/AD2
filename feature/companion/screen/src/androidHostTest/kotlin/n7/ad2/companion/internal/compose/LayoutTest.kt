@@ -131,18 +131,51 @@ class LayoutTest {
         assertThat(columns.last).isGreaterThan(390 * 2 / 3)
     }
 
+    @Test
+    @Config(qualifiers = "ru-w375dp-h667dp-mdpi")
+    fun `on a low phone the picture is as far from the left edge as from the right one`() {
+        show(statusBar = 20) { CompanionScreen(CompanionState.Intro, RecordedActions(), catalog) }
+
+        val (columns, _) = pixels().drawnPhone()
+        assertThat(columns.first).isIn(375 - columns.last - 4..375 - columns.last + 4)
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w844dp-h390dp-mdpi")
+    fun `on a phone that lies the picture is in the middle of its half`() {
+        show { CompanionScreen(CompanionState.Intro, RecordedActions(), catalog) }
+
+        val (columns, _) = pixels().drawnPhone(until = 422)
+        assertThat(columns.first).isIn(422 - columns.last - 4..422 - columns.last + 4)
+    }
+
     // ---- the example
 
     private var isHeroThere by mutableStateOf(true)
 
     /** The first and the last column the hero is seen in between [rows]. */
     private fun heroColumns(rows: IntRange): IntRange {
+        val columns = heroRows().slice(rows).flatten()
+        return columns.min()..columns.max()
+    }
+
+    /** The columns the hero is seen in, for every row of the screen. */
+    private fun heroRows(): List<List<Int>> {
         val with = pixels()
         isHeroThere = false
         compose.waitForIdle()
         val without = pixels()
-        val columns = (0 until with.width).filter { x -> rows.any { y -> abs(with[x, y].luminance() - without[x, y].luminance()) > .01f } }
-        return columns.first()..columns.last()
+        return List(with.height) { y -> (0 until with.width).filter { x -> abs(with[x, y].luminance() - without[x, y].luminance()) > .01f } }
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w402dp-h874dp-mdpi")
+    fun `under a high status bar the button of the header does not cover the horns of the helmet`() {
+        show(statusBar = 62) { LiveContent(demoMatch(catalog), legionFigure().takeIf { isHeroThere }, actions = null) {} }
+
+        // the button is 48 dp high and starts 8 dp under the status bar
+        val helmet = heroRows().indexOfFirst { columns -> columns.any { it > 402 / 2 } }
+        assertThat(helmet).isAtLeast(62 + 8 + 48)
     }
 
     @Test

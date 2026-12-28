@@ -4,11 +4,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
@@ -173,29 +178,46 @@ internal fun StandingRow(place: Int, name: String, score: Int, isMe: Boolean, co
     }
 }
 
-/** «Ещё раз» и «Другая игра» внизу итога; по сети кнопка называет соперника, а если их несколько - зовет всех [others] */
+/**
+ * «Ещё раз» и «Другая игра» внизу итога; по сети кнопка называет соперника, а если их несколько - зовет всех [others].
+ * Beside each other where there is a place: one under another they cover the score of a phone that lies.
+ */
 @Composable
-internal fun EndActions(others: List<String>, onAgain: () -> Unit, onOtherGame: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = when (others.size) {
-                0 -> stringResource(Res.string.end_again)
-                1 -> stringResource(Res.string.end_again_with, others.single())
-                else -> stringResource(Res.string.end_again_all)
-            },
-            color = Color.White,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().pressClickable(onClick = onAgain).clip(RoundedCornerShape(12.dp)).background(MeColor).padding(15.dp),
-        )
-        Text(
-            text = stringResource(Res.string.end_other_game),
-            color = AppTheme.color.textColor,
-            fontSize = 14.sp,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().pressClickable(onClick = onOtherGame).clip(RoundedCornerShape(12.dp))
-                .border(1.dp, LineColor, RoundedCornerShape(12.dp)).padding(13.dp),
-        )
+internal fun EndActions(others: List<String>, onAgain: () -> Unit, onOtherGame: () -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth()) {
+    if (maxWidth >= TwoButtons) {
+        Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AgainButton(others, onAgain, Modifier.weight(1f).fillMaxHeight())
+            OtherGameButton(onOtherGame, Modifier.weight(1f).fillMaxHeight())
+        }
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            AgainButton(others, onAgain, Modifier.fillMaxWidth())
+            OtherGameButton(onOtherGame, Modifier.fillMaxWidth())
+        }
     }
 }
+
+@Composable
+private fun AgainButton(others: List<String>, onClick: () -> Unit, modifier: Modifier) = Text(
+    text = when (others.size) {
+        0 -> stringResource(Res.string.end_again)
+        1 -> stringResource(Res.string.end_again_with, others.single())
+        else -> stringResource(Res.string.end_again_all)
+    },
+    color = Color.White,
+    fontSize = 15.sp,
+    fontWeight = FontWeight.Bold,
+    textAlign = TextAlign.Center,
+    modifier = modifier.pressClickable(onClick = onClick).clip(RoundedCornerShape(12.dp)).background(MeColor).wrapContentHeight().padding(15.dp),
+)
+
+@Composable
+private fun OtherGameButton(onClick: () -> Unit, modifier: Modifier) = Text(
+    text = stringResource(Res.string.end_other_game),
+    color = AppTheme.color.textColor,
+    fontSize = 14.sp,
+    textAlign = TextAlign.Center,
+    modifier = modifier.pressClickable(onClick = onClick).clip(RoundedCornerShape(12.dp)).border(1.dp, LineColor, RoundedCornerShape(12.dp)).wrapContentHeight().padding(13.dp),
+)
+
+private val TwoButtons = 480.dp

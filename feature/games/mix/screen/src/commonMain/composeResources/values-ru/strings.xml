@@ -232,7 +232,7 @@
     <string name="xo_end_agreed">ничья по согласию</string>
     <string name="xo_streak">Побед подряд: %1$d</string>
     <string name="party_room_title">Игра по сети</string>
-    <string name="party_room_subtitle">одна Wi-Fi сеть · до %1$d игроков</string>
+    <string name="party_room_subtitle">одна Wi-Fi сеть · до %1$d игроков</string>
     <string name="party_in_room">В комнате · %1$d из %2$d</string>
     <string name="party_status_host">хост</string>
     <string name="party_status_ready">готов</string>

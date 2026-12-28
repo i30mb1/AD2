@@ -51,7 +51,7 @@ internal class PartyRoomLookTest {
     fun `the title of the room stands together on a narrow phone`() {
         room()
 
-        assertThat(compose.texts().single { it.words == "одна Wi-Fi сеть · до 6 игроков" }.lineCount).isEqualTo(2)
+        assertThat(compose.texts().single { it.words == "одна Wi-Fi сеть · до\u00a06\u00a0игроков" }.lineCount).isEqualTo(2)
         compose.linesStandTogether()
     }
 

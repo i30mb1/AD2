@@ -108,6 +108,9 @@ private val NearbyFailed = Color(0xFF8C3A33)
 private val NearbyText = Color(0xFFDDEBD8)
 private val NearbyButtonText = Color(0xFF2B5A31)
 
+/** The names of the phones are like "fx-pro": with a word joiner a line is not broken after the hyphen. */
+private val NearbyPlayer.shownName: String get() = name.replace("-", "-\u2060")
+
 /** Players nearby on green paper: one - a button to play, several - a row for each; the connection on top */
 @Composable
 private fun NearbyPaper(party: PartyState, onPlay: (NearbyPlayer) -> Unit, onHelp: () -> Unit, modifier: Modifier) {
@@ -130,7 +133,7 @@ private fun NearbyPaper(party: PartyState, onPlay: (NearbyPlayer) -> Unit, onHel
         when {
             // ручное подключение по адресу идёт без имени
             party.connecting -> Text(
-                text = first?.name?.takeIf { it.isNotBlank() }?.let { stringResource(Res.string.party_connecting, it) } ?: stringResource(Res.string.party_connecting_plain),
+                text = first?.shownName?.takeIf { it.isNotBlank() }?.let { stringResource(Res.string.party_connecting, it) } ?: stringResource(Res.string.party_connecting_plain),
                 color = PaperEdge,
                 fontSize = 14.sp,
                 lineHeight = 19.sp,
@@ -149,7 +152,7 @@ private fun NearbyPaper(party: PartyState, onPlay: (NearbyPlayer) -> Unit, onHel
             }
             Column(Modifier.weight(1f)) {
                 Text(
-                    stringResource(Res.string.party_nearby_many, party.nearby.joinToString { it.name }),
+                    stringResource(Res.string.party_nearby_many, party.nearby.joinToString { it.shownName }),
                     color = PaperEdge,
                     fontSize = 15.sp,
                     lineHeight = 19.sp,

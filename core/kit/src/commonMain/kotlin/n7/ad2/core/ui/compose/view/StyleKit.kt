@@ -35,6 +35,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -85,7 +86,7 @@ fun NumberText(
     )
 }
 
-/** Title of a part of a screen: a red mark, capitals, and what is on the right of it (a count, a source). What does not fit beside the title goes under it. */
+/** Title of a part of a screen: a red mark, capitals, and what is on the right of it (a count, a source). A note that does not fit beside the title goes under it. */
 @Composable
 fun SectionTitle(title: String, modifier: Modifier = Modifier, trailing: String? = null) {
     val mark = AppTheme.color.primary
@@ -109,11 +110,17 @@ fun SectionTitle(title: String, modifier: Modifier = Modifier, trailing: String?
         },
         modifier = modifier.fillMaxWidth(),
     ) { measurables, constraints ->
-        val texts = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
-        val name = texts[0]
-        val note = texts.getOrNull(1)
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val width = constraints.maxWidth
-        if (note == null || name.width + note.width <= width) {
+        val title = measurables[0]
+        val note = measurables.getOrNull(1)?.measure(loose)
+        val room = width - (note?.width ?: 0)
+        // for a count the title takes one more line, its words are not broken
+        val isCount = note != null && note.width <= width / 4
+        val needed = if (isCount) title.minIntrinsicWidth(Constraints.Infinity) else title.maxIntrinsicWidth(Constraints.Infinity)
+        val isBeside = note == null || needed <= room
+        val name = title.measure(if (isBeside) loose.copy(maxWidth = room) else loose)
+        if (note == null || isBeside) {
             val height = maxOf(name.height, note?.height ?: 0)
             layout(width, height) {
                 name.placeRelative(0, (height - name.height) / 2)

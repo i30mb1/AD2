@@ -8,6 +8,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.WindowInsets
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -15,13 +19,15 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.width
+import androidx.core.graphics.Insets
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import kotlinx.coroutines.Dispatchers
 import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.streams.api.StreamPage
+import n7.ad2.streams.api.StreamPip
 import n7.ad2.streams.api.StreamPlayer
 import n7.ad2.streams.api.Streams
 import n7.ad2.streams.api.VideoSize
@@ -70,11 +76,15 @@ internal class StreamPageTest {
     private var login by mutableStateOf<String?>("dota2ti")
     private var backs = 0
 
-    private fun show(chatMode: String, hasUprightLook: Boolean = true) {
+    /** @param camera the width of its island at the start of the screen, in pixels */
+    private fun show(chatMode: String, hasUprightLook: Boolean = true, camera: Int = 0, pip: StreamPip? = null) {
         phone.chatMode = chatMode
         val viewModel = Streams(phone, Dispatchers.Unconfined).pageViewModel()
+        val insets = WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.displayCutout(), Insets.of(camera, 0, 0, 0)).build()
         compose.setContent {
-            AppTheme(isDarkTheme = true) { login?.let { StreamPage(it, viewModel, { player }, onBack = { backs++ }, hasUprightLook = hasUprightLook) } }
+            DeviceConfigurationOverride(DeviceConfigurationOverride.WindowInsets(insets)) {
+                AppTheme(isDarkTheme = true) { login?.let { StreamPage(it, viewModel, { player }, onBack = { backs++ }, pip = pip, hasUprightLook = hasUprightLook) } }
+            }
         }
         compose.waitForIdle()
     }
@@ -137,7 +147,7 @@ internal class StreamPageTest {
         assertEquals(390f * 9 / 16, (video.bottom - video.top).value, 1f)
         val waiting = bounds("Waiting for messages…")
         assertTrue("$waiting", waiting.top > video.bottom && waiting.top > bounds("Panel").bottom && bounds("Panel").top > video.bottom)
-        assertTrue(bounds("AUTO").right.value <= 390f)
+        assertEquals("the button is at the margin", 390f - 12f, bounds("AUTO").right.value, 1f)
 
         // the bar is not over the video, so it stays
         compose.mainClock.advanceTimeBy(5_000)
@@ -154,7 +164,7 @@ internal class StreamPageTest {
     @Config(qualifiers = UPRIGHT)
     fun `Android has one look for every window`() {
         show("OFF", hasUprightLook = false)
-        assertEquals(compose.onRoot().getUnclippedBoundsInRoot().bottom, video().bottom)
+        assertEquals(844f, video().bottom.value, 0f)
     }
 
     @Test
@@ -167,11 +177,48 @@ internal class StreamPageTest {
     }
 
     @Test
-    @Config(qualifiers = "ru-w320dp-h560dp-xhdpi", fontScale = 1.2f)
-    fun `the smallest phone has room for every button`() {
-        show("PANEL")
-        val auto = bounds("АВТО")
-        assertTrue("$auto", (auto.bottom - auto.top).value < 40f)
-        assertTrue("$auto", auto.right.value <= 320f && auto.left > bounds("Выкл").right)
+    fun `beside the chat the video is not under the camera`() {
+        show("PANEL", camera = 118)
+        assertEquals(59f, video().left.value, 0.5f)
+        val back = compose.onNodeWithContentDescription("Back")
+        assertEquals("the button is moved once", 59f + 8f, back.getUnclippedBoundsInRoot().left.value, 0.5f)
+        val live = bounds("LIVE").left
+
+        compose.onNodeWithText("Off").performClick()
+        compose.waitForIdle()
+        assertEquals("alone it takes the whole screen", 0f, video().left.value, 0f)
+        assertEquals(59f + 8f, back.getUnclippedBoundsInRoot().left.value, 0.5f)
+        assertEquals("the bar was moved once too", live.value, bounds("LIVE").left.value, 0.5f)
     }
+
+    @Test
+    fun `in picture in picture the video takes the whole window`() {
+        show("PANEL", camera = 118, pip = StreamPip(isOn = true, onClick = {}))
+        assertEquals(0f, video().left.value, 0f)
+    }
+
+    /** With a large text there is no line for all of them: none is squeezed, some go to the next one. */
+    private fun assertEveryButtonIsWhole(width: Int) {
+        show("PANEL", pip = StreamPip(isOn = false, onClick = {}))
+        val buttons = listOf("Строка", "Панель", "Выкл", "АВТО")
+        val lines = buttons.map { text ->
+            val results = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithText(text).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+            results.single().lineCount
+        }
+        assertEquals(buttons.map { 1 }, lines)
+        buttons.forEach { assertTrue("$it ${bounds(it)}", bounds(it).left.value >= 12 && bounds(it).right.value <= width - 11) }
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w320dp-h560dp-xhdpi", fontScale = 1.2f)
+    fun `the smallest phone has room for every button`() = assertEveryButtonIsWhole(320)
+
+    @Test
+    @Config(qualifiers = "ru-w320dp-h560dp-xhdpi", fontScale = 1.6f)
+    fun `the smallest phone with a large text has room for every button`() = assertEveryButtonIsWhole(320)
+
+    @Test
+    @Config(qualifiers = "ru-w390dp-h844dp-xhdpi", fontScale = 2f)
+    fun `a phone with the largest text has room for every button`() = assertEveryButtonIsWhole(390)
 }

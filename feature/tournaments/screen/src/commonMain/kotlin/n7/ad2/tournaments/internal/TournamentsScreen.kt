@@ -402,8 +402,10 @@ private fun TimelineRow(
                 .padding(horizontal = 8.dp, vertical = 7.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
         ) {
+            // the words of the time stay on one line
+            val time = match.time?.takeIf { match.status == MatchStatus.FINISHED }?.replace(' ', '\u00A0')
             Text(
-                text = listOfNotNull(match.tournament, match.time.takeIf { match.status == MatchStatus.FINISHED }).joinToString(" · "),
+                text = listOfNotNull(match.tournament, time).joinToString(" · "),
                 fontSize = 10.sp,
                 lineHeight = 1.3.em,
                 fontWeight = FontWeight.Bold,

@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,6 +31,7 @@ import n7.ad2.core.ui.Picture
 import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.core.ui.compose.view.NumberText
 import n7.ad2.core.ui.compose.view.StyleKit
+import n7.ad2.core.ui.compose.view.WholeWords
 import n7.ad2.core.ui.shortDayText
 import n7.ad2.hero.page.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -146,7 +149,13 @@ private fun MatchupList(title: String, heroes: List<VOMatchup>, color: Color, mo
                         .weight(1f)
                         .padding(horizontal = 8.dp),
                 ) {
-                    Text(hero.heroName, fontSize = 14.sp, lineHeight = 17.sp, letterSpacing = 0.sp, color = AppTheme.color.textColor, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    BasicText(
+                        text = hero.heroName,
+                        style = LocalTextStyle.current.copy(lineHeight = 17.sp, letterSpacing = 0.sp, color = AppTheme.color.textColor),
+                        overflow = TextOverflow.Ellipsis,
+                        maxLines = 2,
+                        autoSize = WholeWords(14.sp),
+                    )
                     Text(stringResource(Res.string.matchups_wins, hero.winrate), fontSize = 11.sp, lineHeight = 14.sp, color = StyleKit.faint, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 NumberText(hero.advantage, fontSize = 18.sp, color = color)

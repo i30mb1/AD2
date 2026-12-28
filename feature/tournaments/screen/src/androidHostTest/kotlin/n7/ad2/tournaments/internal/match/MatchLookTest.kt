@@ -194,6 +194,38 @@ internal class MatchLookTest {
     }
 
     @Test
+    @Config(qualifiers = "ru-w375dp-h667dp-mdpi")
+    fun `the players are read whole and in the same letters on a phone of 375`() = playersAreWhole()
+
+    @Test
+    fun `the players are read whole and in the same letters on a phone of 390`() = playersAreWhole()
+
+    @Test
+    @Config(qualifiers = "ru-w402dp-h874dp-mdpi")
+    fun `the players are read whole and in the same letters on a phone of 402`() = playersAreWhole()
+
+    @Test
+    @Config(qualifiers = "ru-w430dp-h932dp-mdpi")
+    fun `the players are read whole and in the same letters on a phone of 430`() = playersAreWhole()
+
+    @Test
+    @Config(qualifiers = "ru-w375dp-h667dp-mdpi", fontScale = 0.85f)
+    fun `the players are read whole and in the same letters when the letters are small`() = playersAreWhole()
+
+    private fun playersAreWhole() {
+        val players = listOf(
+            player.copy(nick = "waveformn", kills = 3, deaths = 6, assists = 22, gpm = 339, xpm = 488),
+            player.copy(nick = "Weathermaker", kills = 12, deaths = 13, assists = 24, gpm = 612, xpm = 700),
+            player.copy(nick = "Bob", kills = 0, deaths = 1, assists = 2, gpm = 888, xpm = 948),
+        )
+        show(live.copy(forecast = null, maps = listOf(game(1, isLeft = null).copy(draft = emptyList(), players = players))))
+        assertEquals(emptyList<String>(), players.map { it.nick }.filter { compose.isCut(it) })
+        // the digits are of one width, so the lines of the same letters are too
+        val widths = players.map { compose.layoutOf("${it.gpm} GPM · ${it.xpm} XPM").multiParagraph.maxIntrinsicWidth }
+        assertEquals("$widths", 1, widths.distinct().size)
+    }
+
+    @Test
     fun `the names of the forecast are read whole beside the draw`() = forecastIsWhole()
 
     @Test

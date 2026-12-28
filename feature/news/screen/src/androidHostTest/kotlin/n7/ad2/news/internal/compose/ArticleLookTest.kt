@@ -100,6 +100,14 @@ internal class ArticleLookTest {
     }
 
     @Test
+    fun `a picture that is not here is not an empty hole`() {
+        show()
+        val screen = screen()
+        val colors = (0 until 390).map { screen.getPixel(it, 390 * 9 / 16 / 2) }.toSet()
+        assertTrue("only $colors", colors.size > 1)
+    }
+
+    @Test
     @Config(qualifiers = "ru-w1024dp-h768dp-land-mdpi")
     fun `on a lying iPad a line is not longer than the eyes read`() {
         show()

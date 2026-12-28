@@ -20,9 +20,17 @@ fun List<Ability>.hotkeys(): Map<String, String> {
 
 data class VOAbilityTalent(val level: Int, val text: String)
 
-/** Talents that change [ability]: the game names the ability in the talent text. */
-fun List<TalentLevel>.about(ability: Ability): List<VOAbilityTalent> = sortedBy { it.level }.flatMap { talent ->
-    listOf(talent.left, talent.right)
-        .filter { text -> ability.name.isNotEmpty() && text.contains(ability.name) }
-        .map { text -> VOAbilityTalent(talent.level, text) }
+/**
+ * Talents that change [ability]: the game names the ability in the talent text, with other capitals, without the mark at
+ * its end ("Walrus PUNCH!") or in another form ("Chaos Meteors"). "Enchantress" is not about "Enchant".
+ */
+fun List<TalentLevel>.about(ability: Ability): List<VOAbilityTalent> {
+    val name = ability.name.trimEnd { !it.isLetterOrDigit() }
+    if (name.isEmpty()) return emptyList()
+    val mention = Regex("\\b${Regex.escape(name)}(s|e?d)?\\b", RegexOption.IGNORE_CASE)
+    return sortedBy { it.level }.flatMap { talent ->
+        listOf(talent.left, talent.right)
+            .filter { text -> mention.containsMatchIn(text) }
+            .map { text -> VOAbilityTalent(talent.level, text) }
+    }
 }

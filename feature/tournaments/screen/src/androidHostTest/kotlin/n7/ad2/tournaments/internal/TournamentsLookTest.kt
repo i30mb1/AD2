@@ -113,7 +113,15 @@ internal class TournamentsLookTest {
     @Config(fontScale = 1.35f)
     fun `the time of a finished match is seen after a long tournament`() {
         show(match(1, MatchStatus.FINISHED).copy(tournament = "EPL World Series: Southeast Asia Season 21", time = "10 час. назад", score = "2:0"))
-        assertFalse(compose.isCut("EPL World Series: Southeast Asia Season 21 · 10 час. назад"))
+        assertFalse(compose.isCut("EPL World Series: Southeast Asia Season 21 · 10\u00A0час.\u00A0назад"))
+    }
+
+    @Test
+    fun `the time of a finished match is never torn between two lines`() {
+        show(*Array(7) { match(it, MatchStatus.FINISHED).copy(tournament = "European Pro League Season " + "3".repeat(it * 2 + 1), time = "4 час. назад", score = "2:0") })
+        val captions = compose.onAllNodesWithText("назад", substring = true, useUnmergedTree = true).fetchSemanticsNodes().map { it.config[SemanticsProperties.Text].single().text }
+        assertEquals(7, captions.size)
+        assertEquals(emptyList<String>(), captions.filter { text -> compose.layoutOf(text).run { getLineForOffset(text.lastIndexOf('4')) != getLineForOffset(text.lastIndex) } })
     }
 
     @Test

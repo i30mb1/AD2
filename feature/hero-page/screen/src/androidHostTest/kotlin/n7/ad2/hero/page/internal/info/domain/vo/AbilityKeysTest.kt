@@ -4,6 +4,8 @@ import n7.ad2.heroes.domain.model.Ability
 import n7.ad2.heroes.domain.model.AbilityKind
 import n7.ad2.heroes.domain.model.TalentLevel
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AbilityKeysTest {
@@ -49,5 +51,29 @@ class AbilityKeysTest {
             listOf(VOAbilityTalent(20, "+15% Blade Dance crit"), VOAbilityTalent(25, "40% Blade Dance lifesteal")),
             talents.about(ability("Blade Dance")),
         )
+    }
+
+    private fun isAbout(name: String, talent: String) = listOf(TalentLevel(10, left = talent, right = "")).about(ability(name)).isNotEmpty()
+
+    @Test
+    fun `an ability is found in a talent that writes its name in another way`() {
+        assertTrue(isAbout("Spear of Mars", "+100 Spear Of Mars Damage"))
+        assertTrue(isAbout("Scream Of Pain", "+100 к урону от Scream of Pain"))
+        assertTrue(isAbout("Walrus PUNCH!", "+75% Walrus Punch Crit"))
+        assertTrue(isAbout("E.M.P.", "+100 E.M.P. Damage"))
+    }
+
+    @Test
+    fun `an ability is found by another form of its name`() {
+        assertTrue(isAbout("Chaos Meteor", "+2 Chaos Meteors"))
+        assertTrue(isAbout("Tether", "Attack Tethered Ally's Target (50% damage)"))
+        assertTrue(isAbout("Shadow Strike", "+35 Attack Speed against Shadow Striked units"))
+        assertTrue(isAbout("Magnetize", "Earth Spirit Magnetizes himself"))
+    }
+
+    @Test
+    fun `a name inside another word is not the ability`() {
+        assertFalse(isAbout("Enchant", "+5 Armor for Enchantress and her units"))
+        assertFalse(isAbout("Hex", "+10 Vhex Damage"))
     }
 }

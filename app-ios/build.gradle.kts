@@ -14,5 +14,8 @@ kotlin {
             implementation(projects.feature.streams.screen)
             implementation(libs.okio)
         }
+        iosTest.dependencies {
+            implementation(kotlin("test"))
+        }
     }
 }

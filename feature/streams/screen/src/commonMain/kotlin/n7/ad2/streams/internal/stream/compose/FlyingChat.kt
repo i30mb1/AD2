@@ -96,6 +96,7 @@ internal fun FlyingChat(messages: Flow<ChatMessage>, modifier: Modifier = Modifi
 
 /** Twitch lets people pick any color for their name, a dark blue would be lost on the video. */
 internal fun readableColor(argb: Int?): Color {
-    val color = argb?.let(::Color) ?: return Color.White
-    return if (color.luminance() < MIN_READABLE_LUMINANCE) lerp(color, Color.White, 0.5f) else color
+    var color = argb?.let(::Color) ?: return Color.White
+    while (color.luminance() < MIN_READABLE_LUMINANCE) color = lerp(color, Color.White, 0.5f)
+    return color
 }

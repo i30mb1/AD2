@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -172,8 +173,11 @@ internal fun StreamScreen(
         // the panel takes a third of the width beside the video, the video keeps its proportions in what is left
         val panelWidth = (maxWidth * PANEL_WIDTH_FRACTION).coerceIn(panelMinWidth, panelMaxWidth)
         val isBarShort = hasUprightLook && chatMode == ChatMode.PANEL && maxWidth - panelWidth < oneLineBarWidth
+        val isPanelShown = chatMode == ChatMode.PANEL && !isInPip
+        // made smaller by the panel, the video has no reason to go under the camera
+        val videoEdge = if (isPanelShown) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)) else Modifier
         Row(Modifier.fillMaxSize()) {
-            Video(player, isTicker = chatMode == ChatMode.TICKER && !isInPip, chat = chat, onClick = onVideoClicked, modifier = Modifier.weight(1f).fillMaxHeight()) {
+            Video(player, isTicker = chatMode == ChatMode.TICKER && !isInPip, chat = chat, onClick = onVideoClicked, modifier = Modifier.weight(1f).fillMaxHeight().then(videoEdge)) {
                 if (isInPip) return@Video
                 Controls(areControlsVisible, Modifier.fillMaxSize()) {
                     Box(
@@ -196,7 +200,7 @@ internal fun StreamScreen(
                 }
                 qualityPanel()
             }
-            AnimatedVisibility(visible = chatMode == ChatMode.PANEL && !isInPip, enter = expandHorizontally(), exit = shrinkHorizontally()) {
+            AnimatedVisibility(visible = isPanelShown, enter = expandHorizontally(), exit = shrinkHorizontally()) {
                 ChatPanel(
                     log = chatLog,
                     edges = WindowInsetsSides.End + WindowInsetsSides.Vertical,
@@ -297,11 +301,10 @@ private fun OneLineBar(bar: Bar, modifier: Modifier) = Row(modifier, Arrangement
 @Composable
 private fun TwoLineBar(bar: Bar, modifier: Modifier) = Column(modifier, Arrangement.spacedBy(6.dp)) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { AboutStream(bar) }
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        // on the narrowest phones the buttons take its place
-        ChatChoice(bar, Modifier.weight(1f, fill = false), titleLines = 1)
-        Spacer(Modifier.weight(1f))
-        VideoButtons(bar)
+    // with a large text the buttons of the video take a line of their own
+    FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+        Row(Modifier.padding(end = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { ChatChoice(bar, Modifier.weight(1f, fill = false), titleLines = 1) }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { VideoButtons(bar) }
     }
 }
 

@@ -125,6 +125,16 @@ internal class InfoMatchupsTest {
         assertEquals(emptyList<String>(), compose.cutTexts())
     }
 
+    // "Broodmothe" and "r" under it
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(qualifiers = "ru-w382dp-h1200dp-mdpi")
+    fun `the longest names are whole in the narrowest two columns`() {
+        openLists()
+        assertEquals("two columns", compose.text("СИЛЁН ПРОТИВ ГЕРОЕВ").bounds.top, compose.text("СЛАБ ПРОТИВ ГЕРОЕВ").bounds.top)
+        assertEquals(emptyList<String>(), compose.cutTexts())
+    }
+
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Config(qualifiers = "ru-w360dp-h1200dp-mdpi")
@@ -134,13 +144,13 @@ internal class InfoMatchupsTest {
         assertEquals(emptyList<String>(), compose.cutTexts())
     }
 
-    private val names = listOf("Monkey King", "Beastmaster", "Phantom Assassin", "Storm Spirit", "Outworld Destroyer")
+    private val names = listOf("Monkey King", "Beastmaster", "Phantom Assassin", "Storm Spirit", "Outworld Destroyer", "Broodmother", "Dawnbreaker")
     private fun enemies(advantage: Double) = names.map { Matchup(it, "", advantage, winrate = 50.0) }
-    private val five = Matchups("2026-12-24", 50.0, enemies(3.0), enemies(-2.0)).toVOMatchups()
+    private val rivals = Matchups("2026-12-24", 50.0, enemies(3.0), enemies(-2.0)).toVOMatchups()
 
-    private fun openLists() = compose.setContent { AppTheme(isDarkTheme = true) { MatchupLists(five, Modifier.padding(horizontal = 16.dp)) } }
+    private fun openLists() = compose.setContent { AppTheme(isDarkTheme = true) { MatchupLists(rivals, Modifier.padding(horizontal = 16.dp)) } }
 
-    private fun openCards() = compose.setContent { AppTheme(isDarkTheme = true) { MatchupsCards(five, onOpen = {}) } }
+    private fun openCards() = compose.setContent { AppTheme(isDarkTheme = true) { MatchupsCards(rivals, onOpen = {}) } }
 
     private fun picture(name: String) = compose.onAllNodesWithContentDescription(name, useUnmergedTree = true).onFirst().fetchSemanticsNode().boundsInRoot
 

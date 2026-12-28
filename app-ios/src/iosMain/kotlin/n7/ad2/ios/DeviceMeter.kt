@@ -114,8 +114,9 @@ private class Frames : NSObject() {
     @ObjCAction
     fun tick(link: CADisplayLink) {
         val now = link.timestamp
-        step = link.targetTimestamp - now
-        if (count == 0) first = now else if (now - last > step * 1.5) isLate = true
+        val next = link.targetTimestamp - now
+        if (count == 0) first = now else if (isLate(passed = now - last, before = step, next = next)) isLate = true
+        step = next
         last = now
         count++
     }
@@ -134,3 +135,6 @@ private class Frames : NSObject() {
 
     fun stop() = link.invalidate()
 }
+
+/** All in seconds: [passed] since the last frame, [before] and [next] are how long the frames before and after this one are to be. */
+internal fun isLate(passed: Double, before: Double, next: Double): Boolean = passed > maxOf(before, next) * 1.5

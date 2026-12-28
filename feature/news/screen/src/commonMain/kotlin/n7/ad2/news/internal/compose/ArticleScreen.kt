@@ -69,6 +69,7 @@ import n7.ad2.news.internal.ArticleViewModel
 import n7.ad2.news.internal.pictureAddress
 import n7.ad2.news.internal.rememberShare
 import n7.ad2.news.resources.*
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 private val bodyColor = Color(0xFFE3E5E8)
@@ -157,7 +158,15 @@ private fun HeaderImage(header: ArticleViewModel.Header?, onBack: () -> Unit, he
             .background(AppTheme.color.surface),
     ) {
         if (header != null) {
-            Picture(source = pictureAddress(header.imageUrl), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            val placeholder = painterResource(Res.drawable.news_placeholder)
+            Picture(
+                source = pictureAddress(header.imageUrl),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                placeholder = placeholder,
+                error = placeholder,
+                modifier = Modifier.fillMaxSize(),
+            )
         }
         Box(
             Modifier

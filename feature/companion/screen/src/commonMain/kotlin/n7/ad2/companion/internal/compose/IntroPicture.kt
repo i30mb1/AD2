@@ -43,7 +43,9 @@ internal fun IntroPicture(catalog: Catalog, modifier: Modifier) {
     BoxWithConstraints(modifier.clearAndSetSemantics {}, Alignment.Center) {
         val scale = minOf(maxWidth / WIDTH, maxHeight / HEIGHT)
         if (scale < SMALLEST_PICTURE) return@BoxWithConstraints
-        Scaled(scale, Modifier.requiredSize(WIDTH, HEIGHT)) {
+        // the monitor goes out of the left edge, but not when there is a place for it
+        val right = minOf((maxWidth / scale - WIDTH) / 2, MONITOR_OUT)
+        Scaled(scale, Modifier.offset(x = right).requiredSize(WIDTH, HEIGHT)) {
             Monitor()
             val frame = RoundedCornerShape(22.dp)
             Box(
@@ -116,6 +118,9 @@ private fun demoGoal(catalog: Catalog): Plate.Goal? {
 private val black = Color(0xFF0B0A0A)
 private val WIDTH = 390.dp
 private val HEIGHT = 426.dp
+
+/** How far to the left of the middle the monitor and the phone stand together. */
+private val MONITOR_OUT = 61.dp
 private const val PHONE_SCALE = .455f
 private const val SMALLEST_PICTURE = .35f
 private const val DEMO_MISSING = 360

@@ -1,10 +1,13 @@
 package n7.ad2.games.internal.compose
 
 import android.graphics.Bitmap
+import android.icu.text.BreakIterator
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -158,7 +161,30 @@ internal class GamesListTest {
     fun `the name of the player nearby is read whole`() {
         list(PartyState(nearby = listOf(player)))
 
-        assertThat(compose.texts().single { it.words == "Рядом в сети: fx-phonebig" }.isCut).isFalse()
+        assertThat(compose.texts().single { it.words == "Рядом в сети: fx-\u2060phonebig" }.isCut).isFalse()
+    }
+
+    /** Android keeps such a name together by itself, the iPhone breaks a line wherever the rules of the languages let it. */
+    @Test
+    fun `the name of the player nearby is not broken at its hyphen`() {
+        val nearby = PartyState(nearby = listOf(player.copy(name = "fx-pro")))
+        show { Column { listOf(nearby, nearby.copy(connecting = true)).forEach { NearbyCard(it, onPlay = {}, onHelp = {}) } } }
+
+        val named = compose.texts().map { it.words }.filter { "fx-" in it }
+        assertThat(named).hasSize(3)
+        assertThat(named.filter { words -> BreakIterator.getLineInstance().apply { setText(words) }.isBoundary(words.indexOf("fx-") + 3) }).isEmpty()
+    }
+
+    @Test
+    fun `the number of the players is not torn from their word on a phone of any width`() {
+        show {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                (320..440 step 4).forEach { width -> Box(Modifier.width(width.dp)) { NearbyCard(PartyState(nearby = listOf(player)), onPlay = {}, onHelp = {}) } }
+            }
+        }
+
+        val lines = compose.texts().filter { "игроков" in it.words }.map { text -> text.words.substring(text.getLineStart(text.lineCount - 1)) }
+        assertThat(lines.filterNot { "до 6 игроков" in it.replace('\u00a0', ' ') }.distinct()).isEmpty()
     }
 
     @Test
@@ -222,7 +248,7 @@ internal class GamesListTest {
     fun `the name of the player nearby is read whole on a small phone`() {
         list(PartyState(nearby = listOf(player)))
 
-        assertThat(compose.texts().single { it.words == "Рядом в сети: fx-phonebig" }.isCut).isFalse()
+        assertThat(compose.texts().single { it.words == "Рядом в сети: fx-\u2060phonebig" }.isCut).isFalse()
     }
 
     @Test

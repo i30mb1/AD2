@@ -56,6 +56,25 @@ internal class SectionTitleTest {
     }
 
     @Test
+    @Config(fontScale = 1.2f)
+    fun `a short count stays at the right edge of a title of two lines`() {
+        show("Дополнительная информация", "5")
+        assertFalse(isCut("ДОПОЛНИТЕЛЬНАЯ ИНФОРМАЦИЯ"))
+        val title = compose.onNodeWithText("ДОПОЛНИТЕЛЬНАЯ ИНФОРМАЦИЯ").getUnclippedBoundsInRoot()
+        val count = compose.onNodeWithText("5").getUnclippedBoundsInRoot()
+        assertEquals(300f, count.right.value, 1f)
+        assertEquals("$count is not in the middle of $title", (title.top + title.bottom).value / 2, (count.top + count.bottom).value / 2, 1f)
+    }
+
+    @Test
+    @Config(fontScale = 2f)
+    fun `a word is not broken to make room for a count`() {
+        show("Дополнительная информация", "31")
+        val title = compose.onNodeWithText("ДОПОЛНИТЕЛЬНАЯ ИНФОРМАЦИЯ").getUnclippedBoundsInRoot()
+        assertTrue(compose.onNodeWithText("31").getUnclippedBoundsInRoot().top >= title.bottom)
+    }
+
+    @Test
     @Config(fontScale = 1.35f)
     fun `a title longer than the screen takes the second line`() {
         show("Винрейт по длительности матча", null)
