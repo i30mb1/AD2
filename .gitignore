@@ -20,3 +20,4 @@ play-service-account.json
 
 # One-off checklists for a check by hand on a device
 manual-check-*.md
+iosApp/store/pictures/

@@ -1,0 +1,7 @@
+No account or sign-in is needed: every section opens at once.
+
+"My match" shows tips for a live Dota 2 match. The game on a computer in the same Wi-Fi sends the state of the match to the phone with Game State Integration, a feature of Dota 2 itself. Without a computer tap "My match" and then "Show me first" to see a sample match.
+
+The app asks for the Local Network for two things: to receive that match, and to let players in the same Wi-Fi find each other for the mini-games. Everything else works if the answer is "Don't Allow".
+
+The app is an unofficial, free, fan-made guide. It has no ads and no purchases, and it is not affiliated with Valve Corporation.

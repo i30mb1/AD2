@@ -1,0 +1,1 @@
+dota 2,hero,build,item,patch,talent,match,tournament,stream,quiz,invoker,mid,last hit,moba,companion
