@@ -1,14 +1,24 @@
 # The raw pictures for the App Store: iPhone 6.9" and iPad 13", in Russian and English.
 #
-#   gh workflow run ios-store.yml
+#   gh workflow run ios-store.yml                                 - all of them
+#   gh workflow run ios-store.yml -f only=match -f build=<id>     - one picture again, with the app of an earlier run
 #   gh run download <id> -D iosApp/store/pictures/raw
 #   python iosApp/store/make_pictures.py
 name: iOS store pictures
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: The only picture wanted, "match" for one
+        default: ''
+      build:
+        description: The run to take the app from, it is kept for 7 days
+        default: ''
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: ios-store
@@ -18,7 +28,7 @@ env:
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/master'
+    if: github.ref == 'refs/heads/master' && !inputs.build
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
@@ -47,6 +57,7 @@ jobs:
 
   pictures:
     needs: build
+    if: github.ref == 'refs/heads/master' && !cancelled() && (needs.build.result == 'success' || inputs.build)
     runs-on: xcode-27
     timeout-minutes: 45
     strategy:
@@ -62,11 +73,15 @@ jobs:
         with:
           name: app
           path: ${{ runner.temp }}
+          run-id: ${{ inputs.build || github.run_id }}
+          github-token: ${{ github.token }}
 
       - name: Take the pictures
+        env:
+          ONLY: ${{ inputs.only }}
         run: |
           tar -xzf "$RUNNER_TEMP/MyMatch.tgz" -C "$RUNNER_TEMP"
-          bash iosApp/store-pictures.sh "$RUNNER_TEMP/MyMatch.app" "$RUNNER_TEMP/pictures" ${{ matrix.device }}
+          bash iosApp/store-pictures.sh "$RUNNER_TEMP/MyMatch.app" "$RUNNER_TEMP/pictures" ${{ matrix.device }} "$ONLY"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

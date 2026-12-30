@@ -31,7 +31,7 @@ PAGES = [
     (['games'], GOLD, dict(ru=('МИНИ-ИГРЫ', 'Четыре игры<br>по Доте'), en=('MINI-GAMES', 'Four games<br>about Dota'))),
     (['show', 'invoker', 'mid'], BLUE, dict(ru=('ПО WI-FI', 'Играйте с друзьями<br>до 6 человек'), en=('OVER WI-FI', 'Play with friends,<br>up to 6 players'))),
     (['item'], GOLD, dict(ru=('ПРЕДМЕТЫ', 'Рецепты, цены<br>и советы'), en=('ITEMS', 'Recipes, prices<br>and tips'))),
-    (['matches'], RED, dict(ru=('ТУРНИРЫ', 'Матчи<br>в прямом эфире'), en=('TOURNAMENTS', 'Live matches<br>and schedule'))),
+    (['matches'], RED, dict(ru=('ТУРНИРЫ', 'Расписание<br>и результаты'), en=('TOURNAMENTS', 'Schedule<br>and results'))),
     (['heroes'], BLUE, dict(ru=('128 ГЕРОЕВ', 'Вся Дота<br>в кармане'), en=('128 HEROES', 'All of Dota<br>in your pocket'))),
 ]
 

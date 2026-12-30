@@ -1,8 +1,8 @@
 #!/bin/bash
 # Takes the pictures for the App Store in both languages, iosApp/store/make_pictures.py puts them into frames.
-# $1 - the built app, $2 - the folder for the pictures, $3 - "iphone" or "ipad"
+# $1 - the built app, $2 - the folder for the pictures, $3 - "iphone" or "ipad", $4 - the only picture wanted, empty - all of them
 set -euo pipefail
-app="$1"; out="$2/$3"
+app="$1"; out="$2/$3"; only="${4:-}"
 source "$(dirname "$0")/simulator.sh"
 case "$3" in
     iphone) wanted='iPhone [0-9]+ Pro Max' ;;
@@ -28,22 +28,31 @@ mid GAMES game/mid
 invoker GAMES game/invoker
 xo GAMES game/xo"
 
+wanted() { test -z "$only" || test "$only" = "$1"; }
+
 for language in ru en; do
     mkdir -p "$out/$language"
     words=(-AppleLanguages "($language)")
-    # the menu is what is seen without a page to open
-    xcrun simctl launch "$phone" n7.ad2 -section HEROES "${words[@]}"
-    shot "$language/menu" 12
-    xcrun simctl terminate "$phone" n7.ad2
+    if wanted menu; then
+        # the menu is what is seen without a page to open
+        xcrun simctl launch "$phone" n7.ad2 -section HEROES "${words[@]}"
+        shot "$language/menu" 12
+        xcrun simctl terminate "$phone" n7.ad2
+    fi
     while read -r name section page <&3; do
+        wanted "$name" || continue
         xcrun simctl launch "$phone" n7.ad2 -section "$section" -open "$page" "${words[@]}"
         shot "$language/$name" 8
         xcrun simctl terminate "$phone" n7.ad2
     done 3<<< "$pages"
-    start "${words[@]}"
-    sleep 8
-    play 6
-    shot "$language/match" 0
-    xcrun simctl terminate "$phone" n7.ad2
+    if wanted match; then
+        start "${words[@]}"
+        sleep 8
+        # the match goes on while the picture is taken: the numbers get dim as soon as the packets are late
+        play 25 &
+        shot "$language/match" 8
+        wait $!
+        xcrun simctl terminate "$phone" n7.ad2
+    fi
 done
 ls -lR "$out"
