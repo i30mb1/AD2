@@ -5,7 +5,7 @@ name: iOS retry
 
 on:
   workflow_run:
-    workflows: [iOS]
+    workflows: [iOS, iOS store pictures]
     types: [completed]
 
 permissions:

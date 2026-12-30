@@ -130,7 +130,7 @@ class SectionsApp(internal val phone: SectionsPhone) {
     }
 
     /**
-     * What iosApp/check.sh looks at, without the menu: "companion", "hero/Axe", "item/blink_dagger", "game/xo", "stream/monstercat" or
+     * What the scripts of iosApp look at, without the menu: "companion", "hero/Axe", "hero/Axe/guide", "item/blink_dagger", "game/xo", "stream/monstercat" or
      * "match/https://dota2.ru/…". An empty one is the section itself.
      */
     fun open(page: String) {
@@ -138,7 +138,7 @@ class SectionsApp(internal val phone: SectionsPhone) {
         val name = page.substringAfter('/')
         when (page.substringBefore('/')) {
             "companion" -> openCard(VOMenuType.COMPANION)
-            "hero" -> route.open(Page.Hero(name))
+            "hero" -> route.open(Page.Hero(name.substringBefore('/'), isGuideFirst = name.endsWith("/guide")))
             "item" -> route.open(Page.Item(name))
             "game" -> route.openGame(name, GameMode.SOLO)
             "stream" -> route.open(Page.Stream(name))

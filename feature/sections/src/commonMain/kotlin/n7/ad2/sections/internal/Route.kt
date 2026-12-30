@@ -24,7 +24,7 @@ internal sealed interface Page : Place {
     /** With the picked section over it. */
     data object Menu : Page
     data object MyMatch : Page
-    data class Hero(val name: String) : Page
+    data class Hero(val name: String, val isGuideFirst: Boolean = false) : Page
     data class Item(val key: String) : Page
     data class Article(val id: String) : Page
     data class Match(val url: String) : Page

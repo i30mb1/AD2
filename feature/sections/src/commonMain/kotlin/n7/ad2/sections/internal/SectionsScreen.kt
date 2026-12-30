@@ -185,6 +185,7 @@ private fun OpenedPage(app: SectionsApp, page: Page) {
                 viewModel { ResponsesViewModel(page.name, phone.language, phone::read, phone::has, phone.responseFiles, phone.io) },
                 phone.responsesPhone,
             ),
+            isGuideFirst = page.isGuideFirst,
         )
         is Page.Item -> {
             val viewModel = viewModel { itemInfoViewModel(page.key, app.items.getListedItems, phone::read, phone::has, { phone.language }, phone.io) }

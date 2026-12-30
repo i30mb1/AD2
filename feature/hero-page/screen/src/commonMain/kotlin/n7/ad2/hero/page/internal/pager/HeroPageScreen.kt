@@ -28,13 +28,13 @@ import n7.ad2.hero.page.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun HeroPageScreen(heroName: String, viewModel: HeroPageViewModel, onBack: () -> Unit, responses: HeroResponses?) {
+internal fun HeroPageScreen(heroName: String, viewModel: HeroPageViewModel, onBack: () -> Unit, responses: HeroResponses?, isGuideFirst: Boolean) {
     val info by viewModel.info.collectAsStateWithLifecycle()
     val guide by viewModel.guide.collectAsStateWithLifecycle()
     // without the description the banner shows only the name and the art
     val description = (info as? InfoState.Data)?.info?.description
     val tabTitles = listOfNotNull(stringResource(Res.string.hero_info), responses?.let { stringResource(Res.string.hero_sound) }, stringResource(Res.string.hero_guide))
-    val pagerState = rememberPagerState(pageCount = { tabTitles.size })
+    val pagerState = rememberPagerState(initialPage = if (isGuideFirst) tabTitles.lastIndex else 0, pageCount = { tabTitles.size })
     val scope = rememberCoroutineScope()
     val rangePx = with(LocalDensity.current) { (BANNER_HEIGHT - TOOLBAR_HEIGHT).toPx() }
     val collapse = remember(rangePx) { BannerCollapse(rangePx) }

@@ -127,6 +127,14 @@ internal class SectionsScreenTest {
         assertEquals(1f, app.menu.openPart, 0f)
     }
 
+    /** The pictures for the App Store are made without fingers. */
+    @Test
+    fun `a hero asked for with the guide opens on the guide`() {
+        app.open("hero/Axe/guide")
+        open()
+        tab("Guides").assertIsSelected()
+    }
+
     @Test
     fun `the page goes after the finger and stays when it changes its mind`() {
         open()
