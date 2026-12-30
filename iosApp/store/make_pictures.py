@@ -95,6 +95,7 @@ if __name__ == '__main__':
             for kind, d in DEVICES.items() if (RAW / f'store-{kind}').exists()
             for name, size in d['sizes'].items()
             for language in ('ru', 'en')
-            for number, (screens, light, words) in enumerate(PAGES, 1)]
+            # the finished matches fit on the iPad and dota2.ru tells their time only in Russian
+            for number, (screens, light, words) in enumerate((p for p in PAGES if (kind, language, p[0]) != ('ipad', 'en', ['matches'])), 1)]
     with ThreadPoolExecutor(4) as pool:
         for path in pool.map(make, jobs): print(path)
