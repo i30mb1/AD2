@@ -22,22 +22,29 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import n7.ad2.companion.engine.Advice
 import n7.ad2.companion.engine.Catalog
+import n7.ad2.companion.engine.Comparison
 import n7.ad2.companion.engine.DeathCause
 import n7.ad2.companion.engine.Hero
 import n7.ad2.companion.engine.MatchReplay
 import n7.ad2.companion.engine.MatchStory
 import n7.ad2.companion.engine.MatchSummary
+import n7.ad2.companion.engine.Role
 import n7.ad2.companion.engine.StoryDeath
 import n7.ad2.companion.engine.StoryPurchase
 import n7.ad2.companion.engine.advice
+import n7.ad2.companion.engine.benchmarks
+import n7.ad2.companion.engine.compare
+import n7.ad2.companion.engine.guess
 import n7.ad2.companion.engine.isWholeIn
 import n7.ad2.companion.internal.PlayedMatch
 import n7.ad2.companion.resources.*
@@ -51,10 +58,11 @@ import org.jetbrains.compose.resources.stringResource
  *
  * @param replay null - there is none or it is still being read
  * @param isBeingRead the recording will tell more in a moment
+ * @param role what the player said about this hero, null - nothing yet
  * @param onWatching the match is being played back, or not any more
  */
 @Composable
-internal fun MatchPage(match: PlayedMatch, replay: MatchReplay?, isBeingRead: Boolean, catalog: Catalog, onWatching: (Boolean) -> Unit, onBack: () -> Unit) {
+internal fun MatchPage(match: PlayedMatch, replay: MatchReplay?, isBeingRead: Boolean, role: Role?, catalog: Catalog, onRole: (Role) -> Unit, onWatching: (Boolean) -> Unit, onBack: () -> Unit) {
     val summary = match.summary
     val hero = catalog.hero(summary.heroValve)
     val story = match.story
@@ -64,7 +72,7 @@ internal fun MatchPage(match: PlayedMatch, replay: MatchReplay?, isBeingRead: Bo
             if (isWide) {
                 Row(horizontalArrangement = Arrangement.spacedBy(48.dp)) {
                     Column(Modifier.weight(1f)) {
-                        Result(match, hero)
+                        Result(match, hero, role, onRole)
                         Course(summary, story, replay, catalog, onWatching)
                     }
                     Column(Modifier.weight(1f)) {
@@ -73,7 +81,7 @@ internal fun MatchPage(match: PlayedMatch, replay: MatchReplay?, isBeingRead: Bo
                     }
                 }
             } else {
-                Result(match, hero)
+                Result(match, hero, role, onRole)
                 NextMatch(summary, story, isBeingRead, hero, catalog)
                 Course(summary, story, replay, catalog, onWatching)
                 Purchases(summary, story, hero, catalog)
@@ -85,21 +93,36 @@ internal fun MatchPage(match: PlayedMatch, replay: MatchReplay?, isBeingRead: Bo
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Result(match: PlayedMatch, hero: Hero?) {
+private fun Result(match: PlayedMatch, hero: Hero?, role: Role?, onRole: (Role) -> Unit) {
     val summary = match.summary
+    val usual = remember(summary, match.story) {
+        // nobody has to hear that everybody had more
+        benchmarks(summary, match.story)?.takeIf { roles -> roles.values.any { it.compare(summary) != Comparison(null, null) } }
+    }
+    val known = usual?.let { role ?: it.guess(summary) }
+    val comparison = usual?.get(known)?.compare(summary)
     HeroAndScore(match, hero, nameSize = 20, scoreSize = 34, Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 16.dp))
     FlowRow(Modifier.fillMaxWidth().padding(bottom = 18.dp), Arrangement.spacedBy(24.dp), Arrangement.spacedBy(8.dp)) {
         Fact(clockText(summary.durationSeconds), stringResource(Res.string.companion_match_length))
-        Fact(AnnotatedString(goldText(summary.goldPerMinute)), stringResource(Res.string.companion_match_gold))
-        Fact(AnnotatedString(goldText(summary.lastHits)), stringResource(Res.string.companion_match_last_hits))
+        Fact(AnnotatedString(goldText(summary.goldPerMinute)), stringResource(Res.string.companion_match_gold), comparison?.gold)
+        Fact(AnnotatedString(goldText(summary.lastHits)), stringResource(Res.string.companion_match_last_hits), comparison?.lastHits)
+    }
+    if (known != null) {
+        Body(stringResource(Res.string.companion_benchmark_whom), 14, Modifier.padding(bottom = 8.dp), Palette.dim)
+        Choice(roles, known, onRole, Modifier.widthIn(max = 360.dp).fillMaxWidth().padding(bottom = 18.dp))
     }
 }
 
+private val roles = mapOf(Role.CORE to Res.string.companion_role_core, Role.SUPPORT to Res.string.companion_role_support)
+
+/** @param more how many players of ten have less, null - nobody knows */
 @Composable
-private fun Fact(value: AnnotatedString, name: String) {
+private fun Fact(value: AnnotatedString, name: String, more: Int? = null) {
     Column(Modifier.semantics(mergeDescendants = true) {}) {
         Number(value, 26)
         Body(name, 14, color = Palette.dim)
+        // two short lines: three facts have to stand side by side
+        if (more != null) Body(stringResource(Res.string.companion_benchmark_more, more), 14, Modifier.widthIn(max = with(LocalDensity.current) { 14.sp.toDp() } * 8), Palette.dim)
     }
 }
 
@@ -161,7 +184,7 @@ private fun Course(summary: MatchSummary, story: MatchStory?, replay: MatchRepla
     val hasMap = replay != null || story.deaths.any { it.place != null }
     if (hasMap) Title(Res.string.companion_replay_title)
     // both the map and the line of time have to be on the screen
-    val side = (windowSize.height - ROOM - controlsHeight).coerceIn(MAP_LEAST, MAP_WIDTH)
+    val side = mapSide(under = controlsHeight)
     Column(Modifier.bringIntoViewRequester(map)) {
         if (hasMap) MatchMap(story, replay, playback, catalog, Modifier.widthIn(max = side).fillMaxWidth())
         if (replay != null && playback != null) ReplayControls(playback, replay, story, catalog, Modifier.widthIn(max = side).padding(top = 8.dp))
@@ -267,12 +290,7 @@ private fun PurchaseRow(purchase: StoryPurchase, usual: Int?, catalog: Catalog) 
 }
 
 @Composable
-private fun Title(text: StringResource) = Box(Modifier.padding(top = 22.dp, bottom = 10.dp)) { Heading(stringResource(text), 24) }
+internal fun Title(text: StringResource) = Box(Modifier.padding(top = 22.dp, bottom = 10.dp)) { Heading(stringResource(text), 24) }
 
 /** Two columns fit from here. */
-private val WIDE: Dp = 760.dp
-private val MAP_WIDTH = 480.dp
-private val MAP_LEAST = 160.dp
-
-/** The bar of the system, the header of the page and some air. */
-private val ROOM = 100.dp
+internal val WIDE: Dp = 760.dp

@@ -92,7 +92,7 @@ internal fun LiveContent(
                 val top = @Composable {
                     Column {
                         header()
-                        Enemies(match, actions?.onEnemy, Modifier.padding(start = 8.dp, top = 8.dp, end = 8.dp))
+                        Enemies(match, actions?.onEnemy, Modifier.padding(start = 8.dp, top = 8.dp, end = 8.dp).widthIn(max = screen.enemiesWidth))
                     }
                 }
                 val facts = @Composable {
@@ -262,6 +262,9 @@ private class ScreenShape(private val width: Dp, private val height: Dp, private
     /** In a low narrow window the plate and the timer take everything, lying on its side the phone has room beside them. */
     val isTooLowForHero = !isWide && height < 600.dp
     val plateWidth: Dp = if (isLarge) minOf(width * .525f, 440.dp) else minOf(width * .525f, 384.dp)
+
+    /** On its side the phone has the plate beside the faces, they stop before it. */
+    val enemiesWidth: Dp = if (isWide && !isLarge) width - start - end - plateWidth - 48.dp else Dp.Infinity
 
     fun placement(match: LiveMatch): Placement = when {
         isLarge -> large(match.death)

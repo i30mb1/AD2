@@ -41,10 +41,14 @@ data class GsiPacket(
     val talents: Set<Int> = emptySet(),
     /** They stay in the packets for some seconds. */
     val kills: List<GsiKill> = emptyList(),
+    val buybacks: List<GsiBuyback> = emptyList(),
 )
 
 /** @property victim number of the player, it says nothing about the side */
 data class GsiKill(val victim: Int, val time: Float)
+
+/** @property player number of the one who came back for gold, of either team: the same number as in [GsiKill] */
+data class GsiBuyback(val player: Int, val time: Float)
 
 @Serializable
 data class GsiMap(
@@ -129,6 +133,7 @@ data class GsiMark(
 object GsiParser {
 
     private const val HERO_KILL = "CHAT_MESSAGE_HERO_KILL"
+    private const val BUYBACK = "CHAT_MESSAGE_BUYBACK"
 
     private val json = Json { isLenient = true }
 
@@ -151,7 +156,8 @@ object GsiParser {
             isWatching = listOf("player", "hero").any { root.section(it)?.run { "team2" in this || "team3" in this } == true },
             abilities = root.section("abilities")?.sections()?.values?.mapNotNull { it.level() }.orEmpty().toMap(),
             talents = root.section("hero")?.talents().orEmpty(),
-            kills = (root["events"] as? JsonArray)?.mapNotNull { (it as? JsonObject)?.kill() }.orEmpty(),
+            kills = root.events(HERO_KILL, ::GsiKill),
+            buybacks = root.events(BUYBACK, ::GsiBuyback),
         )
     }
 
@@ -167,16 +173,19 @@ object GsiParser {
         return (get("level") as? JsonPrimitive)?.intOrNull?.let { name to it }
     }
 
+    private fun <T> JsonObject.events(type: String, create: (player: Int, time: Float) -> T): List<T> =
+        (get("events") as? JsonArray)?.mapNotNull { (it as? JsonObject)?.event(type, create) }.orEmpty()
+
     /** The words of the event are one more json in a string. */
-    private fun JsonObject.kill(): GsiKill? {
-        val data = (get("data") as? JsonPrimitive)?.contentOrNull?.takeIf { HERO_KILL in it } ?: return null
+    private fun <T> JsonObject.event(type: String, create: (player: Int, time: Float) -> T): T? {
+        val data = (get("data") as? JsonPrimitive)?.contentOrNull?.takeIf { type in it } ?: return null
         val event = try {
             json.parseToJsonElement(data) as? JsonObject
         } catch (_: SerializationException) {
             null
         }
-        val victim = (event?.get("playerid1") as? JsonPrimitive)?.intOrNull ?: return null
-        return GsiKill(victim, (event["time"] as? JsonPrimitive)?.floatOrNull ?: return null)
+        val player = (event?.get("playerid1") as? JsonPrimitive)?.intOrNull ?: return null
+        return create(player, (event["time"] as? JsonPrimitive)?.floatOrNull ?: return null)
     }
 
     private fun JsonObject.talents(): Set<Int> =

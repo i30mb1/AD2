@@ -391,6 +391,20 @@ class CompanionScreenTest {
     }
 
     @Test
+    fun `the buyback of an enemy is counted under the face and is in one with it for a screen reader`() {
+        fun words(vararg parts: String) = hasContentDescriptionExactly(*parts)
+        val sniper = checkNotNull(catalog.hero("npc_dota_hero_sniper"))
+        val buyback = text(Res.string.companion_enemy_buyback_in, "6:20")
+        show(live(playing.copy(enemies = listOf(Enemy(zeus, unseen = 0, ultimate = 95, buyback = 380), Enemy(sniper, unseen = 0, buyback = 380)))))
+        compose.onNode(words(text(Res.string.companion_enemy_seen, "Zeus"), text(Res.string.companion_ultimate_in, "1:35"), buyback)).assertIsDisplayed()
+        // nothing to tap here, it is still one stop
+        compose.onNode(words(text(Res.string.companion_enemy_seen, "Sniper"), buyback)).assertIsDisplayed()
+
+        state = live(playing.copy(enemies = listOf(Enemy(zeus, unseen = 0))))
+        gone(Res.string.companion_enemy_buyback)
+    }
+
+    @Test
     fun `a forgotten thing goes before the free one`() {
         show(live(playing.copy(craft = Craft.FIRST, forgotten = Forgotten(get("diadem"), isInBackpack = false))))
         seen("Diadem")
@@ -672,6 +686,14 @@ class CompanionScreenTest {
         tap(Res.string.companion_connect_again)
 
         assertThat(actions.calls).containsExactly("rune false teleport false", "rune true teleport true", "connect").inOrder()
+    }
+
+    @Test
+    fun `the voice is off until it is asked for`() {
+        show(live())
+        tap(Res.string.companion_settings)
+        compose.onNodeWithText(text(Res.string.companion_voice)).assertIsOff().performClick()
+        assertThat(actions.calls).containsExactly("rune true teleport true voice")
     }
 
     @Test

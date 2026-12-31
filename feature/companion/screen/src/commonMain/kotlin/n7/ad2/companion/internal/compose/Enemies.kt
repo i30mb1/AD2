@@ -51,11 +51,12 @@ internal fun Enemies(match: LiveMatch, onTap: ((Hero) -> Unit)?, modifier: Modif
                     modifier = Modifier
                         .weight(1f, fill = false)
                         .widthIn(max = if (isPlaying) 60.dp else 72.dp)
-                        .then(if (isCounted) Modifier.tap(faceShape, label) { onTap.invoke(enemy.hero) }.heightIn(min = 48.dp) else Modifier),
+                        .then(if (isCounted) Modifier.tap(faceShape, label) { onTap.invoke(enemy.hero) }.heightIn(min = 48.dp) else Modifier.semantics(mergeDescendants = true) {}),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     EnemyFace(enemy, isPlaying)
                     enemy.ultimate?.let { UltimateTime(it) }
+                    enemy.buyback?.let { BuybackTime(it) }
                 }
             }
         }
@@ -70,7 +71,17 @@ internal fun Enemies(match: LiveMatch, onTap: ((Hero) -> Unit)?, modifier: Modif
 private fun UltimateTime(seconds: Int) {
     val words = if (seconds > 0) stringResource(Res.string.companion_ultimate_in, clockText(seconds)) else stringResource(Res.string.companion_ultimate_ready)
     Box(Modifier.padding(top = 4.dp).semantics { contentDescription = words }, Alignment.Center) {
-        if (seconds > 0) Number(clockText(seconds), 20, color = Palette.gold) else Body(stringResource(Res.string.companion_ultimate), 15, color = Palette.pink, weight = FontWeight.SemiBold, maxLines = 1)
+        if (seconds > 0) Number(clockText(seconds), 20, color = Palette.gold) else Number(stringResource(Res.string.companion_ultimate), 17, color = Palette.pink, lineHeight = 20)
+    }
+}
+
+/** Smaller than the ultimate and with its name: the number alone would be taken for one. */
+@Composable
+private fun BuybackTime(seconds: Int) {
+    val words = stringResource(Res.string.companion_enemy_buyback_in, clockText(seconds))
+    Column(Modifier.padding(top = 4.dp).semantics { contentDescription = words }, horizontalAlignment = Alignment.CenterHorizontally) {
+        Number(stringResource(Res.string.companion_enemy_buyback), 13, color = Palette.dim)
+        Number(clockText(seconds), 16, color = Palette.dim)
     }
 }
 

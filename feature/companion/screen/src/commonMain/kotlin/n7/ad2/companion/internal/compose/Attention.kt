@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
@@ -86,21 +87,33 @@ internal fun rememberShift(): DpOffset {
 
 private val shifts = listOf(DpOffset.Zero, DpOffset(1.dp, 1.dp), DpOffset(0.dp, (-1).dp), DpOffset((-1).dp, 1.dp))
 
-/** Shakes the phone once for every new signal, TalkBack says it. A signal that comes while the app is not in front is let go. */
+/**
+ * Shakes the phone once for every new signal, TalkBack says it. A signal that comes while the app is not in front is let go.
+ *
+ * @param voice null when the player has not asked to say the signals aloud
+ */
 @Composable
-internal fun SignalAttention(signal: Signal?) {
+internal fun SignalAttention(signal: Signal?, voice: Voice?) {
     val shake = rememberShake()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var lastId by rememberSaveable { mutableIntStateOf(Int.MIN_VALUE) }
-    LaunchedEffect(signal?.id) {
-        if (signal == null || signal.id == lastId) return@LaunchedEffect
-        lastId = signal.id
-        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) shake(signal)
-    }
     val words = when (signal) {
         is Signal.Rune -> runeWords(signal.spot).replace('\n', ' ')
         is Signal.NoTeleport -> stringResource(Res.string.companion_no_teleport)
         null -> ""
+    }
+    var lastId by rememberSaveable { mutableIntStateOf(Int.MIN_VALUE) }
+    if (voice != null) {
+        LifecycleStartEffect(voice) {
+            voice.start()
+            onStopOrDispose { voice.stop() }
+        }
+    }
+    LaunchedEffect(signal?.id) {
+        if (signal == null || signal.id == lastId) return@LaunchedEffect
+        lastId = signal.id
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return@LaunchedEffect
+        shake(signal)
+        if (voice != null && !voice.isScreenReaderOn) voice.say(words)
     }
     Box(
         Modifier.size(1.dp).semantics {

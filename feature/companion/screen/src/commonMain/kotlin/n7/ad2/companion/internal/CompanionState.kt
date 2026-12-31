@@ -78,5 +78,11 @@ internal data class OpenReplay(val matchId: String, val replay: MatchReplay?)
  * What the player wants to be told.
  *
  * @property areKeysOn which buttons put a point into an ability: right only for the usual ones
+ * @property isVoiceOn the signals are said aloud too: the microphone of the player may hear it, so only when it is asked for
  */
-internal data class Reminders(val isRuneOn: Boolean = true, val isTeleportOn: Boolean = true, val areKeysOn: Boolean = true)
+internal data class Reminders(
+    val isRuneOn: Boolean = true,
+    val isTeleportOn: Boolean = true,
+    val areKeysOn: Boolean = true,
+    val isVoiceOn: Boolean = false,
+)

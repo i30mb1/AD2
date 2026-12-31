@@ -65,8 +65,16 @@ enum class Craft { FIRST, BETTER }
  * @property unseen seconds since the enemy was on the map, 0 - is there now, null - has not been there yet
  * @property place only while the enemy is seen
  * @property ultimate seconds until it is there again, 0 - it has just come back, null - the player has not said that it was used
+ * @property buyback seconds of its cooldown, null - it is not known to be on it: the gold of an enemy is never known
  */
-data class Enemy(val hero: Hero, val unseen: Int?, val place: MapShare? = null, val isDead: Boolean = false, val ultimate: Int? = null)
+data class Enemy(
+    val hero: Hero,
+    val unseen: Int?,
+    val place: MapShare? = null,
+    val isDead: Boolean = false,
+    val ultimate: Int? = null,
+    val buyback: Int? = null,
+)
 
 /** A place on the map, 0..1 from the left top corner. */
 @Serializable

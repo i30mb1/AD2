@@ -29,7 +29,12 @@ internal class EnemyWatch(private val catalog: Catalog) {
     private val possible = mutableMapOf<Int, MutableSet<String>>()
     private val known = mutableSetOf<GsiKill>()
     private var kills = emptyList<Kill>()
+    private val knownBuybacks = mutableSetOf<GsiBuyback>()
+
+    /** The last buyback of every number, seconds of the game: whose it was may become clear later. */
+    private val buybacks = mutableMapOf<Int, Int>()
     private var score = 0
+    private var theirScore = 0
     private var level = 1
 
     /**
@@ -60,11 +65,19 @@ internal class EnemyWatch(private val catalog: Catalog) {
     }
 
     private fun bury(packet: GsiPacket, time: Int) {
-        val teamScore = packet.map?.run { if (packet.player?.team == "dire") direScore else radiantScore } ?: 0
-        val isOurs = teamScore > score
-        score = teamScore
+        val map = packet.map ?: GsiMap()
+        val (ours, theirs) = if (packet.player?.team == "dire") map.direScore to map.radiantScore else map.radiantScore to map.direScore
         val fresh = packet.kills.filter(known::add)
-        if (isOurs) kills = kills + fresh.map { Kill(it.victim, time) }
+        // one of the team may have died in the same moment, and nobody says which of the numbers is his
+        val areAllEnemies = fresh.size <= ours - score && theirs == theirScore
+        if (ours > score) kills = kills + fresh.filter { areAllEnemies || it.victim in possible }.map { Kill(it.victim, time) }
+        score = ours
+        theirScore = theirs
+        packet.buybacks.filter(knownBuybacks::add).forEach { buyback ->
+            buybacks[buyback.player] = time
+            // the dead one walks again, so the one who stands still says nothing any more
+            kills = kills.filter { it.victim != buyback.player }
+        }
         kills = kills.filter { time - it.at < WATCHED }
         if (enemies.size < TEAM) return
         kills.forEach { kill ->
@@ -72,10 +85,14 @@ internal class EnemyWatch(private val catalog: Catalog) {
             if (time > kill.at && names.size > 1) {
                 enemies.forEach { (name, seen) -> seen.place?.let { if (kill.stood.getOrPut(name) { it } != it) names -= name } }
             }
-            if (names.isEmpty()) possible.remove(kill.victim)
         }
         repeat(TEAM) {
             possible.forEach { (victim, names) -> names.singleOrNull()?.let { known -> possible.forEach { (other, theirs) -> if (other != victim) theirs -= known } } }
+        }
+        // a teammate is among the numbers, or a body was taken for a hero: which of them is wrong nobody knows
+        if (possible.size > TEAM || possible.values.any { it.isEmpty() }) {
+            possible.clear()
+            kills = emptyList()
         }
         val (found, unknown) = kills.partition { possible[it.victim]?.size == 1 }
         found.forEach { kill ->
@@ -85,15 +102,23 @@ internal class EnemyWatch(private val catalog: Catalog) {
             }
         }
         kills = unknown
+        buybacks.forEach { (number, at) ->
+            possible[number]?.singleOrNull()?.let(enemies::get)?.run { if (at >= diedAt) deadUntil = minOf(deadUntil, at) }
+        }
     }
 
     /** @param time seconds of the game */
-    fun show(time: Int): List<Enemy> = enemies.values.map { seen ->
+    fun show(time: Int): List<Enemy> = enemies.map { (name, seen) ->
         val isDead = time < seen.deadUntil
         val place = seen.place.takeIf { !isDead }
         // after the way back nobody knows where the hero is from that very moment
         val unseen = seen.at?.let { maxOf(0, time - maxOf(it, seen.deadUntil)) }
-        Enemy(seen.hero, if (place != null) 0 else unseen, place, isDead, seen.ultimate?.left(time))
+        Enemy(seen.hero, if (place != null) 0 else unseen, place, isDead, seen.ultimate?.left(time), buybackLeft(name, time))
+    }
+
+    private fun buybackLeft(name: String, time: Int): Int? {
+        val at = possible.entries.firstOrNull { (_, names) -> names.singleOrNull() == name }?.let { buybacks[it.key] } ?: return null
+        return (at + BUYBACK_COOLDOWN - time).takeIf { it > 0 }
     }
 
     private fun Cast.left(time: Int): Int? = (at + cooldown - time).takeIf { it > -READY }?.coerceIn(0, cooldown)
@@ -128,6 +153,8 @@ internal class EnemyWatch(private val catalog: Catalog) {
         /** Seconds after a kill, nobody comes back sooner. */
         const val WATCHED = 10
         const val LAST_STEP = 3
+
+        const val BUYBACK_COOLDOWN = 480
 
         /** Seconds for the second tap to take the first one back, later it is another cast. */
         const val MISTAKE = 8

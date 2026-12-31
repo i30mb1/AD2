@@ -43,6 +43,9 @@ internal actual fun rememberShake(): (Signal) -> Unit = remember {
 }
 
 @Composable
+internal actual fun rememberVoice(language: String): Voice = remember(language) { PhoneVoice(language) }
+
+@Composable
 internal actual fun rememberIsMotionWanted(): () -> Boolean =
     remember { { !UIAccessibilityIsReduceMotionEnabled() && !NSProcessInfo.processInfo.isLowPowerModeEnabled() } }
 

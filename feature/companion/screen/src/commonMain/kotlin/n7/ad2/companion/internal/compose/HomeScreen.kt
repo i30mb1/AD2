@@ -62,8 +62,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import n7.ad2.companion.engine.Catalog
+import n7.ad2.companion.engine.Habits
 import n7.ad2.companion.engine.Hero
 import n7.ad2.companion.engine.MatchSummary
+import n7.ad2.companion.engine.Role
+import n7.ad2.companion.engine.habits
 import n7.ad2.companion.internal.CompanionActions
 import n7.ad2.companion.internal.CompanionState
 import n7.ad2.companion.internal.PlayedMatch
@@ -79,6 +82,9 @@ import org.jetbrains.compose.resources.stringResource
 internal fun HomeScreen(state: CompanionState.Home, actions: CompanionActions, catalog: Catalog) {
     var isInSettings by rememberSaveable { mutableStateOf(false) }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
+    var isInHabits by rememberSaveable { mutableStateOf(false) }
+    // by the Valve name of the hero, as the player has said
+    var roles by rememberSaveable { mutableStateOf(mapOf<String, Role>()) }
     LaunchedEffect(state.justPlayed) {
         if (state.justPlayed != null) {
             opened = state.justPlayed
@@ -87,11 +93,19 @@ internal fun HomeScreen(state: CompanionState.Home, actions: CompanionActions, c
     }
     val match = state.matches.firstOrNull { it.summary.matchId == opened }
     LaunchedEffect(match?.summary?.matchId) { match?.let { actions.onMatchOpened(it.summary.matchId) } }
+    val habits = remember(state.matches) { habits(state.matches.map { it.summary to it.story }) }
+    val openHabits = habits?.takeIf { isInHabits }
     val touches = remember { Touches() }
     val isForgotten = rememberIsIdle(touches, WAIT_FOR_GAME)
     // with an old address nothing will come, so there is nothing to wait for; a network that is gone often comes back in a few seconds
     KeepScreenOn(touches.isWatching || !state.isAddressOld && (state.isDotaAround || !isForgotten))
-    BackHandler(enabled = isInSettings || match != null) { if (match != null) opened = null else isInSettings = false }
+    BackHandler(enabled = isInSettings || openHabits != null || match != null) {
+        when {
+            match != null -> opened = null
+            isInSettings -> isInSettings = false
+            else -> isInHabits = false
+        }
+    }
 
     Box(Modifier.fillMaxSize().countTouches(touches)) {
         when {
@@ -99,26 +113,30 @@ internal fun HomeScreen(state: CompanionState.Home, actions: CompanionActions, c
                 match = match,
                 replay = state.replay?.takeIf { it.matchId == match.summary.matchId }?.replay,
                 isBeingRead = match.summary.matchId in state.untold,
+                role = roles[match.summary.heroValve],
                 catalog = catalog,
+                onRole = { roles += match.summary.heroValve to it },
                 onWatching = { touches.isWatching = it },
                 onBack = { opened = null },
             )
             isInSettings -> SettingsPage(state.reminders, actions) { isInSettings = false }
-            else -> Matches(state, actions, catalog, onSettings = { isInSettings = true }, onOpen = { opened = it })
+            openHabits != null -> HabitsPage(openHabits) { isInHabits = false }
+            else -> Matches(state, habits, actions, catalog, onSettings = { isInSettings = true }, onHabits = { isInHabits = true }, onOpen = { opened = it })
         }
-        val isDark = rememberIsIdle(touches, if (match != null) DARK_AFTER_READING else DARK_AFTER) && !state.isAddressOld
+        val isDark = rememberIsIdle(touches, if (match != null || openHabits != null) DARK_AFTER_READING else DARK_AFTER) && !state.isAddressOld
         AnimatedVisibility(isDark, enter = fadeIn(tween(FADE, easing = EaseOut)), exit = fadeOut(tween(FADE, easing = EaseOut))) { DarkWaiting(touches::add) }
     }
 }
 
 @Composable
-private fun Matches(state: CompanionState.Home, actions: CompanionActions, catalog: Catalog, onSettings: () -> Unit, onOpen: (String) -> Unit) {
+private fun Matches(state: CompanionState.Home, habits: Habits?, actions: CompanionActions, catalog: Catalog, onSettings: () -> Unit, onHabits: () -> Unit, onOpen: (String) -> Unit) {
     Page(header = { PageHeader(stringResource(Res.string.companion_title), actions::onBack) { SettingsButton(onSettings) } }) { bottom ->
         if (state.matches.isEmpty()) {
             NoMatches(state, actions, bottom)
         } else {
             LazyColumn(contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = bottom)) {
                 item { Waiting(state, actions) }
+                if (habits != null) item { HabitRow(habits, onHabits, Modifier.padding(bottom = 24.dp).wider()) }
                 item { Heading(stringResource(Res.string.companion_home_matches), 24, Modifier.padding(top = 8.dp, bottom = 12.dp)) }
                 items(state.matches, key = { it.summary.matchId }) { match ->
                     HairLine()

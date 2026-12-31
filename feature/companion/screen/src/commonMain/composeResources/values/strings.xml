@@ -59,6 +59,32 @@
     <string name="companion_match_length">Time</string>
     <string name="companion_match_gold">Gold per minute</string>
     <string name="companion_match_last_hits">Last hits</string>
+
+    <string name="companion_benchmark_more">ahead of %1$d\u00a0in\u00a010</string>
+    <string name="companion_benchmark_whom">Compared with others on this hero</string>
+    <string name="companion_role_core">Core</string>
+    <string name="companion_role_support">Support</string>
+
+    <string name="companion_habit_title">Your habit</string>
+    <string name="companion_habit_open">Show all your deaths</string>
+    <string name="companion_habit_bar">You die most often without using Black King Bar</string>
+    <string name="companion_habit_missing">You die most often over the river with three enemies missing</string>
+    <string name="companion_habit_alone">You die most often over the river without the team</string>
+    <string name="companion_habit_health">You die most often after walking around with almost no health</string>
+    <string name="companion_habit_gold">You die most often with a lot of unspent gold</string>
+    <string name="companion_habit_buyback">You die most often without the gold for the\u00a0buyback</string>
+    <plurals name="companion_habit_times">
+        <item quantity="one">%1$d of %2$d death</item>
+        <item quantity="other">%1$d of %2$d deaths</item>
+    </plurals>
+    <string name="companion_habit_matches">The last %1$d matches the phone saw from start to end, without Turbo.</string>
+    <string name="companion_habit_causes">Why you die</string>
+    <string name="companion_habit_causes_text">One death may have several causes, or none that is clear.</string>
+    <string name="companion_habit_death_gold">A lot of gold was not spent</string>
+    <string name="companion_habit_map">Where you die</string>
+    <string name="companion_habit_radiant">Radiant</string>
+    <string name="companion_habit_dire">Dire</string>
+
     <string name="companion_next_match">For the next match</string>
     <string name="companion_last_match">From the last match · %1$s</string>
     <string name="companion_advice_bar">Use Black King Bar as the fight begins</string>
@@ -122,6 +148,8 @@
     <string name="companion_ultimate_hint">An enemy used the ultimate? Tap the face to count the cooldown.</string>
     <string name="companion_ultimate_in">Ultimate in %1$s</string>
     <string name="companion_ultimate_ready">The ultimate is ready again</string>
+    <string name="companion_enemy_buyback">buyback</string>
+    <string name="companion_enemy_buyback_in">Buyback on cooldown, %1$s left</string>
     <string name="companion_start">Buy before the start</string>
     <string name="companion_clock">Match</string>
     <string name="companion_paused">Paused</string>
@@ -192,4 +220,8 @@
     <string name="companion_keys">Keys for leveling up</string>
     <string name="companion_reminder_keys">if abilities are on Q\u00a0W\u00a0E\u00a0D\u00a0F\u00a0R in Dota</string>
     <string name="companion_phone">Phone</string>
+    <string name="companion_voice">Speak aloud</string>
+    <string name="companion_voice_text">a voice reminds you of the\u00a0rune and the\u00a0teleport</string>
+    <!-- the language these texts are in, for the voice that reads them -->
+    <string name="companion_voice_language">en-US</string>
 </resources>

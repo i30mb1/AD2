@@ -56,6 +56,12 @@ internal actual fun rememberShake(): (Signal) -> Unit {
 }
 
 @Composable
+internal actual fun rememberVoice(language: String): Voice {
+    val context = LocalContext.current
+    return remember(context, language) { PhoneVoice(context, language) }
+}
+
+@Composable
 internal actual fun rememberIsMotionWanted(): () -> Boolean {
     val context = LocalContext.current
     return remember(context) {

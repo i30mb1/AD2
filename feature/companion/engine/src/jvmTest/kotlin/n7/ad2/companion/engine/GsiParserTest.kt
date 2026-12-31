@@ -57,6 +57,18 @@ class GsiParserTest {
     }
 
     @Test
+    fun `buybacks of both teams`() {
+        val packet = GsiParser.parse(
+            """{"events":[
+            {"game_time":900,"event_type":"generic_event","data":"{\"type\":\"CHAT_MESSAGE_BUYBACK\",\"value\":0,\"playerid1\":7,\"playerid2\":-1,\"time\":740.5}"},
+            {"game_time":900,"event_type":"generic_event","data":"{\"type\":\"CHAT_MESSAGE_BUYBACK\",\"time\":740.5}"}]}""",
+        )!!
+
+        assertThat(packet.buybacks).containsExactly(GsiBuyback(player = 7, time = 740.5f))
+        assertThat(packet.kills).isEmpty()
+    }
+
+    @Test
     fun `levels of abilities and the talents that are taken`() {
         val packet = GsiParser.parse(
             """{"hero":{"level":16,"attributes_level":1,"smoked":true,"talent_1":false,"talent_2":true,"talent_3":true,"talent_4":false},

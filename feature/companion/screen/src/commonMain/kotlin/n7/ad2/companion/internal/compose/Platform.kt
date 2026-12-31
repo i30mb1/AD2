@@ -17,6 +17,20 @@ internal expect fun BarIcons(isLight: Boolean)
 @Composable
 internal expect fun rememberShake(): (Signal) -> Unit
 
+/** The voice of the phone. It is there between [start] and [stop]; when the phone has none for the language, it is silent. */
+internal interface Voice {
+
+    /** TalkBack or VoiceOver: it says every signal by itself. */
+    val isScreenReaderOn: Boolean
+    fun start()
+    fun say(words: String)
+    fun stop()
+}
+
+/** @param language of the words, "ru-RU" */
+@Composable
+internal expect fun rememberVoice(language: String): Voice
+
 /** False when the phone saves the battery or its owner has switched the animations off. */
 @Composable
 internal expect fun rememberIsMotionWanted(): () -> Boolean

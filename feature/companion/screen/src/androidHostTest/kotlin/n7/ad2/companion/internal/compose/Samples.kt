@@ -143,7 +143,7 @@ internal class RecordedActions : CompanionActions {
     override fun onUltimateSeen(valve: String) = record("ultimate $valve")
     override fun onJustPlayedShown() = record("shown")
     override fun onMatchOpened(matchId: String) = record("open $matchId")
-    override fun onRemindersChanged(reminders: Reminders) = record("rune ${reminders.isRuneOn} teleport ${reminders.isTeleportOn}")
+    override fun onRemindersChanged(reminders: Reminders) = record("rune ${reminders.isRuneOn} teleport ${reminders.isTeleportOn}${if (reminders.isVoiceOn) " voice" else ""}")
 
     private fun record(call: String) {
         calls += call

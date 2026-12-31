@@ -19,6 +19,7 @@ internal class CompanionStore(private val settings: Settings) {
         const val KEY_IS_RUNE_ON = "is_rune_on"
         const val KEY_IS_TELEPORT_ON = "is_teleport_on"
         const val KEY_ARE_KEYS_ON = "are_keys_on"
+        const val KEY_IS_VOICE_ON = "is_voice_on"
     }
 
     /** Goes into the file for Dota and comes back in every packet: packets of anybody else are dropped. */
@@ -51,8 +52,14 @@ internal class CompanionStore(private val settings: Settings) {
             isRuneOn = settings.boolean(KEY_IS_RUNE_ON, true),
             isTeleportOn = settings.boolean(KEY_IS_TELEPORT_ON, true),
             areKeysOn = settings.boolean(KEY_ARE_KEYS_ON, true),
+            isVoiceOn = settings.boolean(KEY_IS_VOICE_ON, false),
         )
-        set(value) = settings.put(KEY_IS_RUNE_ON to value.isRuneOn, KEY_IS_TELEPORT_ON to value.isTeleportOn, KEY_ARE_KEYS_ON to value.areKeysOn)
+        set(value) = settings.put(
+            KEY_IS_RUNE_ON to value.isRuneOn,
+            KEY_IS_TELEPORT_ON to value.isTeleportOn,
+            KEY_ARE_KEYS_ON to value.areKeysOn,
+            KEY_IS_VOICE_ON to value.isVoiceOn,
+        )
 
     /** Random enough for a password; Dota needs only letters and digits. */
     @OptIn(ExperimentalUuidApi::class)

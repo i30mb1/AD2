@@ -45,6 +45,10 @@ internal fun SettingsPage(reminders: Reminders, actions: CompanionActions, onBac
                 actions.onRemindersChanged(reminders.copy(areKeysOn = it))
             }
             Heading(stringResource(Res.string.companion_phone), 24, Modifier.padding(top = 24.dp, bottom = 6.dp))
+            Switch(Res.drawable.companion_ic_voice, stringResource(Res.string.companion_voice), stringResource(Res.string.companion_voice_text), reminders.isVoiceOn) {
+                actions.onRemindersChanged(reminders.copy(isVoiceOn = it))
+            }
+            HairLine()
             Option(Res.drawable.companion_ic_again, stringResource(Res.string.companion_connect_again), null, Modifier.tap(rowShape, onClick = actions::onConnect)) {
                 Glyph(Res.drawable.companion_ic_next, 24.dp, color = Palette.dim)
             }

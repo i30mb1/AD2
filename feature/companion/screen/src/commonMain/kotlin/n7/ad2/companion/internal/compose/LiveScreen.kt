@@ -23,7 +23,9 @@ import n7.ad2.companion.engine.Signal
 import n7.ad2.companion.internal.CompanionActions
 import n7.ad2.companion.internal.PlayedMatch
 import n7.ad2.companion.internal.Reminders
+import n7.ad2.companion.resources.*
 import n7.ad2.core.ui.BackHandler
+import org.jetbrains.compose.resources.stringResource
 
 /** What the player opens over the match, the last one is on the screen. */
 private enum class LivePage { SETTINGS, PICK, SEARCH }
@@ -99,7 +101,7 @@ internal fun LiveScreen(live: LiveState, reminders: Reminders, lastMatch: Played
             }
         }
         Crossfade(rune?.id, animationSpec = tween(ALERT_FADE, easing = EaseOut), label = "alert") { id -> if (id != null) lastRune.value?.let { RuneAlert(it, match?.hero, match?.enemies.orEmpty()) } }
-        SignalAttention(live.signal)
+        SignalAttention(live.signal, if (reminders.isVoiceOn) rememberVoice(stringResource(Res.string.companion_voice_language)) else null)
     }
 }
 

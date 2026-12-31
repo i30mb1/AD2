@@ -6,7 +6,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -17,6 +21,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
@@ -26,8 +31,11 @@ import n7.ad2.companion.engine.MatchReplay
 import n7.ad2.companion.engine.MatchStory
 import n7.ad2.companion.engine.ReplayHero
 import n7.ad2.companion.engine.ReplaySide
+import n7.ad2.companion.engine.Role
 import n7.ad2.companion.engine.StoryDeath
 import n7.ad2.companion.engine.StoryPurchase
+import n7.ad2.companion.engine.benchmarks
+import n7.ad2.companion.engine.compare
 import n7.ad2.companion.internal.CompanionState
 import n7.ad2.companion.internal.OpenReplay
 import n7.ad2.companion.resources.*
@@ -384,5 +392,90 @@ internal class MatchPageTest {
         show(story)
         fun left(text: String) = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.left
         assertThat(left(text(Res.string.companion_purchases))).isGreaterThan(left(text(Res.string.companion_deaths)) + 400)
+    }
+
+    // ---- how good it was
+
+    private val usual get() = benchmarks((state as CompanionState.Home).matches.first().summary, story)!!
+    private fun compared(role: Role) = usual.getValue(role).compare((state as CompanionState.Home).matches.first().summary)
+    private fun role(id: StringResource) = compose.onNodeWithText(text(id))
+
+    @Test
+    fun `the gold and the last hits are compared with others on the hero`() {
+        show(story)
+        role(Res.string.companion_role_core).performScrollTo().assertIsSelected()
+        val core = compared(Role.CORE)
+        val gold = compose.onNodeWithText(text(Res.string.companion_match_gold)).fetchSemanticsNode()
+        assertThat(gold.config[SemanticsProperties.Text].map { it.text }).containsExactly("500", text(Res.string.companion_match_gold), text(Res.string.companion_benchmark_more, core.gold!!)).inOrder()
+
+        role(Res.string.companion_role_support).performClick().assertIsSelected()
+        role(Res.string.companion_role_core).assertIsNotSelected()
+        val support = compared(Role.SUPPORT)
+        assertThat(support.gold).isGreaterThan(core.gold)
+        compose.onNodeWithText(text(Res.string.companion_match_gold)).assertTextContains(text(Res.string.companion_benchmark_more, support.gold!!))
+        compose.onNodeWithText(text(Res.string.companion_match_last_hits)).assertTextContains(text(Res.string.companion_benchmark_more, support.lastHits!!))
+    }
+
+    @Test
+    fun `the role of the hero is remembered for its next match`() {
+        val matches = listOf(played(LEGION, "1/2/3", true, now, story = story), played(LEGION, "4/5/6", true, now - 1, story = story), played("npc_dota_hero_axe", "7/8/9", true, now - 2, story = story))
+        state = home(matches)
+        compose.setContent { CompanionScreen(state, actions, catalog) }
+        fun open(score: String) = compose.onNodeWithText(score).performScrollTo().performClick()
+        fun back() = compose.onNodeWithContentDescription(text(Res.string.companion_back)).performClick()
+        open("1/2/3")
+        role(Res.string.companion_role_support).performScrollTo().performClick()
+        back()
+        open("4/5/6")
+        role(Res.string.companion_role_support).assertIsSelected()
+        back()
+        open("7/8/9")
+        role(Res.string.companion_role_core).assertIsSelected()
+    }
+
+    @Test
+    fun `there is nothing to compare Turbo with`() {
+        show(story.copy(isTurbo = true))
+        seen(Res.string.companion_match_gold)
+        gone(Res.string.companion_benchmark_whom)
+        gone(Res.string.companion_role_core)
+    }
+
+    @Test
+    fun `a match without its story or its end is not compared`() {
+        show(story, isWin = null)
+        gone(Res.string.companion_benchmark_whom)
+        state = home(listOf(played(LEGION, "11/4/17", isWin = true, now)))
+        compose.waitForIdle()
+        gone(Res.string.companion_benchmark_whom)
+    }
+
+    @Test
+    fun `the poorest match is not compared at all`() {
+        val match = played(LEGION, "0/9/1", isWin = false, now, story = story)
+        state = home(listOf(match.copy(summary = match.summary.copy(goldPerMinute = 100, lastHits = 10))), justPlayed = match.summary.matchId)
+        compose.setContent { CompanionScreen(state, actions, catalog) }
+        seen(Res.string.companion_match_gold)
+        gone(Res.string.companion_benchmark_whom)
+        gone(Res.string.companion_role_core)
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w320dp-h640dp-xhdpi", fontScale = 2f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `with the largest letters the roles fit a narrow phone`() {
+        show(story)
+        listOf(Res.string.companion_role_core, Res.string.companion_role_support).forEach { id ->
+            val node = compose.onNodeWithText(text(id), useUnmergedTree = true).performScrollTo()
+            val results = mutableListOf<TextLayoutResult>()
+            node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+            assertThat(results.single().lineCount).isEqualTo(1)
+            assertThat(results.single().hasVisualOverflow).isFalse()
+            // the letters of an iPhone are a little wider
+            assertThat(results.single().run { getLineRight(0) / layoutInput.constraints.maxWidth }).isLessThan(.94f)
+            val button = compose.onNodeWithText(text(id)).getUnclippedBoundsInRoot()
+            assertThat(button.bottom - button.top).isAtLeast(48.dp)
+            assertThat(button.right).isAtMost(320.dp)
+        }
     }
 }

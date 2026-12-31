@@ -59,20 +59,31 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 internal fun MatchMap(story: MatchStory, replay: MatchReplay?, playback: Playback?, catalog: Catalog, modifier: Modifier = Modifier) {
-    val words = stringResource(Res.string.companion_death_map)
-    BoxWithConstraints(modifier.aspectRatio(1f).clearAndSetSemantics { contentDescription = words }) {
-        val side = maxWidth
-        val shape = RoundedCornerShape(18.dp)
-        // quieter than in the game, the marks have to be seen first
-        Image(painterResource(Res.drawable.companion_map), null, Modifier.fillMaxSize().clip(shape).border(1.dp, Palette.hair, shape), contentScale = ContentScale.Crop, colorFilter = quiet)
+    MapPicture(story.isRadiant, modifier) { side ->
         if (replay != null && playback != null) {
             Ways(replay, playback)
             Buildings(replay, playback)
         }
         Deaths(story.deaths, playback, side)
         if (replay != null && playback != null) Faces(replay, story.deaths, playback, side, catalog)
-        val corner = if (story.isRadiant) Alignment.BottomStart else Alignment.TopEnd
+    }
+}
+
+/**
+ * The minimap of the game with the base of the player named.
+ *
+ * @param marks what is on it, by the side of the map; they are above the name of the base
+ */
+@Composable
+internal fun MapPicture(isRadiant: Boolean, modifier: Modifier = Modifier, marks: @Composable (side: Dp) -> Unit) {
+    val words = stringResource(Res.string.companion_death_map)
+    BoxWithConstraints(modifier.aspectRatio(1f).clearAndSetSemantics { contentDescription = words }) {
+        val shape = RoundedCornerShape(18.dp)
+        // quieter than in the game, the marks have to be seen first
+        Image(painterResource(Res.drawable.companion_map), null, Modifier.fillMaxSize().clip(shape).border(1.dp, Palette.hair, shape), contentScale = ContentScale.Crop, colorFilter = quiet)
+        val corner = if (isRadiant) Alignment.BottomStart else Alignment.TopEnd
         Body(stringResource(Res.string.companion_own_base), 13, Modifier.align(corner).padding(10.dp).background(Palette.base.copy(alpha = .75f), CircleShape).padding(horizontal = 10.dp, vertical = 3.dp), weight = FontWeight.Medium)
+        marks(maxWidth)
     }
 }
 
@@ -197,6 +208,10 @@ internal fun Grave(number: Int, modifier: Modifier = Modifier) {
     }
 }
 
+/** As large as fits the screen together with the [under] things that belong to the map. */
+@Composable
+internal fun mapSide(under: Dp): Dp = (windowSize.height - ROOM - under).coerceIn(MAP_LEAST, MAP_WIDTH)
+
 /** The picture is a little smaller than the map of the engine: build_map.py says by how much. */
 internal fun onPicture(place: MapShare): Offset = Offset((place.x - .5f) * MAP_OVER_PICTURE + .5f, (place.y - .5f) * MAP_OVER_PICTURE + .5f)
 
@@ -209,6 +224,11 @@ private val quiet = ColorFilter.colorMatrix(
     },
 )
 private val GRAVE = 38.dp
+private val MAP_WIDTH = 480.dp
+private val MAP_LEAST = 160.dp
+
+/** The bar of the system, the header of the page and some air. */
+private val ROOM = 100.dp
 
 private const val SMALL = .75f
 

@@ -58,6 +58,34 @@
     <string name="companion_match_length">Время</string>
     <string name="companion_match_gold">Золото в\u00a0минуту</string>
     <string name="companion_match_last_hits">Добито крипов</string>
+
+    <string name="companion_benchmark_more">больше, чем у\u00a0%1$d\u00a0из\u00a010</string>
+    <string name="companion_benchmark_whom">По\u00a0сравнению с\u00a0другими на\u00a0этом герое</string>
+    <string name="companion_role_core">Основной</string>
+    <string name="companion_role_support">Поддержка</string>
+
+    <string name="companion_habit_title">Твоя привычка</string>
+    <string name="companion_habit_open">Показать все смерти</string>
+    <string name="companion_habit_bar">Чаще всего умираешь, не\u00a0нажав Black King Bar</string>
+    <string name="companion_habit_missing">Чаще всего умираешь за\u00a0рекой, когда не\u00a0видно троих врагов</string>
+    <string name="companion_habit_alone">Чаще всего умираешь за\u00a0рекой без команды</string>
+    <string name="companion_habit_health">Чаще всего умираешь, когда долго ходишь почти без здоровья</string>
+    <string name="companion_habit_gold">Чаще всего умираешь с\u00a0кучей золота на\u00a0руках</string>
+    <string name="companion_habit_buyback">Чаще всего умираешь без золота на\u00a0выкуп</string>
+    <plurals name="companion_habit_times">
+        <item quantity="one">%1$d из\u00a0%2$d смерти</item>
+        <item quantity="few">%1$d из\u00a0%2$d смертей</item>
+        <item quantity="many">%1$d из\u00a0%2$d смертей</item>
+        <item quantity="other">%1$d из\u00a0%2$d смертей</item>
+    </plurals>
+    <string name="companion_habit_matches">По\u00a0%1$d последним матчам, которые телефон видел целиком. Без турбо.</string>
+    <string name="companion_habit_causes">Почему умираешь</string>
+    <string name="companion_habit_causes_text">У\u00a0одной смерти бывает несколько причин, а\u00a0бывает, что причина не\u00a0ясна.</string>
+    <string name="companion_habit_death_gold">На\u00a0руках было много золота</string>
+    <string name="companion_habit_map">Где умираешь</string>
+    <string name="companion_habit_radiant">За\u00a0Свет</string>
+    <string name="companion_habit_dire">За\u00a0Тьму</string>
+
     <string name="companion_next_match">На следующую игру</string>
     <string name="companion_last_match">С\u00a0прошлой игры · %1$s</string>
     <string name="companion_advice_bar">Нажимай Black King Bar в\u00a0начале драки</string>
@@ -123,6 +151,8 @@
     <string name="companion_ultimate_hint">Враг дал ульту? Нажми на\u00a0его лицо, засеку откат.</string>
     <string name="companion_ultimate_in">Ульта через %1$s</string>
     <string name="companion_ultimate_ready">Ульта снова готова</string>
+    <string name="companion_enemy_buyback">выкуп</string>
+    <string name="companion_enemy_buyback_in">Выкуп на\u00a0откате, ещё %1$s</string>
     <string name="companion_start">Купи на старт</string>
     <string name="companion_clock">Матч</string>
     <string name="companion_paused">Пауза</string>
@@ -193,4 +223,8 @@
     <string name="companion_keys">Клавиши прокачки</string>
     <string name="companion_reminder_keys">если способности в\u00a0Dota на\u00a0Q\u00a0W\u00a0E\u00a0D\u00a0F\u00a0R</string>
     <string name="companion_phone">Телефон</string>
+    <string name="companion_voice">Говорить вслух</string>
+    <string name="companion_voice_text">напомню голосом о\u00a0руне и\u00a0телепорте</string>
+    <!-- the language these texts are in, for the voice that reads them -->
+    <string name="companion_voice_language">ru-RU</string>
 </resources>

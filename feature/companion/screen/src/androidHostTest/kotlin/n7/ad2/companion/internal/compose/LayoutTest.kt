@@ -10,11 +10,14 @@ import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.WindowInsets
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -28,18 +31,23 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.Insets
 import androidx.core.view.WindowInsetsCompat
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import kotlin.math.abs
 import kotlinx.coroutines.runBlocking
+import n7.ad2.companion.engine.Enemy
 import n7.ad2.companion.internal.CompanionState
 import n7.ad2.companion.resources.Res
 import n7.ad2.companion.resources.companion_connect
 import n7.ad2.companion.resources.companion_demo
+import n7.ad2.companion.resources.companion_enemy_buyback
 import n7.ad2.companion.resources.companion_home_update
 import n7.ad2.companion.resources.companion_intro_demo
 import n7.ad2.companion.resources.companion_intro_title
 import n7.ad2.companion.resources.companion_page_text
 import n7.ad2.companion.resources.companion_settings
 import n7.ad2.companion.resources.companion_title
+import n7.ad2.companion.resources.companion_ultimate
+import n7.ad2.companion.resources.companion_ultimate_count
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.junit.Rule
@@ -227,6 +235,60 @@ class LayoutTest {
         node(Res.string.companion_intro_demo).performClick()
         assertThat(textEnd(Res.string.companion_demo)).isLessThan(place(Res.string.companion_connect).left - 33)
     }
+
+    // ---- the enemies of a match
+
+    /**
+     * Everything that can stand under the faces, in all of them at once.
+     *
+     * @param end where the plate starts on a phone that lies, the edge of the screen on the one that stands
+     */
+    private fun checkEnemies(fontScale: Float, end: Int) {
+        val heroes = listOf("zuus", "lion", "lina", "tidehunter", "enigma").map { checkNotNull(catalog.hero("npc_dota_hero_$it")) }
+        val enemies = heroes.mapIndexed { index, hero -> Enemy(hero, unseen = 120, ultimate = if (index % 2 == 0) 0 else 155, buyback = 480 - index) }
+        show(fontScale = fontScale) { CompanionScreen(live(playing.copy(enemies = enemies)), RecordedActions(), catalog) }
+
+        val faces = compose.onAllNodes(hasClickLabel(text(Res.string.companion_ultimate_count))).fetchSemanticsNodes().map { it.boundsInRoot }
+        assertThat(faces).hasSize(5)
+        assertThat(faces.map { it.top }.distinct()).hasSize(1)
+        assertThat(faces.map { it.bottom }.distinct()).hasSize(1)
+        assertThat(faces.last().right).isAtMost(end.toFloat())
+        assertThat(faces.first().bottom).isAtMost(compose.activity.resources.displayMetrics.heightPixels.toFloat())
+        faces.zipWithNext { left, right -> assertThat(left.right).isAtMost(right.left) }
+
+        val words = listOf(text(Res.string.companion_ultimate), text(Res.string.companion_enemy_buyback), "2:35", "8:00", "7:56")
+        words.forEach { word ->
+            compose.onAllNodesWithText(word, useUnmergedTree = true).fetchSemanticsNodes().also { assertThat(it).isNotEmpty() }.forEach { node ->
+                val results = mutableListOf<TextLayoutResult>()
+                node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+                val result = results.single()
+                assertWithMessage("$word is cut").that(result.multiParagraph.maxIntrinsicWidth).isAtMost(result.size.width + .5f)
+                assertWithMessage("$word is cut").that(result.isLineEllipsized(0)).isFalse()
+            }
+        }
+    }
+
+    private fun hasClickLabel(label: String) = SemanticsMatcher("the click is \"$label\"") { it.config.getOrNull(SemanticsActions.OnClick)?.label == label }
+
+    @Test
+    @Config(qualifiers = "ru-w320dp-h640dp-mdpi")
+    fun `ultimates and buybacks of five enemies fit a narrow phone`() = checkEnemies(fontScale = 1f, end = 320)
+
+    @Test
+    @Config(qualifiers = "en-w320dp-h640dp-mdpi")
+    fun `ultimates and buybacks fit a narrow phone in English`() = checkEnemies(fontScale = 1f, end = 320)
+
+    @Test
+    @Config(qualifiers = "ru-w320dp-h640dp-mdpi")
+    fun `ultimates and buybacks fit a narrow phone with the largest letters`() = checkEnemies(fontScale = 2f, end = 320)
+
+    @Test
+    @Config(qualifiers = "ru-w640dp-h320dp-land-mdpi")
+    fun `on a phone that lies the enemies do not go under the plate`() = checkEnemies(fontScale = 2f, end = 640 - 16 - 336)
+
+    @Test
+    @Config(qualifiers = "en-w640dp-h320dp-land-mdpi")
+    fun `on a phone that lies the enemies do not go under the plate in English`() = checkEnemies(fontScale = 1f, end = 640 - 16 - 336)
 
     // ---- connecting
 
