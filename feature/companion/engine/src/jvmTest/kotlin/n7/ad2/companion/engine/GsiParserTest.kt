@@ -11,7 +11,7 @@ class GsiParserTest {
             """{"auth":{"token":"key"},"provider":{"appid":570},
             "map":{"name":"start","matchid":"77","game_time":105,"clock_time":-3,"game_state":"DOTA_GAMERULES_STATE_PRE_GAME","paused":true,"win_team":"none","customgamename":"","x":1},
             "player":{"accountid":"5","activity":"playing","kills":1,"deaths":2,"assists":3,"last_hits":4,"team_name":"dire","gold":600,"gpm":7,"gold_reliable":500,"gold_unreliable":100},
-            "hero":{"id":104,"name":"npc_dota_hero_legion_commander","xpos":-7104,"ypos":-6088.5,"alive":false,"respawn_seconds":9,"buyback_cost":246,"buyback_cooldown":8,
+            "hero":{"id":104,"name":"npc_dota_hero_legion_commander","xpos":-7104,"ypos":-6088.5,"alive":false,"respawn_seconds":9,"buyback_cost":246,"buyback_cooldown":113,
               "health_percent":55,"silenced":true,"stunned":true,"hexed":true,"disarmed":true,"aghanims_scepter":true,"aghanims_shard":true},
             "items":{"slot0":{"name":"item_tango","purchaser":0},"slot1":{"name":"empty"}},
             "minimap":{"o1":{"image":"minimap_secretshop","team":5,"unitname":"","xpos":4886,"ypos":-1207}},
@@ -29,6 +29,17 @@ class GsiParserTest {
                 buildings = mapOf("radiant" to mapOf("dota_goodguys_tower1_top" to 1800)),
             ),
         )
+    }
+
+    /** Dota sends the moment of the game when the buyback is ready again, and it stays the same till the end of the match */
+    @Test
+    fun `the buyback is ready again when its moment has come`() {
+        val left = { time: Int -> GsiParser.parse("""{"map":{"game_time":$time},"hero":{"buyback_cooldown":2925}}""")!!.hero!!.buybackCooldown }
+
+        assertThat(left(2445)).isEqualTo(480)
+        assertThat(left(2675)).isEqualTo(250)
+        assertThat(left(2925)).isEqualTo(0)
+        assertThat(left(3000)).isEqualTo(0)
     }
 
     @Test

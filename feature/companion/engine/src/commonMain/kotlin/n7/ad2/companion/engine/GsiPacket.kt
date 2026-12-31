@@ -78,6 +78,7 @@ data class GsiPlayer(
     @SerialName("gold_unreliable") val unreliableGold: Int = 0,
 )
 
+/** @property buybackCooldown seconds till the buyback is ready again, 0 - it is ready */
 @Serializable
 data class GsiHero(
     val name: String? = null,
@@ -138,11 +139,12 @@ object GsiParser {
         } catch (_: SerializationException) {
             null
         } ?: return null
+        val map = root.section("map")?.read(GsiMap.serializer())
         return GsiPacket(
             token = (root.section("auth")?.get("token") as? JsonPrimitive)?.contentOrNull,
-            map = root.section("map")?.read(GsiMap.serializer())?.let { if (it.isHeroDemo) it.copy(matchId = NO_ID) else it },
+            map = map?.let { if (it.isHeroDemo) it.copy(matchId = NO_ID) else it },
             player = root.section("player")?.read(GsiPlayer.serializer()),
-            hero = root.section("hero")?.read(GsiHero.serializer()),
+            hero = root.section("hero")?.read(GsiHero.serializer())?.withCooldownLeft(map?.gameTime ?: 0),
             items = root.section("items")?.sections()?.mapValues { (_, item) -> item.read(GsiItem.serializer()) },
             minimap = root.section("minimap")?.sections()?.values?.map { it.read(GsiMark.serializer()) }.orEmpty(),
             buildings = root.section("buildings")?.sections()?.mapValues { (_, side) -> side.maxHealth() }.orEmpty(),
@@ -152,6 +154,9 @@ object GsiParser {
             kills = (root["events"] as? JsonArray)?.mapNotNull { (it as? JsonObject)?.kill() }.orEmpty(),
         )
     }
+
+    /** Dota sends the moment of the game when the buyback is ready again, and it stays there after that. */
+    private fun GsiHero.withCooldownLeft(now: Int) = copy(buybackCooldown = maxOf(0, buybackCooldown - now))
 
     private fun JsonObject.section(name: String): JsonObject? = get(name) as? JsonObject
 
