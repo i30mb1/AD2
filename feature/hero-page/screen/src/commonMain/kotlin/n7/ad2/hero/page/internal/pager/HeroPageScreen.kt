@@ -28,7 +28,14 @@ import n7.ad2.hero.page.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun HeroPageScreen(heroName: String, viewModel: HeroPageViewModel, onBack: () -> Unit, responses: HeroResponses?, isGuideFirst: Boolean) {
+internal fun HeroPageScreen(
+    heroName: String,
+    viewModel: HeroPageViewModel,
+    onBack: () -> Unit,
+    onPatch: (version: String) -> Unit,
+    responses: HeroResponses?,
+    isGuideFirst: Boolean,
+) {
     val info by viewModel.info.collectAsStateWithLifecycle()
     val guide by viewModel.guide.collectAsStateWithLifecycle()
     // without the description the banner shows only the name and the art
@@ -63,7 +70,7 @@ internal fun HeroPageScreen(heroName: String, viewModel: HeroPageViewModel, onBa
         CompositionLocalProvider(LocalBannerCollapse provides collapse) {
             HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
                 when {
-                    page == 0 -> HeroInfoScreen(info)
+                    page == 0 -> HeroInfoScreen(info, onPatch)
                     page == RESPONSES_PAGE && responses != null -> ResponsesScreen(responses)
                     else -> HeroGuideScreen(guide)
                 }

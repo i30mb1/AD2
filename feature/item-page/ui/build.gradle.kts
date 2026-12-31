@@ -13,4 +13,5 @@ dependencies {
 
     implementation(projects.feature.items.domain.api)
     implementation(projects.feature.itemPage.screen)
+    implementation(projects.feature.news.domain.api)
 }

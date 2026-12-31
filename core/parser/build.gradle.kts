@@ -15,6 +15,7 @@ application {
 // ./gradlew :core:parser:runItems -Pwiki=false            → skip the wiki, keep tips/trivia of the current files
 // ./gradlew :core:parser:runItems -Picons=refresh         → re-download every item icon from the Valve CDN
 // ./gradlew :core:parser:runItems -PdryRun=true           → only print which items are new / removed from the game
+// ./gradlew :core:parser:runPatchNames                    → numbers of the heroes, items and abilities for the patch page
 // Default test mode parses the first 3 heroes only
 
 tasks.register<JavaExec>("runHeroes") {
@@ -51,6 +52,14 @@ tasks.register<JavaExec>("runItems") {
     environment("ITEMS_WIKI", wiki)
     environment("ITEMS_ICONS", icons)
     environment("ITEMS_DRY_RUN", dryRun)
+}
+
+tasks.register<JavaExec>("runPatchNames") {
+    group = "parser"
+    description = "Write down whose numbers Valve uses in the patch notes"
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("n7.ad2.parser.patch.PatchNamesKt")
+    workingDir = rootProject.projectDir  // assetsDatabase uses user.dir — must point to repo root
 }
 
 dependencies {

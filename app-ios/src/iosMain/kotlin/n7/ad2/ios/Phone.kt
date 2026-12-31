@@ -27,14 +27,17 @@ import okio.IOException
 import okio.Path
 import okio.Path.Companion.toPath
 import platform.Foundation.NSBundle
+import platform.Foundation.NSCachesDirectory
 import platform.Foundation.NSHTTPURLResponse
 import platform.Foundation.NSLog
 import platform.Foundation.NSURL
 import platform.Foundation.NSMutableURLRequest
 import platform.Foundation.NSNumber
+import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSURLRequestUseProtocolCachePolicy
 import platform.Foundation.NSURLSession
 import platform.Foundation.NSUserDefaults
+import platform.Foundation.NSUserDomainMask
 import platform.Foundation.dataTaskWithRequest
 import platform.Foundation.setValue
 import platform.UIKit.UIActivityViewController
@@ -78,6 +81,9 @@ internal class Phone(private val window: () -> UIViewController?) : SectionsPhon
     override fun read(path: String): String = FileSystem.SYSTEM.read(file(path)) { readUtf8() }
 
     override fun has(path: String): Boolean = FileSystem.SYSTEM.exists(file(path))
+
+    // the address changes with an update of the app
+    override val cacheFolder get() = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, true).first() as String
 
     override suspend fun load(url: String, userAgent: String?): String = suspendCancellableCoroutine { answer ->
         val address = NSURL.URLWithString(url) ?: throw IOException("a broken address $url")

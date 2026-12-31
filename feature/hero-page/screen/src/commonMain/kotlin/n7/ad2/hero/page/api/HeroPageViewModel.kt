@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import n7.ad2.hero.page.internal.guides.GuideState
 import n7.ad2.hero.page.internal.guides.domain.adapter.toVOGuide
 import n7.ad2.hero.page.internal.info.InfoState
@@ -24,12 +26,17 @@ import n7.ad2.heroes.domain.usecase.GetGuideForHeroUseCase
 import n7.ad2.heroes.domain.usecase.GetHeroDescriptionUseCase
 import n7.ad2.heroes.domain.usecase.GetMatchupsUseCase
 
-/** Everything the page shows about one hero. The texts come with the app, the guide comes from the internet later or never. */
+/**
+ * Everything the page shows about one hero. The texts come with the app, the guide comes from the internet later or never.
+ *
+ * @param changedIn the newest patch when it has touched the hero, null when it has not. It may never come
+ */
 class HeroPageViewModel(
     heroName: String,
     getDescription: GetHeroDescriptionUseCase,
     getGuide: GetGuideForHeroUseCase,
     getMatchups: GetMatchupsUseCase,
+    changedIn: Flow<String?>,
     io: CoroutineDispatcher,
 ) : ViewModel() {
 
@@ -51,7 +58,13 @@ class HeroPageViewModel(
             .launchIn(viewModelScope)
 
         val description = getDescription(heroName).map { it.toVOHeroInfo() }.flowOn(io)
-        combine(description, _guide) { info, guide -> InfoState.Data(info, (guide as? GuideState.Data)?.guide, matchups.await()) }
+        // the page does not wait for the patch, and without it nothing is broken
+        val newest = changedIn.onStart { emit(null) }.catch { }
+        combine(description, _guide, newest) { info, guide, patch ->
+            // the patches the texts know are already in the list of the changes
+            val newerPatch = patch?.takeIf { version -> info.description.changes.none { it.patch == version } }
+            InfoState.Data(info, (guide as? GuideState.Data)?.guide, matchups.await(), newerPatch)
+        }
             .onEach { _info.value = it }
             .catch { error -> _info.value = InfoState.Error(error) }
             .launchIn(viewModelScope)

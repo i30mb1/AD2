@@ -1,0 +1,207 @@
+{
+ "patch_number": "7.42a",
+ "patch_name": "7.42a",
+ "patch_timestamp": 1795507200,
+ "general_notes": [
+  {
+   "title": "Глобальные механики",
+   "generic": [
+    {
+     "indent_level": 1,
+     "note": "Теперь направленные векторно способности отражаются в сторону, противоположную применению (это изменение касается способностей Walrus Kick, Nightmare и Rebound; Dead Shot уже работала таким образом)"
+    },
+    {
+     "indent_level": 1,
+     "note": "Если наносить урон нейтральным крипам, находясь под эффектом предмета Smoke of Deceit, теперь они будут пытаться сбежать"
+    }
+   ]
+  }
+ ],
+ "items": [
+  {
+   "ability_id": 1942,
+   "postfix_lines": 1,
+   "ability_notes": [
+    {
+     "indent_level": 1,
+     "note": "Sling Grenade: расход здоровья увеличен с 75 до 100"
+    }
+   ]
+  },
+  {
+   "ability_id": 160,
+   "postfix_lines": 1,
+   "ability_notes": [
+    {
+     "indent_level": 1,
+     "note": "Бонус ко всем атрибутам уменьшен с 35 до 32"
+    }
+   ]
+  },
+  {
+   "ability_id": 1951,
+   "ability_notes": [
+    {
+     "indent_level": 1,
+     "note": "Grand Call to Arms: теперь в описании верно указано, что обычное применение призывает суперкрипов, а если все вражеские казармы разрушены — мегакрипов"
+    }
+   ]
+  }
+ ],
+ "neutral_items": [
+  {
+   "ability_id": 1157,
+   "ability_notes": [
+    {
+     "indent_level": 1,
+     "note": "Bubbled Up: урон барьеру на иллюзиях усиливается увеличением урона по ним"
+    }
+   ]
+  }
+ ],
+ "heroes": [
+  {
+   "hero_id": 8,
+   "abilities": [
+    {
+     "ability_id": 1210,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Максимум эффектов увеличен с 10 до 12"
+      }
+     ]
+    },
+    {
+     "ability_id": 5029,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Расход маны уменьшен со 120 до 110"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 10,
+   "hero_notes": [
+    {
+     "indent_level": 1,
+     "note": "Некоторые способности больше не повторяются с Aghanim's Scepter",
+     "aghanims": "scepter"
+    },
+    {
+     "indent_level": 2,
+     "note": "Holy Persuasion у Chen"
+    },
+    {
+     "indent_level": 2,
+     "note": "Enchant у Enchantress"
+    },
+    {
+     "indent_level": 2,
+     "note": "Phantom Strike у Phantom Assassin"
+    },
+    {
+     "indent_level": 2,
+     "note": "Gobble Up у Snapfire"
+    },
+    {
+     "indent_level": 2,
+     "note": "Charge of Darkness у Spirit Breaker"
+    },
+    {
+     "indent_level": 2,
+     "note": "Planar Pocket у Spirit Breaker"
+    },
+    {
+     "indent_level": 2,
+     "note": "Применение портала от Fiend’s Gate у Underlord"
+    }
+   ],
+   "abilities": [
+    {
+     "ability_id": 5057,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Больше не даёт многократное применение от способности Multicast, если превратиться в Ogre Magi"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 80,
+   "hero_notes": [
+    {
+     "indent_level": 1,
+     "note": "Теперь Aghanim's Scepter, переданный от героя медведю или наоборот за пределами лавки, перезаряжается и не даёт улучшений 6 секунд",
+     "aghanims": "scepter"
+    }
+   ]
+  },
+  {
+   "hero_id": 1961,
+   "abilities": [
+    {
+     "ability_id": 1888,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Теперь герой роняет свои Divine Rapier и Gem of True Sight, прежде чем его дух укроется в медведе"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 50,
+   "hero_notes": [
+    {
+     "indent_level": 1,
+     "note": "Базовый интеллект уменьшен с 25 до 23",
+     "icon": "intelligence"
+    },
+    {
+     "indent_level": 2,
+     "note": "Урон на первом уровне уменьшился с 47–53 до 46–52",
+     "icon": "damage"
+    }
+   ],
+   "talent_notes": [
+    {
+     "indent_level": 1,
+     "note": "Талант 10 уровня: бонус к дальности применения Shadow Wave уменьшен со 125 до 100"
+    }
+   ],
+   "abilities": [
+    {
+     "ability_id": 1550,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Бонус к дальности применения и дальности разрыва связи от Aghanim's Shard уменьшен с 250/500 до 200/450",
+       "info": "Суммарная дальность применения уменьшилась с 700 до 650. Суммарная дальность разрыва связи уменьшилась с 2100 до 2050.",
+       "aghanims": "shard"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "neutral_creeps": [
+  {
+   "name": "npc_dota_neutral_radigull",
+   "localized_name": "Чайкосветица",
+   "neutral_creep_notes": [
+    {
+     "indent_level": 1,
+     "note": "Eggstremism: время до взрыва увеличено с 2 до 2,5 секунд"
+    }
+   ]
+  }
+ ],
+ "success": true
+}

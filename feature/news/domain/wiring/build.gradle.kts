@@ -6,6 +6,7 @@ plugins {
 dependencies {
     implementation(projects.feature.news.domain.impl)
 
+    implementation(projects.core.commonJvm)
     implementation(projects.core.coroutines)
     implementation(projects.core.dagger)
 

@@ -16,6 +16,7 @@ dependencies {
 
     implementation(projects.feature.heroes.domain.api)
     implementation(projects.feature.heroPage.screen)
+    implementation(projects.feature.news.domain.api)
 
     testImplementation(libs.test.junit.kotlin)
     testImplementation(libs.test.robolectric)

@@ -56,11 +56,7 @@ internal object DailyCodec {
     fun decode(text: String): DailyResult? {
         val parts = text.split(";")
         if (parts.size != 2) return null
-        val date = try {
-            LocalDate.parse(parts[0])
-        } catch (e: IllegalArgumentException) {
-            return null
-        }
+        val date = dayOrNull(parts[0]) ?: return null
         val answers = parts[1].split(",").filter { it.isNotEmpty() }.map { item ->
             val fields = item.split(":")
             if (fields.size != 2) return null

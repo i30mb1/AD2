@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
 import java.io.IOException
+import kotlin.io.path.createTempDirectory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -63,6 +64,7 @@ internal class PhoneFake(override var section: String? = null, override val lang
 
     override fun read(path: String): String = file(path).readText()
     override fun has(path: String): Boolean = file(path).exists()
+    override val cacheFolder: String = createTempDirectory().toString()
     override suspend fun load(url: String, userAgent: String?): String {
         loaded += url to userAgent
         return answer(url)

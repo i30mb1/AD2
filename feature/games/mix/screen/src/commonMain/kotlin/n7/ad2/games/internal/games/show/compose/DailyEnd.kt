@@ -1,8 +1,6 @@
 package n7.ad2.games.internal.games.show.compose
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -12,31 +10,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.absoluteValue
 import n7.ad2.core.ui.compose.AppTheme
+import n7.ad2.games.internal.compose.BigNumber
 import n7.ad2.games.internal.compose.DimColor
-import n7.ad2.games.internal.compose.LineColor
+import n7.ad2.games.internal.compose.GoldButton
+import n7.ad2.games.internal.compose.LineButton
 import n7.ad2.games.internal.compose.PlayerColors
-import n7.ad2.games.internal.compose.ShowGold
 import n7.ad2.games.internal.compose.StandingRow
 import n7.ad2.games.internal.compose.XpLine
 import n7.ad2.games.internal.compose.points
-import n7.ad2.games.internal.compose.pressClickable
 import n7.ad2.games.internal.dayTitle
 import n7.ad2.games.internal.games.show.ShowViewModel
-import n7.ad2.games.internal.paper.Ink
-import n7.ad2.games.internal.paper.InkDim
 import n7.ad2.games.resources.*
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -72,30 +64,8 @@ internal fun ColumnScope.DailyEnd(state: ShowViewModel.State, actions: ShowActio
     }
     Spacer(Modifier.height(12.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        val shape = RoundedCornerShape(12.dp)
-        Text(
-            text = stringResource(Res.string.daily_share),
-            color = Ink,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f).pressClickable(onClick = actions.onShare).clip(shape).background(ShowGold).padding(15.dp),
-        )
-        Text(
-            text = stringResource(Res.string.daily_to_games),
-            color = AppTheme.color.textColor,
-            fontSize = 15.sp,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f).pressClickable(onClick = actions.onOtherGame).clip(shape).border(1.dp, LineColor, shape).padding(15.dp),
-        )
-    }
-}
-
-@Composable
-private fun BigNumber(value: String, label: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, color = Ink, fontSize = 40.sp, fontWeight = FontWeight.ExtraBold)
-        Text(label, color = InkDim, fontSize = 13.sp)
+        GoldButton(stringResource(Res.string.daily_share), actions.onShare, Modifier.weight(1f))
+        LineButton(stringResource(Res.string.daily_to_games), actions.onOtherGame, Modifier.weight(1f))
     }
 }
 

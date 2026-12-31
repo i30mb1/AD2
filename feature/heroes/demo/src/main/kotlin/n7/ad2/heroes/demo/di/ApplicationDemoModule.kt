@@ -2,12 +2,16 @@ package n7.ad2.heroes.demo.di
 
 import android.app.Application
 import androidx.work.WorkManager
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import n7.ad2.AppInformation
 import n7.ad2.AppLocale
 import n7.ad2.app.logger.Logger
 import n7.ad2.common.application.BaseApplicationModule
 import n7.ad2.feature.heroes.ui.api.HeroesDependencies
 import n7.ad2.hero.page.api.HeroPageProvider
+import n7.ad2.items.domain.model.Patch
+import n7.ad2.items.domain.usecase.GetLatestPatchUseCase
 import n7.ad2.navigator.Navigator
 import n7.ad2.navigator.api.HeroPageApi
 
@@ -31,6 +35,12 @@ internal interface ApplicationDemoModule {
 
         @dagger.Provides
         fun provideLogger(): Logger = Logger()
+
+        // the page of a patch is not in this demo, so no hero leads to it
+        @dagger.Provides
+        fun provideGetLatestPatchUseCase(): GetLatestPatchUseCase = object : GetLatestPatchUseCase {
+            override fun invoke(): Flow<Patch> = emptyFlow()
+        }
 
         @dagger.Provides
         fun provideWorkManager(application: Application): WorkManager = WorkManager.getInstance(application)

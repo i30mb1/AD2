@@ -87,6 +87,15 @@ internal class PartyRoomLookTest {
         }
     }
 
+    @Test
+    fun `the room does not offer a game that is played alone`() {
+        room()
+
+        val words = compose.texts().map { it.words }
+        assertThat(words).contains("Инвокер")
+        assertThat(words).doesNotContain("Кто этот герой?")
+    }
+
     private fun room() {
         val session = Session(listOf(Player("me", "Me"), Player("z", "Zed")), meId = "me", lobby = Lobby(GameIds.SHOW, GameMode.VERSUS), via = Via.WIFI)
         compose.mainClock.autoAdvance = false

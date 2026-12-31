@@ -9,4 +9,23 @@
     <string name="news_article_error">Could not load the article</string>
     <string name="news_retry">Retry</string>
     <string name="news_title">News</string>
+    <string name="news_patch">Patch %1$s</string>
+    <string name="news_patch_all">All</string>
+    <string name="news_patch_heroes">Heroes</string>
+    <string name="news_patch_items">Items</string>
+    <string name="news_patch_neutral">Neutral</string>
+    <string name="news_patch_neutral_items">Neutral items</string>
+    <string name="news_patch_general">General</string>
+    <string name="news_patch_creeps">Creeps</string>
+    <string name="news_patch_talents">Talents</string>
+    <string name="news_patch_error">Could not load the patch</string>
+    <string name="news_patch_more">Read all of it</string>
+    <plurals name="news_patch_heroes_count">
+        <item quantity="one">%1$d hero</item>
+        <item quantity="other">%1$d heroes</item>
+    </plurals>
+    <plurals name="news_patch_items_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
 </resources>

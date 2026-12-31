@@ -6,4 +6,5 @@ object GameIds {
     const val MID = "mid"
     const val INVOKER = "invoker"
     const val XO = "xo"
+    const val GUESS = "guess"
 }

@@ -14,14 +14,19 @@ internal sealed class GameVO(val title: StringResource, val id: String) {
     data object Mid : GameVO(Res.string.mid, GameIds.MID)
     data object Invoker : GameVO(Res.string.invoker, GameIds.INVOKER)
     data object XO : GameVO(Res.string.xo, GameIds.XO)
+    data object Guess : GameVO(Res.string.guess, GameIds.GUESS)
 
     companion object {
-        val all: List<GameVO> get() = listOf(Show, Mid, Invoker, XO)
+        val all: List<GameVO> get() = listOf(Guess, Show, Mid, Invoker, XO)
     }
 }
 
-/** Крестики - только соло и друг против друга, остальные игры - во всех режимах */
-internal fun modesOf(gameId: String): List<GameMode> = if (gameId == GameIds.XO) listOf(GameMode.SOLO, GameMode.VERSUS) else GameMode.entries
+/** Крестики - только соло и друг против друга, герой дня - только соло, остальные игры - во всех режимах */
+internal fun modesOf(gameId: String): List<GameMode> = when (gameId) {
+    GameIds.XO -> listOf(GameMode.SOLO, GameMode.VERSUS)
+    GameIds.GUESS -> listOf(GameMode.SOLO)
+    else -> GameMode.entries
+}
 
 /** Сколько игроков вмещает игра по сети: мид и крестики - вдвоем, викторина и инвокер - вся комната */
 internal fun maxPlayersOf(gameId: String): Int = if (gameId == GameIds.MID || gameId == GameIds.XO) 2 else MAX_PLAYERS

@@ -44,11 +44,13 @@ import androidx.compose.ui.unit.sp
 import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.games.internal.data.ASSETS
 import n7.ad2.games.internal.data.GameVO
+import n7.ad2.games.internal.games.guess.GuessMark
 import n7.ad2.games.internal.games.mid.CreepType
 import n7.ad2.games.internal.games.mid.Side
 import n7.ad2.games.internal.leaderboard.FriendsRecords
 import n7.ad2.games.internal.paper.Ink
 import n7.ad2.games.internal.paper.InkDim
+import n7.ad2.games.internal.paper.InkGood
 import n7.ad2.games.internal.paper.PaperCard
 import n7.ad2.games.internal.paper.PaperCreep
 import n7.ad2.games.internal.paper.PaperEdge
@@ -88,9 +90,12 @@ internal fun LevelChip(progress: Progress, modifier: Modifier = Modifier) {
     }
 }
 
-/** A game on a big paper card: the picture, the record and the place among the friends, what it is about and how to play it */
+/**
+ * A game on a big paper card: the picture, the record and the place among the friends, what it is about and how to play it.
+ * [today] - how a daily game went today, null - not played yet or not a daily one.
+ */
 @Composable
-internal fun BigGameCard(game: GameVO, records: FriendsRecords?, tilt: Float, modifier: Modifier = Modifier, online: Boolean = true, onClick: () -> Unit) {
+internal fun BigGameCard(game: GameVO, records: FriendsRecords?, tilt: Float, modifier: Modifier = Modifier, online: Boolean = true, today: String? = null, onClick: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
     Column(
         modifier
@@ -109,6 +114,7 @@ internal fun BigGameCard(game: GameVO, records: FriendsRecords?, tilt: Float, mo
                 records?.mine?.let { Text(stringResource(Res.string.games_record_badge, it.score), color = InkDim, fontSize = 12.sp) }
             }
             Text(stringResource(game.rules()), color = InkBody, fontSize = 13.sp, lineHeight = 18.sp)
+            if (today != null) Text(today, color = InkGood, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 game.chips(online).forEach { chip ->
                     Text(chip, color = InkBody, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(ChipPaper).padding(horizontal = 8.dp, vertical = 4.dp))
@@ -274,6 +280,16 @@ private fun GameBanner(game: GameVO, modifier: Modifier) {
                     )
                 }
             }
+            is GameVO.Guess -> Row(
+                Modifier.fillMaxSize().background(Color(0xFF2F5A55)).padding(top = CardFrame),
+                horizontalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                HiddenHero(124.dp, Modifier.rotate(-4f))
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    listOf(GuessCoverRow, GuessCoverRow.map { GuessMark.RIGHT }).forEach { GuessCells(it, 20.dp) }
+                }
+            }
             else -> GameCover(game, maxHeight, Modifier.align(Alignment.Center))
         }
     }
@@ -318,11 +334,13 @@ private fun GameVO.rules(): StringResource = when (this) {
     is GameVO.Mid -> Res.string.games_rules_mid
     is GameVO.Invoker -> Res.string.games_rules_invoker
     is GameVO.XO -> Res.string.games_rules_xo
+    is GameVO.Guess -> Res.string.games_rules_guess
 }
 
 /** How a game is played: alone or against the bot, and [online] with how many */
 @Composable
 private fun GameVO.chips(online: Boolean): List<String> = when (this) {
+    is GameVO.Guess -> listOf(stringResource(Res.string.games_chip_solo), stringResource(Res.string.guess_chip_day))
     is GameVO.Mid, is GameVO.XO -> listOfNotNull(Res.string.games_chip_bot, Res.string.games_chip_duel.takeIf { online }).map { stringResource(it) }
     else -> listOfNotNull(stringResource(Res.string.games_chip_solo), if (online) stringResource(Res.string.games_chip_room, MAX_PLAYERS) else null)
 }

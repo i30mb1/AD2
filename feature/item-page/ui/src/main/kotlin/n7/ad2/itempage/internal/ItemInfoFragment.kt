@@ -13,6 +13,8 @@ import n7.ad2.core.ui.content
 import n7.ad2.itempage.api.ItemPage
 import n7.ad2.itempage.api.ItemPageDependencies
 import n7.ad2.itempage.api.itemInfoViewModel
+import n7.ad2.items.domain.model.PatchTarget
+import n7.ad2.items.domain.usecase.changing
 import n7.ad2.ktx.lazyUnsafe
 import n7.ad2.ktx.viewModel
 import n7.ad2.mediaplayer.AudioExoPlayer
@@ -42,6 +44,7 @@ internal class ItemInfoFragment : Fragment() {
             readAsset = { path -> res.getAssets(path).bufferedReader().use { it.readText() } },
             hasAsset = { path -> runCatching { res.getAssets(path).close() }.isSuccess },
             language = { appInfo.appLocale.value },
+            changedIn = dependencies.getLatestPatchUseCase.changing(PatchTarget.Item(itemName)),
             io = dependencies.dispatchersProvider.IO,
         )
     }
@@ -52,6 +55,7 @@ internal class ItemInfoFragment : Fragment() {
             onBack = { requireActivity().onBackPressedDispatcher.onBackPressed() },
             onItem = ::openItem,
             onHero = ::openHero,
+            onPatch = ::openPatch,
             onPlay = { url -> audioExoPlayer.play(url) },
             onStop = { audioExoPlayer.stop() },
         )
@@ -67,14 +71,14 @@ internal class ItemInfoFragment : Fragment() {
         }
     }
 
-    private fun openItem(key: String) {
-        getMainFragmentNavigator?.setMainFragment(getInstance(key)) {
-            addToBackStack(null)
-        }
-    }
+    private fun openItem(key: String) = open(getInstance(key))
 
-    private fun openHero(name: String) {
-        getMainFragmentNavigator?.setMainFragment(dependencies.navigator.heroPageApi.getPagerFragment(name)) {
+    private fun openHero(name: String) = open(dependencies.navigator.heroPageApi.getPagerFragment(name))
+
+    private fun openPatch(version: String) = open(dependencies.navigator.newsApi.getPatchFragment(version, itemName = itemName))
+
+    private fun open(page: Fragment) {
+        getMainFragmentNavigator?.setMainFragment(page) {
             addToBackStack(null)
         }
     }

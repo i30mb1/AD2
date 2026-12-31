@@ -45,6 +45,7 @@ internal class PartyTest {
         Truth.assertThat(Lobby("mid", GameMode.VERSUS, everyone).canStart(three)).isFalse()
         Truth.assertThat(Lobby("mid", GameMode.VERSUS, everyone).canStart(listOf(host, anna))).isTrue()
         Truth.assertThat(Lobby("xo", GameMode.COOP, everyone).canStart(listOf(host, anna))).isFalse()
+        Truth.assertThat(Lobby("guess", GameMode.VERSUS, everyone).canStart(listOf(host, anna))).isFalse()
     }
 
     @Test

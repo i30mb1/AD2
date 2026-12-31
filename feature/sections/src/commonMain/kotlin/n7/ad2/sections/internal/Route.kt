@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import n7.ad2.drawer.menu.VOMenuType
 import n7.ad2.games.room.GameMode
+import n7.ad2.items.domain.model.PatchTarget
 
 /** Has view models and something typed or scrolled of its own. */
 internal sealed interface Place
@@ -27,6 +28,9 @@ internal sealed interface Page : Place {
     data class Hero(val name: String, val isGuideFirst: Boolean = false) : Page
     data class Item(val key: String) : Page
     data class Article(val id: String) : Page
+
+    /** @param target the hero or the item it opens at */
+    data class Patch(val version: String, val target: PatchTarget? = null) : Page
     data class Match(val url: String) : Page
     data class Stream(val login: String) : Page
 

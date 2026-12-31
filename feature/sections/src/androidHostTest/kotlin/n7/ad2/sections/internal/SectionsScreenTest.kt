@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import java.io.IOException
+import n7.ad2.items.domain.model.PatchTarget
 import n7.ad2.sections.api.SectionsApp
 import n7.ad2.tournaments.domain.TournamentsData
 import org.junit.Assert.assertEquals
@@ -41,11 +42,15 @@ internal class SectionsScreenTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val phone = PhoneFake(answer = ::answer)
+    private var hasNews = false
     private val app by lazy { SectionsApp(phone) }
 
     private fun answer(url: String): String = when {
         "helix/streams" in url -> """{"data":[{"id":"1","user_login":"topson","user_name":"Topson","title":"mid only","viewer_count":321}]}"""
         "dota2.ru/esport/matches" in url -> MATCHES
+        "patchnoteslist" in url -> """{"patches":[{"patch_number":"7.43","patch_timestamp":1799000000}]}"""
+        "patchnotes?version=7.43" in url -> PATCH
+        "GetNewsForApp" in url && hasNews -> """{"appnews":{"newsitems":[{"title":"Winter is here","url":"https://steam/1","feed_type":1}]}}"""
         else -> throw IOException("no internet")
     }
 
@@ -192,6 +197,30 @@ internal class SectionsScreenTest {
     }
 
     @Test
+    fun `the newest patch is over the news and its heroes and items lead to their pages and back`() {
+        hasNews = true
+        phone.section = "news"
+        open()
+        compose.runOnUiThread { app.menu.openAtOnce() }
+        wait("1\u00a0hero, 1\u00a0item")
+        compose.onNodeWithText("Patch\u00a07.43").performClick()
+        wait("The patch made it stronger")
+        assertEquals(Page.Patch("7.43"), app.route.pages.last())
+
+        compose.onNodeWithText("Axe").performClick()
+        wait("Changed in\u00a07.43")
+        compose.onNodeWithText("Changed in\u00a07.43").performClick()
+        compose.waitForIdle()
+        assertEquals(Page.Patch("7.43", PatchTarget.Hero("Axe")), app.route.pages.last())
+
+        compose.onNodeWithText("Blink Dagger").performClick()
+        wait("2,250")
+        compose.onNodeWithText("Changed in\u00a07.43").performClick()
+        compose.waitForIdle()
+        assertEquals(Page.Patch("7.43", PatchTarget.Item("blink_dagger")), app.route.pages.last())
+    }
+
+    @Test
     fun `the matches and the streams are sections of their own`() {
         open()
         tab("Tournaments").performClick()
@@ -291,7 +320,21 @@ internal class SectionsScreenTest {
         compose.mainClock.advanceTimeBy(1_000)
         assertMenuGone()
     }
+
+    @Test
+    fun `the hero of the day is opened and named by the heroes of the app`() {
+        open()
+        compose.runOnUiThread { app.open("game/guess") }
+        wait("Who is this hero?")
+
+        compose.onNode(hasSetTextAction()).performTextInput("antima")
+        wait("Anti-Mage")
+    }
 }
+
+private const val PATCH = """{"patch_number":"7.43","patch_timestamp":1799000000,
+"heroes":[{"hero_id":2,"hero_notes":[{"indent_level":1,"note":"The patch made it stronger"}]}],
+"items":[{"ability_id":1,"ability_notes":[{"indent_level":1,"note":"It is cheaper"}]}]}"""
 
 private const val MATCHES = """
 <div class="list-match-item">

@@ -21,6 +21,7 @@ import java.io.File
 import java.io.InputStream
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import n7.ad2.AppInformation
 import n7.ad2.AppLocale
@@ -36,6 +37,9 @@ import n7.ad2.heroes.domain.model.Matchups
 import n7.ad2.heroes.domain.usecase.GetGuideForHeroUseCase
 import n7.ad2.heroes.domain.usecase.GetHeroDescriptionUseCase
 import n7.ad2.heroes.domain.usecase.GetMatchupsUseCase
+import n7.ad2.items.domain.model.Patch
+import n7.ad2.items.domain.usecase.GetLatestPatchUseCase
+import n7.ad2.navigator.Navigator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
@@ -148,5 +152,9 @@ class HeroPageFragmentTest {
         override val getMatchupsUseCase = object : GetMatchupsUseCase {
             override suspend fun invoke(heroName: String): Matchups? = null
         }
+        override val getLatestPatchUseCase = object : GetLatestPatchUseCase {
+            override fun invoke() = emptyFlow<Patch>()
+        }
+        override val navigator = Navigator.empty()
     }
 }

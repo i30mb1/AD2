@@ -40,6 +40,8 @@ import n7.ad2.games.api.PartyState
 import n7.ad2.games.api.Session
 import n7.ad2.games.internal.GamesViewModel
 import n7.ad2.games.internal.data.GameVO
+import n7.ad2.games.internal.games.guess.GuessDay
+import n7.ad2.games.internal.games.guess.GuessPlan
 import n7.ad2.games.internal.leaderboard.FriendsRecords
 import n7.ad2.games.internal.progress.Progress
 import n7.ad2.games.resources.*
@@ -84,6 +86,7 @@ internal fun GamesScreen(viewModel: GamesViewModel, openPart: () -> Float, onGam
                                 games = data.games,
                                 records = data.records,
                                 progress = data.progress,
+                                guess = data.guess,
                                 online = data.party != null,
                                 onGameClicked = onGameClicked,
                                 header = {
@@ -130,6 +133,7 @@ internal fun GamesList(
     games: List<GameVO>,
     records: Map<String, FriendsRecords>,
     progress: Progress,
+    guess: GuessDay,
     online: Boolean,
     onGameClicked: (game: GameVO) -> Unit,
     header: @Composable () -> Unit,
@@ -148,13 +152,24 @@ internal fun GamesList(
             LevelChip(progress)
         }
         header()
+        // the hero of the day stands beside the challenge of the day
+        val (daily, others) = games.partition { it is GameVO.Guess }
+        daily.forEach { game -> BigGameCard(game, records[game.id], tilt = 0f, today = guess.outcome()) { onGameClicked(game) } }
         // the records live on the cards: mine and the place among the friends met over the network
         Text(stringResource(Res.string.games_title).uppercase(), color = AppTheme.color.textSecondaryColor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.5.sp)
         // the games with a picture first, then two small cards in a row
-        val (big, small) = games.partition { it is GameVO.Show || it is GameVO.Mid }
+        val (big, small) = others.partition { it is GameVO.Show || it is GameVO.Mid }
         CardRows(big, columns = if (isWide) 2 else 1) { index, game, cell -> BigGameCard(game, records[game.id], tilt = if (index % 2 == 0) 0f else -0.4f, cell, online) { onGameClicked(game) } }
         CardRows(small, columns = 2) { index, game, cell -> SmallGameCard(game, records[game.id], tilt = if (index % 2 == 0) 0f else 0.6f, cell) { onGameClicked(game) } }
     }
+}
+
+/** How the hero of today was named, null - not yet */
+@Composable
+private fun GuessDay.outcome(): String? = when {
+    isSolved -> stringResource(Res.string.guess_card_solved, tries.size, GuessPlan.TRIES)
+    isOver -> stringResource(Res.string.guess_card_missed)
+    else -> null
 }
 
 /** From here on a large card has enough width in a half of the list */

@@ -21,6 +21,8 @@ import n7.ad2.games.api.GamesParty
 import n7.ad2.games.api.NearbyPlayer
 import n7.ad2.games.api.PartyState
 import n7.ad2.games.internal.data.GameVO
+import n7.ad2.games.internal.games.guess.GuessDay
+import n7.ad2.games.internal.games.guess.GuessStore
 import n7.ad2.games.internal.games.show.DailyResult
 import n7.ad2.games.internal.games.show.DailyStore
 import n7.ad2.games.internal.games.show.currentDay
@@ -42,6 +44,7 @@ class GamesViewModel internal constructor(
     leaderboardRepository: LeaderboardRepository,
     localPlayerProvider: LocalPlayerProvider,
     private val dailyStore: DailyStore,
+    private val guessStore: GuessStore,
     private val progressStore: ProgressStore,
     createParty: ((me: Player, scope: CoroutineScope) -> GamesParty)?,
 ) : ViewModel() {
@@ -68,11 +71,14 @@ class GamesViewModel internal constructor(
     // вызов дня: сыгран ли сегодня и серия; обновляется, когда список снова на экране
     private val daily = MutableStateFlow(dailyCard())
 
+    // герой дня: угадан ли сегодня; обновляется вместе с вызовом дня
+    private val guess = MutableStateFlow(guessStore.day(currentDay()))
+
     // уровень игрока растет после игр: обновляется, когда список снова на экране
     private val progress = MutableStateFlow(progressStore.progress())
 
     // список показываем, когда прочитаны рекорды: карточки не растут на глазах, игроки рядом подтянутся
-    internal val state: StateFlow<State> = combine(records, party?.state ?: flowOf(null), daily, progress) { records, party, daily, progress -> State.Data(GameVO.all, records, party, daily, progress) }
+    internal val state: StateFlow<State> = combine(records, party?.state ?: flowOf(null), daily, guess, progress) { records, party, daily, guess, progress -> State.Data(GameVO.all, records, party, daily, guess, progress) }
         .stateIn(viewModelScope, SharingStarted.Lazily, State.Loading)
 
     init {
@@ -86,6 +92,7 @@ class GamesViewModel internal constructor(
         party?.setVisible(visible)
         if (!visible) return
         daily.value = dailyCard()
+        guess.value = guessStore.day(currentDay())
         progress.value = progressStore.progress()
         val rematch = ActiveRoom.takeRematch() ?: return
         if (rematch.mode == GameMode.SOLO) _openGame.trySend(OpenGame(rematch.gameId, GameMode.SOLO)) else party?.rematch(rematch)
@@ -141,6 +148,6 @@ class GamesViewModel internal constructor(
     internal sealed class State {
         data object Loading : State()
 
-        data class Data(val games: List<GameVO>, val records: Map<String, FriendsRecords>, val party: PartyState?, val daily: DailyCard, val progress: Progress) : State()
+        data class Data(val games: List<GameVO>, val records: Map<String, FriendsRecords>, val party: PartyState?, val daily: DailyCard, val guess: GuessDay, val progress: Progress) : State()
     }
 }

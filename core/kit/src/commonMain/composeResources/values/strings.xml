@@ -4,4 +4,5 @@
     <string name="ui_error_title">Something went wrong</string>
     <string name="desc_clear_search">Clear search</string>
     <string name="desc_scroll_to_top">Scroll to top</string>
+    <string name="ui_changed_in">Changed in %1$s</string>
 </resources>

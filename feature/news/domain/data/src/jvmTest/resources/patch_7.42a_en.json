@@ -1,0 +1,207 @@
+{
+ "patch_number": "7.42a",
+ "patch_name": "7.42a",
+ "patch_timestamp": 1795507200,
+ "general_notes": [
+  {
+   "title": "Global Mechanics",
+   "generic": [
+    {
+     "indent_level": 1,
+     "note": "Vector-targeted abilities that are reflected will now reflect in the opposite direction of the initial cast (Walrus Kick, Nightmare, and Rebound. Dead Shot already did this)"
+    },
+    {
+     "indent_level": 1,
+     "note": "Damaging neutral creeps while under the effect of Smoke of Deceit will now make them attempt to flee"
+    }
+   ]
+  }
+ ],
+ "items": [
+  {
+   "ability_id": 1942,
+   "postfix_lines": 1,
+   "ability_notes": [
+    {
+     "indent_level": 1,
+     "note": "Sling Grenade Health Cost increased from 75 to 100"
+    }
+   ]
+  },
+  {
+   "ability_id": 160,
+   "postfix_lines": 1,
+   "ability_notes": [
+    {
+     "indent_level": 1,
+     "note": "All Attributes bonus decreased from +35 to +32"
+    }
+   ]
+  },
+  {
+   "ability_id": 1951,
+   "ability_notes": [
+    {
+     "indent_level": 1,
+     "note": "Now correctly states that it summons Super Creeps when used, and Mega Creeps when all enemy barracks are destroyed"
+    }
+   ]
+  }
+ ],
+ "neutral_items": [
+  {
+   "ability_id": 1157,
+   "ability_notes": [
+    {
+     "indent_level": 1,
+     "note": "Bubbled Up damage taken by barrier on illusions now is amplified by the illusion's incoming damage taken percentage"
+    }
+   ]
+  }
+ ],
+ "heroes": [
+  {
+   "hero_id": 8,
+   "abilities": [
+    {
+     "ability_id": 1210,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Max Stacks increased from 10 to 12"
+      }
+     ]
+    },
+    {
+     "ability_id": 5029,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Mana Cost decreased from 120 to 110"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 10,
+   "hero_notes": [
+    {
+     "indent_level": 1,
+     "note": "Aghanim's Scepter no longer triggers additional casts on certain abilities",
+     "aghanims": "scepter"
+    },
+    {
+     "indent_level": 2,
+     "note": "Chen's Holy Persuasion"
+    },
+    {
+     "indent_level": 2,
+     "note": "Enchantress' Enchant"
+    },
+    {
+     "indent_level": 2,
+     "note": "Phantom Assassin's Phantom Strike"
+    },
+    {
+     "indent_level": 2,
+     "note": "Snapfire's Gobble Up"
+    },
+    {
+     "indent_level": 2,
+     "note": "Spirit Breaker's Charge of Darkness"
+    },
+    {
+     "indent_level": 2,
+     "note": "Spirit Breaker's Planar Pocket"
+    },
+    {
+     "indent_level": 2,
+     "note": "Underlord’s Fiend’s Gate Portal"
+    }
+   ],
+   "abilities": [
+    {
+     "ability_id": 5057,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "No longer allows Morphling to Multicast when morphed into Ogre Magi"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 80,
+   "hero_notes": [
+    {
+     "indent_level": 1,
+     "note": "Moving Aghanim's Scepter from Lone Druid to Spirit Bear and vice versa puts the item on a 6s cooldown, preventing it from being used",
+     "aghanims": "scepter"
+    }
+   ]
+  },
+  {
+   "hero_id": 1961,
+   "abilities": [
+    {
+     "ability_id": 1888,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Now Lone Druid drops Everlasting items (Divine Rapier, Gem of True Sight) before his spirit is stored with the Spirit Bear"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 50,
+   "hero_notes": [
+    {
+     "indent_level": 1,
+     "note": "Base Intelligence reduced from 25 to 23",
+     "icon": "intelligence"
+    },
+    {
+     "indent_level": 2,
+     "note": "Damage at level 1 decreased from 47-53 to 46-52",
+     "icon": "damage"
+    }
+   ],
+   "talent_notes": [
+    {
+     "indent_level": 1,
+     "note": "Level 10 Talent Shadow Wave Cast Range decreased from +125 to +100"
+    }
+   ],
+   "abilities": [
+    {
+     "ability_id": 1550,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Aghanim's Shard bonus cast range and leash range decreased from 250/500 to 200/450",
+       "info": "Total Cast Range: from 700 to 650; Total Leash Range: from 2100 to 2050",
+       "aghanims": "shard"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "neutral_creeps": [
+  {
+   "name": "npc_dota_neutral_radigull",
+   "localized_name": "Radigull",
+   "neutral_creep_notes": [
+    {
+     "indent_level": 1,
+     "note": "Eggstremism Fuse Duration increased from 2s to 2.5s"
+    }
+   ]
+  }
+ ],
+ "success": true
+}

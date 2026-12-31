@@ -57,6 +57,14 @@ internal object ValveApi {
             .sortedBy { it.name }
     }
 
+    class Name(val id: Long, val key: String, val name: String)
+
+    /** What the game calls the things of [list] (herolist, itemlist, abilitylist), they lie in its [field]. */
+    fun names(list: String, field: String, locale: LocaleHeroes): List<Name> {
+        val names = getJson("$BASE_URL/$list?language=${locale.language}").path("result", "data", field) as JSONArray
+        return names.filterIsInstance<JSONObject>().map { Name((it["id"] as Number).toLong(), it["name"] as String, it["name_loc"] as String) }
+    }
+
     fun heroData(id: Long, locale: LocaleHeroes): JSONObject {
         val heroes = getJson("$BASE_URL/herodata?language=${locale.language}&hero_id=$id").path("result", "data", "heroes") as JSONArray
         return heroes.firstOrNull() as? JSONObject ?: error("no data for hero $id")

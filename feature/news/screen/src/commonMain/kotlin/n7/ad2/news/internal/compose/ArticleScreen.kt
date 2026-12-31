@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -72,7 +73,7 @@ import n7.ad2.news.resources.*
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-private val bodyColor = Color(0xFFE3E5E8)
+internal val bodyColor = Color(0xFFE3E5E8)
 private val linkColor = Color(0xFFFF6E62)
 
 /** The eyes lose the beginning of the next line when the lines are longer. */
@@ -126,7 +127,7 @@ internal fun ArticleScreen(state: ArticleViewModel.State, onBack: () -> Unit, on
                 state.isLoading -> item(key = "loading") {
                     Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { LoadingAnimation() }
                 }
-                state.isError -> item(key = "error") { ErrorBlock(onRetry) }
+                state.isError -> item(key = "error") { ErrorBlock(stringResource(Res.string.news_article_error), onRetry) }
                 else -> parts.forEachIndexed { index, part ->
                     item(key = "part-$index") { ArticlePartView(part, besideText) }
                 }
@@ -312,12 +313,12 @@ private fun ArticlePartView(part: ArticlePart, modifier: Modifier) {
 }
 
 @Composable
-private fun OpenOriginalButton(url: String, modifier: Modifier) {
+internal fun OpenOriginalButton(url: String, modifier: Modifier) {
     val uriHandler = LocalUriHandler.current
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .heightIn(min = 48.dp)
             .clip(AppTheme.shape.medium)
             .border(1.dp, AppTheme.color.primary, AppTheme.shape.medium)
             .clickable(role = Role.Button) { uriHandler.openUri(url) },
@@ -342,7 +343,7 @@ private fun OpenOriginalButton(url: String, modifier: Modifier) {
 }
 
 @Composable
-private fun ErrorBlock(onRetry: () -> Unit) {
+internal fun ErrorBlock(text: String, onRetry: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -350,7 +351,7 @@ private fun ErrorBlock(onRetry: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(text = stringResource(Res.string.news_article_error), style = AppTheme.style.H5, color = AppTheme.color.textSecondaryColor)
+        Text(text = text, style = AppTheme.style.H5, color = AppTheme.color.textSecondaryColor)
         Text(
             text = stringResource(Res.string.news_retry).uppercase(),
             style = AppTheme.style.H5,

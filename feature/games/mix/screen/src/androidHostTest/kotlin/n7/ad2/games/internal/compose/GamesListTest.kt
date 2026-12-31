@@ -44,6 +44,8 @@ import n7.ad2.games.api.PartyState
 import n7.ad2.games.api.Via
 import n7.ad2.games.internal.GamesViewModel
 import n7.ad2.games.internal.data.GameVO
+import n7.ad2.games.internal.games.guess.GuessDay
+import n7.ad2.games.internal.games.guess.GuessPlan
 import n7.ad2.games.internal.leaderboard.FriendsRecords
 import n7.ad2.games.internal.progress.Progress
 import n7.ad2.games.leaderboard.Record
@@ -67,6 +69,7 @@ internal class GamesListTest {
 
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
+    private val today = LocalDate(2026, 12, 26)
     private val player = NearbyPlayer("p", "fx-phonebig", Via.WIFI, ip = null, port = 0, deviceAddress = "aa")
 
     @Test
@@ -85,6 +88,42 @@ internal class GamesListTest {
         val (show, mid) = card("Викторина-шоу") to card("Мид")
         assertThat(mid.left).isAtLeast(show.right)
         assertThat(mid.height.value).isWithin(6f).of(show.height.value)
+    }
+
+    @Test
+    fun `the hero of the day stands right under the challenge of the day`() {
+        list()
+
+        val title = compose.onNodeWithText("Вызов дня", substring = true).getUnclippedBoundsInRoot()
+        assertThat(card("Кто этот герой?").top).isAtLeast(title.top)
+        assertThat(card("Кто этот герой?").bottom).isLessThan(compose.onNodeWithText("ИГРЫ").getUnclippedBoundsInRoot().top)
+        compose.onNodeWithText("раз в день", substring = true).assertExists()
+        assertThat(compose.texts().map { it.words }.filter { "егодня" in it }).isEmpty()
+    }
+
+    @Test
+    @Config(qualifiers = PAD)
+    fun `on a wide screen the hero of the day has the row of its own`() {
+        list()
+
+        assertThat(card("Кто этот герой?").width.value).isWithin(3f).of(1050f - 32f)
+        assertThat(card("Мид").left).isAtLeast(card("Викторина-шоу").right)
+    }
+
+    @Test
+    fun `the card tells how the hero of today was named`() {
+        val hidden = GuessPlan.hero(today)
+        val others = GuessPlan.heroes.filter { it != hidden }
+        list(guess = GuessDay(today, others.take(3) + hidden))
+
+        assertThat(compose.texts().map { it.words.replace('\u00a0', ' ') }).contains("Сегодня угадан: попытка 4 из 8")
+    }
+
+    @Test
+    fun `the card tells that the hero of today was not named`() {
+        list(guess = GuessDay(today, GuessPlan.heroes.filter { it != GuessPlan.hero(today) }.take(8)))
+
+        assertThat(compose.texts().map { it.words }).contains("Сегодня не угадан")
     }
 
     @Test
@@ -275,7 +314,7 @@ internal class GamesListTest {
             Box(Modifier.layout { measurable, constraints ->
                 val list = measurable.measure(constraints.copy(maxHeight = constraints.maxHeight - top, minHeight = 0))
                 layout(list.width, list.height) { list.place(0, top) }
-            }) { GamesList(games, emptyMap(), Progress(0), online = false, onGameClicked = {}, header = {}) }
+            }) { GamesList(games, emptyMap(), Progress(0), GuessDay(today), online = false, onGameClicked = {}, header = {}) }
         }
         val built = reads
         assertThat(built).isGreaterThan(0)
@@ -298,16 +337,17 @@ internal class GamesListTest {
 
     private fun screen(): Bitmap = compose.onRoot().captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)
 
-    private fun list(party: PartyState? = null) = show {
+    private fun list(party: PartyState? = null, guess: GuessDay = GuessDay(today)) = show {
         GamesList(
             games = GameVO.all,
             records = emptyMap(),
             progress = Progress(0),
+            guess = guess,
             online = party != null,
             onGameClicked = {},
             header = {
                 if (party != null) NearbyCard(party, onPlay = {}, onHelp = {})
-                DailyCard(GamesViewModel.DailyCard(LocalDate(2026, 12, 26), result = null, streak = 0), online = party != null, onClick = {})
+                DailyCard(GamesViewModel.DailyCard(today, result = null, streak = 0), online = party != null, onClick = {})
             },
         )
     }

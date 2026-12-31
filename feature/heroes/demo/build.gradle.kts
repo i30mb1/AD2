@@ -41,6 +41,7 @@ dependencies {
     implementation(projects.feature.heroes.domain.impl)
     implementation(projects.feature.heroes.domain.wiring)
     implementation(projects.feature.heroPage.ui)
+    implementation(projects.feature.news.domain.api)
 
     ksp(libs.daggerAnnotation)
 }

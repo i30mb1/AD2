@@ -1,6 +1,10 @@
 package n7.ad2.games.internal.compose
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
@@ -13,6 +17,19 @@ internal val isLying: Boolean
 /** The width of the window in dp */
 internal val windowWidth: Dp
     @Composable get() = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+
+/** The height of the window in dp, the keyboard does not take a part of it */
+internal val windowHeight: Dp
+    @Composable get() = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+
+/** The keyboard of the phone covers a part of the window */
+internal val isKeyboardOpen: Boolean
+    @Composable get() {
+        val keyboard = WindowInsets.ime
+        val density = LocalDensity.current
+        // it slides in by many frames, the screen changes once
+        return remember(keyboard, density) { derivedStateOf { keyboard.getBottom(density) > 0 } }.value
+    }
 
 /** A small phone that stands, with the text made large: the pictures give their place to the words */
 internal val isTight: Boolean

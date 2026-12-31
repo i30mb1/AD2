@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import n7.ad2.android.findDependencies
+import n7.ad2.android.getMainFragmentNavigator
 import n7.ad2.core.ui.content
 import n7.ad2.hero.page.api.HeroPage
 import n7.ad2.hero.page.api.HeroPageDependencies
@@ -17,6 +18,8 @@ import n7.ad2.hero.page.internal.responses.ResponseRingtone
 import n7.ad2.hero.page.internal.responses.ResponseSound
 import n7.ad2.hero.page.internal.responses.RingtoneTargets
 import n7.ad2.hero.page.internal.responses.SavedResponses
+import n7.ad2.items.domain.model.PatchTarget
+import n7.ad2.items.domain.usecase.changing
 import n7.ad2.ktx.lazyUnsafe
 import n7.ad2.ktx.viewModel
 
@@ -33,7 +36,14 @@ class HeroPageFragment : Fragment() {
     private val viewModel: HeroPageViewModel by viewModel {
         val dependencies: HeroPageDependencies = findDependencies()
         dependencies.logger.log("HeroInfoLoaded", mapOf("Hero" to heroName))
-        HeroPageViewModel(heroName, dependencies.getHeroDescriptionUseCase, dependencies.getGuideForHeroUseCase, dependencies.getMatchupsUseCase, dependencies.dispatchersProvider.IO)
+        HeroPageViewModel(
+            heroName = heroName,
+            getDescription = dependencies.getHeroDescriptionUseCase,
+            getGuide = dependencies.getGuideForHeroUseCase,
+            getMatchups = dependencies.getMatchupsUseCase,
+            changedIn = dependencies.getLatestPatchUseCase.changing(PatchTarget.Hero(heroName)),
+            io = dependencies.dispatchersProvider.IO,
+        )
     }
     private val responsesViewModel: ResponsesViewModel by viewModel {
         // the view model lives longer than the fragment and must not hold it
@@ -61,8 +71,16 @@ class HeroPageFragment : Fragment() {
             heroName = heroName,
             viewModel = viewModel,
             onBack = { requireActivity().onBackPressedDispatcher.onBackPressed() },
+            onPatch = ::openPatch,
             responses = responses,
         )
+    }
+
+    private fun openPatch(version: String) {
+        val navigator = findDependencies<HeroPageDependencies>().navigator
+        getMainFragmentNavigator?.setMainFragment(navigator.newsApi.getPatchFragment(version, heroName = heroName)) {
+            addToBackStack(null)
+        }
     }
 
     override fun onResume() {

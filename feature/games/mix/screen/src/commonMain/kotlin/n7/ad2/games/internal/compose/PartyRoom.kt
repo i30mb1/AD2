@@ -91,7 +91,8 @@ private val DashColor = Color(0xFF6B5F53)
 internal fun PartyRoom(session: Session, games: List<GameVO>, myAddress: String?, actions: RoomActions, modifier: Modifier = Modifier) {
     var inviting by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = inviting) { inviting = false }
-    val game = games.firstOrNull { it.id == session.lobby.gameId }
+    val shared = remember(games) { games.filter { it.modes != listOf(GameMode.SOLO) } }
+    val game = shared.firstOrNull { it.id == session.lobby.gameId }
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().navigationBarsPadding().padding(horizontal = 16.dp)) {
             Column(
@@ -105,7 +106,7 @@ internal fun PartyRoom(session: Session, games: List<GameVO>, myAddress: String?
                 AnimatedContent(targetState = game, contentKey = { it?.id }, transitionSpec = { stageChange() }, label = "picked") { picked ->
                     if (picked != null) PickedGame(picked, session, actions.onPick) else NoGame(session)
                 }
-                if (session.isHost) OtherGames(games.filter { it != game }, session, actions.onPick)
+                if (session.isHost) OtherGames(shared.filter { it != game }, session, actions.onPick)
             }
             Bottom(session, game, actions)
         }
@@ -414,6 +415,7 @@ private fun GameVO.about(): StringResource = when (this) {
     is GameVO.Mid -> Res.string.party_about_mid
     is GameVO.Invoker -> Res.string.party_about_invoker
     is GameVO.XO -> Res.string.party_about_xo
+    is GameVO.Guess -> Res.string.games_rules_guess
 }
 
 /** Versus is head to head for two and «who scores more» for more */

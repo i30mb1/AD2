@@ -221,3 +221,32 @@ private fun OtherGameButton(onClick: () -> Unit, modifier: Modifier) = Text(
 )
 
 private val TwoButtons = 480.dp
+
+/** A number of the result of a day on paper */
+@Composable
+internal fun BigNumber(value: String, label: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, color = Ink, fontSize = 40.sp, fontWeight = FontWeight.ExtraBold)
+        Text(label, color = InkDim, fontSize = 13.sp)
+    }
+}
+
+/** What the end of a daily game asks for first: to share it */
+@Composable
+internal fun GoldButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) = Text(
+    text = text,
+    color = Ink,
+    fontSize = 15.sp,
+    fontWeight = FontWeight.Bold,
+    textAlign = TextAlign.Center,
+    modifier = modifier.pressClickable(onClick = onClick).clip(RoundedCornerShape(12.dp)).background(ShowGold).padding(15.dp),
+)
+
+@Composable
+internal fun LineButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) = Text(
+    text = text,
+    color = AppTheme.color.textColor,
+    fontSize = 15.sp,
+    textAlign = TextAlign.Center,
+    modifier = modifier.pressClickable(onClick = onClick).clip(RoundedCornerShape(12.dp)).border(1.dp, LineColor, RoundedCornerShape(12.dp)).padding(15.dp),
+)

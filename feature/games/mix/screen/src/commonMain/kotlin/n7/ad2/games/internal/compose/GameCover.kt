@@ -3,8 +3,10 @@ package n7.ad2.games.internal.compose
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -35,9 +37,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import n7.ad2.games.internal.data.ASSETS
 import n7.ad2.games.internal.data.GameVO
+import n7.ad2.games.internal.games.guess.GuessMark
 import n7.ad2.games.internal.games.mid.CreepType
 import n7.ad2.games.internal.games.mid.Side
 import n7.ad2.games.internal.paper.Ink
+import n7.ad2.games.internal.paper.InkBad
+import n7.ad2.games.internal.paper.InkGood
 import n7.ad2.games.internal.paper.PaperCard
 import n7.ad2.games.internal.paper.PaperCreep
 import n7.ad2.games.internal.paper.PaperEdge
@@ -60,6 +65,7 @@ internal fun GameCover(game: GameVO, size: Dp, modifier: Modifier = Modifier, sh
             is GameVO.Mid -> MidCover(size)
             is GameVO.Invoker -> InvokerCover(size)
             is GameVO.XO -> XoCover()
+            is GameVO.Guess -> HiddenHero(size, Modifier.align(Alignment.Center))
         }
     }
 }
@@ -164,6 +170,35 @@ private fun DrawScope.drawMark(cross: Boolean, topLeft: Offset, side: Float, str
         drawCircle(Color(0xFFFF8A80), side / 2, topLeft + Offset(side / 2, side / 2), style = Stroke(stroke))
     }
 }
+
+/** A portrait on paper that is too dark to know the hero, [width] with the paper around it */
+@Composable
+internal fun HiddenHero(width: Dp, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(width * 0.08f)
+    Box(modifier.size(width, width * 0.6f).clip(shape).background(PaperEdge).padding(width * 0.03f), contentAlignment = Alignment.Center) {
+        Asset("heroes/juggernaut/full.webp", Modifier.fillMaxSize().clip(RoundedCornerShape(width * 0.06f)))
+        Box(Modifier.fillMaxSize().clip(RoundedCornerShape(width * 0.06f)).background(Color(0xD9101820)))
+        Badge(text = "?", modifier = Modifier.fillMaxSize(), size = width * 0.4f, color = GoldColor)
+    }
+}
+
+/** The cells of a try without their words, a [cell] wide each */
+@Composable
+internal fun GuessCells(marks: List<GuessMark>, cell: Dp, modifier: Modifier = Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(cell * 0.18f)) {
+        marks.forEach { Box(Modifier.size(cell).clip(RoundedCornerShape(cell * 0.22f)).background(it.paint)) }
+    }
+}
+
+internal val GuessCoverRow = listOf(GuessMark.RIGHT, GuessMark.WRONG, GuessMark.PARTLY, GuessMark.RIGHT, GuessMark.WRONG)
+
+/** The paint of a cell; a mark or an arrow in it says the same without the color */
+internal val GuessMark.paint: Color
+    get() = when (this) {
+        GuessMark.RIGHT -> InkGood
+        GuessMark.PARTLY -> ShowGold
+        GuessMark.WRONG, GuessMark.HIGHER, GuessMark.LOWER -> InkBad
+    }
 
 @Composable
 private fun Asset(path: String, modifier: Modifier) {

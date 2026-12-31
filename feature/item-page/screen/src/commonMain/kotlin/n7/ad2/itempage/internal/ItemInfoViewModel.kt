@@ -2,6 +2,7 @@ package n7.ad2.itempage.internal
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,6 +17,7 @@ class ItemInfoViewModel internal constructor(
     private val getItemInfoUseCase: GetItemInfoUseCase,
     private val language: () -> String,
     private val itemName: String,
+    changedIn: Flow<String?>,
 ) : ViewModel() {
 
     internal sealed interface State {
@@ -31,7 +33,16 @@ class ItemInfoViewModel internal constructor(
     private val _playingUrl = MutableStateFlow<String?>(null)
     internal val playingUrl: StateFlow<String?> = _playingUrl.asStateFlow()
 
+    /** The newest patch when it has touched the item, null until it is known. */
+    private val _changedIn = MutableStateFlow<String?>(null)
+    internal val changedIn: StateFlow<String?> = _changedIn.asStateFlow()
+
     init {
+        changedIn
+            .onEach { version -> _changedIn.value = version }
+            // the page is whole without it
+            .catch { }
+            .launchIn(viewModelScope)
         load()
     }
 

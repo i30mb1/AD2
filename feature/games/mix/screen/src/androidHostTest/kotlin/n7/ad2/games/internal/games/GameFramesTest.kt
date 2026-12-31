@@ -13,6 +13,7 @@ import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.games.api.Games
 import n7.ad2.games.internal.GamesViewModel
 import n7.ad2.games.internal.data.MapSettings
+import n7.ad2.games.internal.games.guess.GuessStore
 import n7.ad2.games.internal.games.invoker.InvokerRun
 import n7.ad2.games.internal.games.invoker.InvokerViewModel
 import n7.ad2.games.internal.games.invoker.compose.InvokerActions
@@ -80,7 +81,7 @@ class GameFramesTest {
             override fun localPlayer() = Player("me", "Me")
         }
         // no play over the network
-        val viewModel = GamesViewModel(SettingsRecords(MapSettings()), me, DailyStore(MapSettings()), ProgressStore(MapSettings()), createParty = null)
+        val viewModel = GamesViewModel(SettingsRecords(MapSettings()), me, DailyStore(MapSettings()), GuessStore(MapSettings()), ProgressStore(MapSettings()), createParty = null)
 
         cheapFrames(from = 0) { Games(viewModel, openPart = { openPart.floatValue }, onGame = { _, _ -> }, onDaily = {}) }
 

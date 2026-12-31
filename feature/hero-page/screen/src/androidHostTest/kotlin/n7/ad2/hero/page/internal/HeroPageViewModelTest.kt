@@ -4,6 +4,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -16,6 +17,7 @@ import n7.ad2.heroes.domain.model.Guide
 import n7.ad2.heroes.domain.model.HeroDescription
 import n7.ad2.heroes.domain.model.Matchup
 import n7.ad2.heroes.domain.model.Matchups
+import n7.ad2.heroes.domain.model.PatchChange
 import n7.ad2.heroes.domain.usecase.GetGuideForHeroUseCase
 import n7.ad2.heroes.domain.usecase.GetHeroDescriptionUseCase
 import n7.ad2.heroes.domain.usecase.GetMatchupsUseCase
@@ -45,6 +47,7 @@ class HeroPageViewModelTest {
         guides: Flow<List<Guide>>,
         description: Flow<HeroDescription> = flowOf(HeroDescription(name = "Axe")),
         matchups: Matchups? = Matchups("2026-12-24", 50.0, listOf(enemy), emptyList()),
+        changedIn: Flow<String> = emptyFlow(),
     ) = HeroPageViewModel(
         heroName = "Axe",
         getDescription = object : GetHeroDescriptionUseCase { override fun invoke(name: String) = description },
@@ -55,6 +58,7 @@ class HeroPageViewModelTest {
                 return matchups
             }
         },
+        changedIn = changedIn,
         io = Dispatchers.Unconfined,
     )
 
@@ -103,6 +107,30 @@ class HeroPageViewModelTest {
 
     @Test
     fun `a hero newer than the numbers has no enemies`() = assertNull(viewModel(flowOf(emptyList()), matchups = null).data.matchups)
+
+    private val heroOf742 = flowOf(HeroDescription(name = "Axe", changes = listOf(PatchChange("7.42", 0, emptyList(), emptyList(), emptyList()))))
+
+    @Test
+    fun `a patch newer than the page is told about, whenever it comes`() {
+        val internet = CompletableDeferred<String>()
+        val viewModel = viewModel(flowOf(emptyList()), heroOf742, changedIn = flow { emit(internet.await()) })
+        assertNull(viewModel.data.newerPatch)
+
+        internet.complete("7.43")
+
+        assertEquals("7.43", viewModel.data.newerPatch)
+    }
+
+    /** Its changes are already in the list of the page. */
+    @Test
+    fun `a patch the page knows is not told about`() = assertNull(viewModel(flowOf(emptyList()), heroOf742, changedIn = flowOf("7.42")).data.newerPatch)
+
+    @Test
+    fun `a patch that did not come breaks nothing`() {
+        val viewModel = viewModel(flowOf(emptyList()), changedIn = flow { throw IllegalStateException("no internet") })
+        assertEquals("Axe", viewModel.data.info.description.name)
+        assertNull(viewModel.data.newerPatch)
+    }
 
     @Test
     fun `a description that is not there is an error`() {

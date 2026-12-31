@@ -14,6 +14,8 @@ import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.hero.page.api.HeroPage
@@ -39,15 +41,18 @@ class HeroPageTest {
 
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    private fun show() {
+    private val patches = mutableListOf<String>()
+
+    private fun show(changedIn: Flow<String> = emptyFlow()) {
         val viewModel = HeroPageViewModel(
             heroName = "Axe",
             getDescription = object : GetHeroDescriptionUseCase { override fun invoke(name: String) = flowOf(HeroDescription(name = "Axe")) },
             getGuide = object : GetGuideForHeroUseCase { override fun invoke(name: String) = flowOf(emptyList<Guide>()) },
             getMatchups = object : GetMatchupsUseCase { override suspend fun invoke(heroName: String): Matchups? = null },
+            changedIn = changedIn,
             io = Dispatchers.Unconfined,
         )
-        compose.setContent { AppTheme(isDarkTheme = true) { HeroPage("Axe", viewModel, onBack = {}) } }
+        compose.setContent { AppTheme(isDarkTheme = true) { HeroPage("Axe", viewModel, onBack = {}, onPatch = { patches += it }) } }
     }
 
     @Test
@@ -58,6 +63,13 @@ class HeroPageTest {
         compose.onNode(isSelectable() and hasText("Guides")).performClick()
 
         compose.onNodeWithText("The guide is not loaded yet", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a newer patch leads to its page`() {
+        show(changedIn = flowOf("7.43"))
+        compose.onNodeWithText("Changed in\u00a07.43").performClick()
+        assertEquals(listOf("7.43"), patches)
     }
 
     @Test

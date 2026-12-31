@@ -20,6 +20,7 @@ import n7.ad2.heroes.domain.usecase.GetHeroesUseCase
 import n7.ad2.items.domain.ItemsData
 import n7.ad2.news.api.newsFeedViewModel
 import n7.ad2.news.domain.NewsData
+import n7.ad2.news.domain.PatchesData
 import n7.ad2.sections.internal.Page
 import n7.ad2.sections.internal.PageStores
 import n7.ad2.sections.internal.Route
@@ -63,6 +64,9 @@ interface SectionsPhone {
     fun read(path: String): String
 
     fun has(path: String): Boolean
+
+    /** What can be loaded again is kept there, the phone may clean it. */
+    val cacheFolder: String
 
     /**
      * The text behind an address, it fails when there is none.
@@ -108,6 +112,7 @@ class SectionsApp(internal val phone: SectionsPhone) {
     internal val heroes = HeroesData(phone::read, { phone.load(it) }, { phone.language }, phone.io, phone::log)
     internal val items = ItemsData(phone::read, phone.io)
     internal val news = NewsData({ phone.load(it) }, phone.io)
+    internal val patches = PatchesData({ phone.load(it) }, phone::read, phone::has, "${phone.cacheFolder}/patches", { phone.language }, phone.io)
     internal val tournaments = TournamentsData({ phone.load(it, TournamentsData.USER_AGENT) }, phone.io)
     internal val streams = Streams(phone.streams, phone.io)
 
@@ -130,8 +135,8 @@ class SectionsApp(internal val phone: SectionsPhone) {
     }
 
     /**
-     * What the scripts of iosApp look at, without the menu: "companion", "hero/Axe", "hero/Axe/guide", "item/blink_dagger", "game/xo", "stream/monstercat" or
-     * "match/https://dota2.ru/…". An empty one is the section itself.
+     * What the scripts of iosApp look at, without the menu: "companion", "hero/Axe", "hero/Axe/guide", "item/blink_dagger", "patch/7.42a", "game/xo",
+     * "stream/monstercat" or "match/https://dota2.ru/…". An empty one is the section itself.
      */
     fun open(page: String) {
         menu.openAtOnce()
@@ -140,6 +145,7 @@ class SectionsApp(internal val phone: SectionsPhone) {
             "companion" -> openCard(VOMenuType.COMPANION)
             "hero" -> route.open(Page.Hero(name.substringBefore('/'), isGuideFirst = name.endsWith("/guide")))
             "item" -> route.open(Page.Item(name))
+            "patch" -> route.open(Page.Patch(name))
             "game" -> route.openGame(name, GameMode.SOLO)
             "stream" -> route.open(Page.Stream(name))
             "match" -> route.open(Page.Match(name))

@@ -35,6 +35,14 @@ class FittingLettersTest {
     @Test
     fun `two lines are filled before the letters are made smaller`() = assertEquals(20.sp, show("Keeper of the Light", width = 120, lines = 2).layoutInput.style.fontSize)
 
+    /** The long explanations of a patch are folded: without it the iPhone has no way to read them to the end. */
+    @Test
+    fun `it is known that a text has more lines than are shown`() {
+        val table = List(30) { "Level $it" }.joinToString("\n")
+        assertTrue(show(table, width = 120, lines = 4).isCut())
+        assertFalse(show("Level 1", width = 120, lines = 4).isCut())
+    }
+
     private fun show(text: String, width: Int, lines: Int = 1): TextLayoutResult {
         var shown: TextLayoutResult? = null
         val scene = ImageComposeScene(400, 200, Density(1f)) {

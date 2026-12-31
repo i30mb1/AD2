@@ -22,8 +22,11 @@ import n7.ad2.ktx.viewModel
 import n7.ad2.news.api.NewsList
 import n7.ad2.news.api.NewsPosts
 import n7.ad2.news.api.NewsVO
+import n7.ad2.news.api.latestPatchViewModel
+import n7.ad2.news.internal.LatestPatchViewModel
 import n7.ad2.news.ui.api.NewsDependencies
 import n7.ad2.news.ui.internal.screen.article.ArticleFragment
+import n7.ad2.news.ui.internal.screen.patch.PatchFragment
 
 internal class NewsFragment @JvmOverloads constructor(override var dependenciesMap: DependenciesMap = emptyMap()) :
     Fragment(),
@@ -35,6 +38,8 @@ internal class NewsFragment @JvmOverloads constructor(override var dependenciesM
         NewsViewModel(database, NewsRemoteMediator(database, dependencies.preference, dependencies.logger, dependencies.getNewsUseCase))
     }
 
+    private val patchViewModel: LatestPatchViewModel by viewModel { latestPatchViewModel(dependencies.getLatestPatchUseCase) }
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View = content {
         val filter by viewModel.filter.collectAsStateWithLifecycle()
         val news = viewModel.news.collectAsLazyPagingItems()
@@ -44,12 +49,16 @@ internal class NewsFragment @JvmOverloads constructor(override var dependenciesM
             filter = filter,
             onFilter = viewModel::setFilter,
             onPost = ::onNewsClicked,
+            patch = patchViewModel,
+            onPatch = { version -> open(PatchFragment.getInstance(version)) },
             openPart = { openPart.value },
         )
     }
 
-    private fun onNewsClicked(id: String) {
-        getMainFragmentNavigator?.setMainFragment(ArticleFragment.getInstance(newsID = id.toInt())) {
+    private fun onNewsClicked(id: String) = open(ArticleFragment.getInstance(newsID = id.toInt()))
+
+    private fun open(page: Fragment) {
+        getMainFragmentNavigator?.setMainFragment(page) {
             addToBackStack(null)
         }
     }

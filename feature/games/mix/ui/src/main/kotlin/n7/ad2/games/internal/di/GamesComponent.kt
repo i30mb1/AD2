@@ -3,6 +3,7 @@ package n7.ad2.games.internal.di
 import n7.ad2.feature.games.xo.wiring.XoModule
 import n7.ad2.games.api.GamesDependencies
 import n7.ad2.games.internal.GamesFragment
+import n7.ad2.games.internal.games.guess.GuessFragment
 import n7.ad2.games.internal.games.invoker.InvokerFragment
 import n7.ad2.games.internal.games.mid.MidFragment
 import n7.ad2.games.internal.games.show.ShowFragment
@@ -31,4 +32,5 @@ internal interface GamesComponent {
     fun inject(invokerFragment: InvokerFragment)
     fun inject(showFragment: ShowFragment)
     fun inject(xoFragment: XoFragment)
+    fun inject(guessFragment: GuessFragment)
 }

@@ -13,13 +13,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.Icon
 import androidx.compose.material.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -27,9 +31,12 @@ import androidx.compose.ui.unit.sp
 import n7.ad2.core.ui.Picture
 import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.news.api.NewsVO
+import n7.ad2.news.internal.PatchCard
 import n7.ad2.news.internal.pictureAddress
 import n7.ad2.news.resources.*
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 internal const val IMAGE_RATIO = 16f / 9f
 private val pressColor = Color(0xFF64B5F6)
@@ -138,6 +145,34 @@ internal fun NewsItem(item: NewsVO, onPost: (id: String) -> Unit, modifier: Modi
                 )
             }
         }
+    }
+}
+
+/** The newest patch: when it came out and how much it has touched. */
+@Composable
+internal fun PatchCardItem(patch: PatchCard, onPatch: (version: String) -> Unit) {
+    val heroes = if (patch.heroes > 0) pluralStringResource(Res.plurals.news_patch_heroes_count, patch.heroes, patch.heroes) else null
+    val items = if (patch.items > 0) pluralStringResource(Res.plurals.news_patch_items_count, patch.items, patch.items) else null
+    val touched = listOfNotNull(heroes, items).joinToString()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(AppTheme.shape.medium)
+            .background(AppTheme.color.surface)
+            .clickable(role = Role.Button) { onPatch(patch.version) }
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(text = stringResource(Res.string.news_patch, patch.version), fontSize = 18.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold, color = AppTheme.color.textColor)
+            Text(
+                text = listOf(patch.date, touched).filter { it.isNotEmpty() }.joinToString(" · "),
+                style = AppTheme.style.body,
+                lineHeight = 17.sp,
+                color = AppTheme.color.textSecondaryColor,
+            )
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = AppTheme.color.primary, modifier = Modifier.size(24.dp))
     }
 }
 

@@ -23,6 +23,7 @@ import n7.ad2.games.api.GameIds
 import n7.ad2.games.api.Games
 import n7.ad2.games.api.GamesFactory
 import n7.ad2.games.internal.di.DaggerGamesComponent
+import n7.ad2.games.internal.games.guess.GuessFragment
 import n7.ad2.games.internal.games.invoker.InvokerFragment
 import n7.ad2.games.internal.games.mid.MidFragment
 import n7.ad2.games.internal.games.show.ShowFragment
@@ -79,6 +80,7 @@ internal class GamesFragment @JvmOverloads constructor(override var dependencies
         GameIds.MID -> MidFragment.getInstance(mode)
         GameIds.INVOKER -> InvokerFragment.getInstance(mode)
         GameIds.XO -> XoFragment.getInstance(mode)
+        GameIds.GUESS -> GuessFragment()
         else -> ShowFragment.getInstance(mode)
     }
 

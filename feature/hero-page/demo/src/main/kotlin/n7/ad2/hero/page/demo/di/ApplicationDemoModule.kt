@@ -1,9 +1,13 @@
 package n7.ad2.hero.page.demo.di
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import n7.ad2.AppInformation
 import n7.ad2.AppLocale
 import n7.ad2.app.logger.Logger
 import n7.ad2.common.application.BaseApplicationModule
+import n7.ad2.items.domain.model.Patch
+import n7.ad2.items.domain.usecase.GetLatestPatchUseCase
 import n7.ad2.navigator.Navigator
 
 @dagger.Module(
@@ -20,6 +24,12 @@ internal interface ApplicationDemoModule {
 
         @dagger.Provides
         fun provideLogger(): Logger = Logger()
+
+        // the page of a patch is not in this demo, so no hero leads to it
+        @dagger.Provides
+        fun provideGetLatestPatchUseCase(): GetLatestPatchUseCase = object : GetLatestPatchUseCase {
+            override fun invoke(): Flow<Patch> = emptyFlow()
+        }
 
         @dagger.Provides
         fun provideAppInformation(): AppInformation = object : AppInformation {

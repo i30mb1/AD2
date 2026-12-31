@@ -1,0 +1,90 @@
+{
+ "patch_number": "7.40b",
+ "patch_name": "7.40b",
+ "patch_timestamp": 1766476800,
+ "items": [],
+ "heroes": [
+  {
+   "hero_id": 6,
+   "subsections": [
+    {
+     "title": "Sidestep",
+     "style": "hero_facet",
+     "facet": "drow_ranger_sidestep",
+     "facet_icon": "multi_arrow",
+     "facet_color": "Blue1",
+     "abilities": [
+      {
+       "ability_id": 343,
+       "ability_notes": [
+        {
+         "indent_level": 1,
+         "note": "Замедление передвижения владельца увеличено с 25% до 35%"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "hero_notes": [
+    {
+     "indent_level": 1,
+     "note": "Прирост ловкости уменьшен с 2,9 до 2,8",
+     "icon": "agility"
+    }
+   ],
+   "talent_notes": [
+    {
+     "indent_level": 1,
+     "note": "Талант 10 уровня: уменьшение расхода маны на Frost Arrows ослаблено с 25% до 18%"
+    }
+   ],
+   "abilities": [
+    {
+     "ability_id": 1121,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Перезарядка увеличена с 20 до 25 секунд"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "hero_id": 14,
+   "subsections": [
+    {
+     "title": "Fresh Meat",
+     "style": "hero_facet",
+     "facet": "pudge_fresh_meat",
+     "facet_icon": "meat",
+     "facet_color": "Red0",
+     "abilities": [
+      {
+       "ability_id": 5077,
+       "ability_notes": [
+        {
+         "indent_level": 1,
+         "note": "Увеличение силы ослаблено с 2/4/6 до 2/3/4"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "abilities": [
+    {
+     "ability_id": 5075,
+     "ability_notes": [
+      {
+       "indent_level": 1,
+       "note": "Расход маны увеличен со 110 до 120"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "success": true
+}

@@ -14,6 +14,9 @@ import kotlinx.coroutines.flow.Flow
 import n7.ad2.games.internal.GamesViewModel
 import n7.ad2.games.internal.compose.GamesScreen
 import n7.ad2.games.internal.dayTitle
+import n7.ad2.games.internal.games.guess.GuessViewModel
+import n7.ad2.games.internal.games.guess.compose.GuessActions
+import n7.ad2.games.internal.games.guess.compose.GuessScreen
 import n7.ad2.games.internal.games.invoker.InvokerViewModel
 import n7.ad2.games.internal.games.invoker.compose.InvokerActions
 import n7.ad2.games.internal.games.invoker.compose.InvokerScreen
@@ -108,6 +111,24 @@ fun Mid(viewModel: MidViewModel, onExit: () -> Unit) {
                 onOtherGame = viewModel::otherGame,
             )
         },
+    )
+}
+
+/**
+ * «Кто этот герой?»: the hero of the day and the training after it.
+ *
+ * @param onExit back to the list of the games
+ * @param onShare the result of the day goes to any chat as text with squares
+ */
+@Composable
+fun Guess(viewModel: GuessViewModel, onExit: () -> Unit, onShare: (text: String) -> Unit) {
+    val state = viewModel.state.collectAsState().value
+    val shareTitle = stringResource(Res.string.guess_share_title, dayTitle(state.date))
+    val share by rememberUpdatedState({ onShare(viewModel.shareText(shareTitle)) })
+    val exit by rememberUpdatedState(onExit)
+    GuessScreen(
+        state = state,
+        actions = remember(viewModel) { GuessActions(onGuess = viewModel::guess, onTrain = viewModel::train, onShare = { share() }, onExit = { exit() }) },
     )
 }
 

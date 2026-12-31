@@ -9,4 +9,27 @@
     <string name="news_article_error">Не получилось загрузить статью</string>
     <string name="news_retry">Повторить</string>
     <string name="news_title">Новости</string>
+    <string name="news_patch">Патч %1$s</string>
+    <string name="news_patch_all">Всё</string>
+    <string name="news_patch_heroes">Герои</string>
+    <string name="news_patch_items">Предметы</string>
+    <string name="news_patch_neutral">Нейтральные</string>
+    <string name="news_patch_neutral_items">Нейтральные предметы</string>
+    <string name="news_patch_general">Общее</string>
+    <string name="news_patch_creeps">Крипы</string>
+    <string name="news_patch_talents">Таланты</string>
+    <string name="news_patch_error">Не получилось загрузить патч</string>
+    <string name="news_patch_more">Прочитать целиком</string>
+    <plurals name="news_patch_heroes_count">
+        <item quantity="one">%1$d герой</item>
+        <item quantity="few">%1$d героя</item>
+        <item quantity="many">%1$d героев</item>
+        <item quantity="other">%1$d героя</item>
+    </plurals>
+    <plurals name="news_patch_items_count">
+        <item quantity="one">%1$d предмет</item>
+        <item quantity="few">%1$d предмета</item>
+        <item quantity="many">%1$d предметов</item>
+        <item quantity="other">%1$d предмета</item>
+    </plurals>
 </resources>

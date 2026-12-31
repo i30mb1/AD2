@@ -82,6 +82,7 @@ import n7.ad2.core.ui.compose.view.ErrorScreen
 import n7.ad2.core.ui.compose.view.FittingLetters
 import n7.ad2.core.ui.compose.view.LoadingScreen
 import n7.ad2.core.ui.compose.view.NumberText
+import n7.ad2.core.ui.compose.view.PatchLine
 import n7.ad2.core.ui.compose.view.SectionTitle
 import n7.ad2.core.ui.compose.view.StatusBarScrim
 import n7.ad2.core.ui.compose.view.StyleKit
@@ -136,12 +137,14 @@ internal fun ItemPageScreen(
     onItemClicked: (key: String) -> Unit,
     onHeroClicked: (name: String) -> Unit,
     onPlayClicked: (url: String) -> Unit,
+    changedIn: String? = null,
+    onPatchClicked: (version: String) -> Unit = {},
 ) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val sides = sides(maxWidth)
     when (state) {
         is ItemInfoViewModel.State.Loading -> WithBack(sides, onBackClicked) { LoadingScreen() }
         is ItemInfoViewModel.State.Error -> WithBack(sides, onBackClicked) { ErrorScreen(state.error, onRetryClicked) }
-        is ItemInfoViewModel.State.Content -> ItemPage(state.page, sides, playingUrl, onBackClicked, onItemClicked, onHeroClicked, onPlayClicked)
+        is ItemInfoViewModel.State.Content -> ItemPage(state.page, sides, playingUrl, onBackClicked, onItemClicked, onHeroClicked, onPlayClicked, changedIn, onPatchClicked)
     }
 }
 
@@ -174,6 +177,8 @@ private fun ItemPage(
     onItemClicked: (key: String) -> Unit,
     onHeroClicked: (name: String) -> Unit,
     onPlayClicked: (url: String) -> Unit,
+    changedIn: String?,
+    onPatchClicked: (version: String) -> Unit,
 ) {
     val insetsBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val listState = rememberLazyListState()
@@ -187,6 +192,7 @@ private fun ItemPage(
         ) {
             // the header and the related items reach the edges of the screen, the rest stands between the sides
             item(key = "header") { Header(page, sides, onBackClicked) }
+            if (changedIn != null) part("patch", sides) { PatchLine(changedIn, onClick = { onPatchClicked(changedIn) }, Modifier.padding(horizontal = 12.dp)) }
             if (page.bonuses.isNotEmpty()) part("bonuses", sides) { Bonuses(page.bonuses) }
             page.recipe?.let { recipe -> part("recipe", sides) { Recipe(recipe, page, onItemClicked) } }
             if (page.upgrades.isNotEmpty()) part("upgrades", sides) { Upgrades(page.upgrades, onItemClicked) }

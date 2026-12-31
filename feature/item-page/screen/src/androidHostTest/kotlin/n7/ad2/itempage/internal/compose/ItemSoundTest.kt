@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.itempage.api.ItemPage
@@ -44,10 +45,11 @@ internal class ItemSoundTest {
             readAsset = { """{"name":"Black King Bar","abilities":[{"abilityName":"Active: Avatar","audioUrl":"avatar.mp3"}]}""" },
             hasAsset = { false },
             language = { "en" },
+            changedIn = emptyFlow(),
             io = Dispatchers.Unconfined,
         )
         compose.setContent {
-            AppTheme(isDarkTheme = true) { ItemPage(viewModel, onBack = {}, onItem = {}, onHero = {}, onPlay = { player += "play $it" }, onStop = { player += "stop" }) }
+            AppTheme(isDarkTheme = true) { ItemPage(viewModel, onBack = {}, onItem = {}, onHero = {}, onPatch = {}, onPlay = { player += "play $it" }, onStop = { player += "stop" }) }
         }
         compose.waitForIdle()
         compose.onNode(hasScrollAction()).performScrollToNode(hasContentDescription("Play the sound"))

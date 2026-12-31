@@ -20,6 +20,7 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.lifecycle.Lifecycle
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.hero.page.api.HeroPage
@@ -84,10 +85,11 @@ class ResponsesTabTest {
             getDescription = object : GetHeroDescriptionUseCase { override fun invoke(name: String) = flowOf(HeroDescription(name = "Axe")) },
             getGuide = object : GetGuideForHeroUseCase { override fun invoke(name: String) = flowOf(emptyList<Guide>()) },
             getMatchups = object : GetMatchupsUseCase { override suspend fun invoke(heroName: String): Matchups? = null },
+            changedIn = emptyFlow(),
             io = Dispatchers.Unconfined,
         )
         val responses = HeroResponses(ResponsesViewModel("Axe", "en", { lines }, { true }, Files, Dispatchers.Unconfined), phone) { Text("Set ${it.title}") }
-        compose.setContent { AppTheme(isDarkTheme = true) { HeroPage("Axe", page, onBack = {}, responses = responses) } }
+        compose.setContent { AppTheme(isDarkTheme = true) { HeroPage("Axe", page, onBack = {}, onPatch = {}, responses = responses) } }
         tab("Sounds").performClick()
     }
 

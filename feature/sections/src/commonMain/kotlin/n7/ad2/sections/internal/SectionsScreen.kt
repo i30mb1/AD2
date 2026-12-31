@@ -43,6 +43,7 @@ import n7.ad2.feature.heroes.ui.api.Heroes
 import n7.ad2.feature.heroes.ui.api.heroesViewModel
 import n7.ad2.games.api.GameIds
 import n7.ad2.games.api.Games
+import n7.ad2.games.api.Guess
 import n7.ad2.games.api.Invoker
 import n7.ad2.games.api.Mid
 import n7.ad2.games.api.Show
@@ -57,10 +58,15 @@ import n7.ad2.itempage.api.ItemPage
 import n7.ad2.itempage.api.itemInfoViewModel
 import n7.ad2.items.api.Items
 import n7.ad2.items.api.itemsViewModel
+import n7.ad2.items.domain.model.PatchTarget
 import n7.ad2.items.domain.usecase.UpdateItemViewedForItemUseCase
+import n7.ad2.items.domain.usecase.changing
 import n7.ad2.news.api.ArticlePage
 import n7.ad2.news.api.NewsList
+import n7.ad2.news.api.PatchPage
 import n7.ad2.news.api.articleViewModel
+import n7.ad2.news.api.latestPatchViewModel
+import n7.ad2.news.api.patchViewModel
 import n7.ad2.sections.api.DeviceUsage
 import n7.ad2.sections.api.SectionsApp
 import n7.ad2.streams.api.StreamPage
@@ -92,7 +98,7 @@ internal fun SectionsScreen(app: SectionsApp, match: @Composable (onBack: () -> 
                     Page.MyMatch -> currentMatch(app.route::back)
                     is Page.Stream -> Stream(app, page)
                     // the picture of their header reaches the edges, the text beside the camera is their own care
-                    is Page.Item, is Page.Article, is Page.Match -> OpenedPage(app, page)
+                    is Page.Item, is Page.Article, is Page.Patch, is Page.Match -> OpenedPage(app, page)
                     else -> BesideCutouts { OpenedPage(app, page) }
                 }
             }
@@ -159,7 +165,13 @@ private fun SectionContent(app: SectionsApp, section: Section) {
     when (section) {
         Section.HEROES -> Heroes(viewModel { heroesViewModel(app.heroes.getListedHeroes, OpenedHeroes, app.phone.io, app.phone::log) }, onHero = { route.open(Page.Hero(it)) }, openPart)
         Section.ITEMS -> Items(viewModel { itemsViewModel(app.items.getListedItems, OpenedItems, app.phone.io, app.phone::log) }, onItem = { route.open(Page.Item(it)) }, openPart)
-        Section.NEWS -> NewsList(app.feed, onPost = { route.open(Page.Article(it)) }, openPart)
+        Section.NEWS -> NewsList(
+            viewModel = app.feed,
+            onPost = { route.open(Page.Article(it)) },
+            patch = viewModel { latestPatchViewModel(app.patches.getLatestPatch) },
+            onPatch = { route.open(Page.Patch(it)) },
+            openPart = openPart,
+        )
         Section.TOURNAMENTS -> MatchesPage(viewModel { tournamentsViewModel(app.tournaments::loadMatches) }, onMatch = { route.open(Page.Match(it)) }, openPart)
         Section.STREAMS -> StreamsList(viewModel { app.streams.listViewModel() }, onStream = { route.open(Page.Stream(it)) }, openPart)
         Section.GAMES -> Games(
@@ -179,8 +191,9 @@ private fun OpenedPage(app: SectionsApp, page: Page) {
         Page.Menu, Page.MyMatch, is Page.Stream -> Unit
         is Page.Hero -> HeroPage(
             heroName = page.name,
-            viewModel = viewModel { HeroPageViewModel(page.name, app.heroes.getDescription, app.heroes.getGuide, app.heroes.getMatchups, phone.io) },
+            viewModel = viewModel { HeroPageViewModel(page.name, app.heroes.getDescription, app.heroes.getGuide, app.heroes.getMatchups, app.patches.getLatestPatch.changing(PatchTarget.Hero(page.name)), phone.io) },
             onBack = route::back,
+            onPatch = { route.open(Page.Patch(it, PatchTarget.Hero(page.name))) },
             responses = HeroResponses(
                 viewModel { ResponsesViewModel(page.name, phone.language, phone::read, phone::has, phone.responseFiles, phone.io) },
                 phone.responsesPhone,
@@ -188,23 +201,34 @@ private fun OpenedPage(app: SectionsApp, page: Page) {
             isGuideFirst = page.isGuideFirst,
         )
         is Page.Item -> {
-            val viewModel = viewModel { itemInfoViewModel(page.key, app.items.getListedItems, phone::read, phone::has, { phone.language }, phone.io) }
+            val viewModel = viewModel {
+                val changedIn = app.patches.getLatestPatch.changing(PatchTarget.Item(page.key))
+                itemInfoViewModel(page.key, app.items.getListedItems, phone::read, phone::has, { phone.language }, changedIn, phone.io)
+            }
             DisposableEffect(viewModel) { onDispose { phone.stop() } }
             ItemPage(
                 viewModel = viewModel,
                 onBack = route::back,
                 onItem = { route.open(Page.Item(it)) },
                 onHero = { route.open(Page.Hero(it)) },
+                onPatch = { route.open(Page.Patch(it, PatchTarget.Item(page.key))) },
                 onPlay = { url -> phone.play(url, viewModel::onEndPlaying) },
                 onStop = phone::stop,
             )
         }
         is Page.Article -> ArticlePage(viewModel { articleViewModel({ app.feed.post(page.id) }, app.news.getArticle) }, onBack = route::back)
+        is Page.Patch -> PatchPage(
+            viewModel = viewModel { patchViewModel(page.version, page.target, app.patches.getPatches, app.patches.getPatch) },
+            onBack = route::back,
+            onHero = { route.open(Page.Hero(it)) },
+            onItem = { route.open(Page.Item(it)) },
+        )
         is Page.Match -> MatchPage(viewModel { matchViewModel { app.tournaments.loadMatch(page.url) } }, onBack = route::back, onChannel = { route.open(Page.Stream(it)) })
         is Page.Game -> when (page.id) {
             GameIds.XO -> Xo(viewModel { app.games.xo(page.mode) }, route::back)
             GameIds.INVOKER -> Invoker(viewModel { app.games.invoker(page.mode) }, route::back)
             GameIds.MID -> Mid(viewModel { app.games.mid(page.mode) }, route::back)
+            GameIds.GUESS -> Guess(viewModel { app.games.guess() }, route::back, phone::share)
             else -> Show(viewModel { app.games.show(page.mode, page.isDaily) }, route::back, phone::share, online = app.games.isOnline)
         }
     }

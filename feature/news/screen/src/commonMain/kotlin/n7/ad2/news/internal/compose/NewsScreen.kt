@@ -1,6 +1,7 @@
 package n7.ad2.news.internal.compose
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -24,6 +25,7 @@ import n7.ad2.core.ui.compose.view.StatusBarScrim
 import n7.ad2.core.ui.compose.view.rememberMenuPadding
 import n7.ad2.news.api.NewsFilter
 import n7.ad2.news.api.NewsPosts
+import n7.ad2.news.internal.PatchCard
 import n7.ad2.news.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -32,8 +34,21 @@ private const val JUMP_INDEX = 20
 /** Wider rows are a short text and an empty tail. */
 private val WIDEST_LIST = 840.dp
 
+/**
+ * @param patch the newest one, null while it is not known
+ * @param error stands in the place of the posts
+ */
 @Composable
-internal fun NewsScreen(posts: NewsPosts, filter: NewsFilter, onFilter: (filter: NewsFilter) -> Unit, onPost: (id: String) -> Unit, openPart: () -> Float) {
+internal fun NewsScreen(
+    posts: NewsPosts,
+    filter: NewsFilter,
+    onFilter: (filter: NewsFilter) -> Unit,
+    onPost: (id: String) -> Unit,
+    openPart: () -> Float,
+    patch: PatchCard? = null,
+    onPatch: (version: String) -> Unit = {},
+    error: (@Composable () -> Unit)? = null,
+) {
     val state = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val isFiltersScrolledAway by remember { derivedStateOf { state.firstVisibleItemIndex > 0 } }
@@ -48,11 +63,16 @@ internal fun NewsScreen(posts: NewsPosts, filter: NewsFilter, onFilter: (filter:
             contentPadding = rememberMenuPadding(openPart, side),
         ) {
             item(key = "filters") {
-                Filters(selected = filter, onSelect = { selected ->
-                    onFilter(selected)
-                    scope.launch { state.scrollToItem(0) }
-                })
+                // the card is a part of the first item: it comes later than the posts and must not move them under a finger
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Filters(selected = filter, onSelect = { selected ->
+                        onFilter(selected)
+                        scope.launch { state.scrollToItem(0) }
+                    })
+                    if (patch != null) PatchCardItem(patch, onPatch)
+                }
             }
+            if (error != null) item(key = "error") { Box(Modifier.padding(top = 32.dp)) { error() } }
             items(posts.count) { index: Int ->
                 val item = posts[index] ?: return@items
                 if (index == 0) FeaturedNewsItem(item, isBeside, onPost) else NewsItem(item, onPost)

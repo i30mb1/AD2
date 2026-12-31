@@ -1,7 +1,6 @@
 package n7.ad2.games.internal.games.show
 
 import android.content.Context
-import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -14,6 +13,7 @@ import n7.ad2.core.ui.content
 import n7.ad2.games.api.GamesFactory
 import n7.ad2.games.api.Show
 import n7.ad2.games.internal.di.DaggerGamesComponent
+import n7.ad2.games.internal.games.shareResult
 import n7.ad2.games.room.GameMode
 import n7.ad2.ktx.viewModel
 
@@ -38,11 +38,6 @@ internal class ShowFragment : Fragment() {
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View = content {
-        Show(viewModel, onExit = { parentFragmentManager.popBackStack() }, onShare = ::share, online = gamesFactory.isOnline)
-    }
-
-    private fun share(text: String) {
-        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-        startActivity(Intent.createChooser(send, null))
+        Show(viewModel, onExit = { parentFragmentManager.popBackStack() }, onShare = ::shareResult, online = gamesFactory.isOnline)
     }
 }

@@ -24,9 +24,10 @@ data class FittingLetters(private val smallest: TextUnit, private val largest: T
         }
         return fitting.sp
     }
-
-    private fun TextLayoutResult.isCut(): Boolean = hasVisualOverflow || lineCount > 0 && isLineEllipsized(lineCount - 1)
 }
+
+/** There is more of the text than is shown. Only Android tells it by the last line, the iPhone by the lines that have no place. */
+fun TextLayoutResult.isCut(): Boolean = hasVisualOverflow || lineCount > 0 && isLineEllipsized(lineCount - 1)
 
 /** In sp: the eye does not see a smaller one. */
 private const val STEP = 0.25f

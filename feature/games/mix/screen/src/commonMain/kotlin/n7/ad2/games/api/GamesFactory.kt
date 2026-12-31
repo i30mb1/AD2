@@ -4,6 +4,9 @@ import kotlinx.coroutines.CoroutineDispatcher
 import n7.ad2.games.internal.GamesViewModel
 import n7.ad2.games.internal.data.Assets
 import n7.ad2.games.internal.data.Settings
+import n7.ad2.games.internal.games.guess.GetGuessHeroUseCase
+import n7.ad2.games.internal.games.guess.GuessStore
+import n7.ad2.games.internal.games.guess.GuessViewModel
 import n7.ad2.games.internal.games.invoker.InvokerViewModel
 import n7.ad2.games.internal.games.mid.GetMidHeroesUseCase
 import n7.ad2.games.internal.games.mid.MidViewModel
@@ -52,6 +55,7 @@ class GamesFactory internal constructor(
         leaderboardRepository,
         localPlayerProvider,
         dailyStore(),
+        guessStore(),
         progressStore(),
         createParty = network?.let { createNetwork ->
             { me, scope ->
@@ -81,7 +85,19 @@ class GamesFactory internal constructor(
         localPlayerProvider = localPlayerProvider,
     )
 
+    fun guess() = GuessViewModel(
+        getHeroes = getHeroes,
+        getGuessHero = GetGuessHeroUseCase(getHeroDescription),
+        store = guessStore(),
+        leaderboardSync = leaderboardSync,
+        leaderboardRepository = leaderboardRepository,
+        progressStore = progressStore(),
+        localPlayerProvider = localPlayerProvider,
+    )
+
     private fun dailyStore() = DailyStore(settings(DailyStore.FILE))
+
+    private fun guessStore() = GuessStore(settings(GuessStore.FILE))
 
     private fun progressStore() = ProgressStore(settings(ProgressStore.FILE))
 }

@@ -46,6 +46,7 @@ import n7.ad2.core.ui.BackHandler
 import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.core.ui.compose.view.ErrorScreen
 import n7.ad2.core.ui.compose.view.LoadingAnimation
+import n7.ad2.core.ui.compose.view.PatchLine
 import n7.ad2.core.ui.compose.view.SectionTitle
 import n7.ad2.core.ui.compose.view.StyleKit
 import n7.ad2.hero.page.api.foldsHeroBanner
@@ -85,17 +86,21 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 internal sealed interface InfoState {
-    /** [guide] arrives later from the internet, without it the page simply has no items. */
-    data class Data(val info: VOHeroInfo, val guide: VOGuide?, val matchups: VOMatchups?) : InfoState
+    /**
+     * [guide] arrives later from the internet, without it the page simply has no items.
+     *
+     * @param newerPatch the patch that has changed the hero after the texts of the page were written
+     */
+    data class Data(val info: VOHeroInfo, val guide: VOGuide?, val matchups: VOMatchups?, val newerPatch: String? = null) : InfoState
     data class Error(val error: Throwable) : InfoState
     data object Loading : InfoState
 }
 
 @Composable
-internal fun HeroInfoScreen(state: InfoState) = when (state) {
+internal fun HeroInfoScreen(state: InfoState, onPatch: (version: String) -> Unit) = when (state) {
     InfoState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingAnimation() }
     is InfoState.Error -> ErrorScreen(error = state.error)
-    is InfoState.Data -> HeroInfoContent(state.info, state.guide, state.matchups)
+    is InfoState.Data -> HeroInfoContent(state.info, state.guide, state.matchups, state.newerPatch, onPatch)
 }
 
 /**
@@ -105,7 +110,7 @@ internal fun HeroInfoScreen(state: InfoState) = when (state) {
  */
 @OptIn(ExperimentalMaterialApi::class)
 @Composable
-internal fun HeroInfoContent(info: VOHeroInfo, guide: VOGuide?, matchups: VOMatchups?) {
+internal fun HeroInfoContent(info: VOHeroInfo, guide: VOGuide?, matchups: VOMatchups?, newerPatch: String? = null, onPatch: (version: String) -> Unit = {}) {
     val rows = info.rows(hasMatchups = matchups != null)
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(ModalBottomSheetValue.Hidden, skipHalfExpanded = true)
@@ -154,6 +159,8 @@ internal fun HeroInfoContent(info: VOHeroInfo, guide: VOGuide?, matchups: VOMatc
             info = info,
             guide = guide,
             matchups = matchups,
+            newerPatch = newerPatch,
+            onPatch = onPatch,
             rows = rows,
             level = level,
             onLevelChange = { level = it },
@@ -172,6 +179,8 @@ private fun InfoPage(
     info: VOHeroInfo,
     guide: VOGuide?,
     matchups: VOMatchups?,
+    newerPatch: String?,
+    onPatch: (version: String) -> Unit,
     rows: List<InfoRow>,
     level: Int,
     onLevelChange: (Int) -> Unit,
@@ -191,6 +200,8 @@ private fun InfoPage(
             .verticalScroll(rememberScrollState())
             .padding(top = 6.dp, bottom = bottomInset + 16.dp),
     ) {
+        // the numbers under it may be old already
+        if (newerPatch != null) PatchLine(newerPatch, onClick = { onPatch(newerPatch) }, Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 10.dp))
         HeroNumbersCard(description, level, onLevelChange)
 
         Heading(stringResource(Res.string.info_abilities))
