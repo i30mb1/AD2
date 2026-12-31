@@ -1,108 +1,92 @@
 package n7.ad2.macrobenchmark
 
+import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.benchmark.macro.junit4.BaselineProfileRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Generates baseline profile for the main application flow
+ * Walks through what people open most. A page that did not open fails the test: a profile without it would look fine and help less.
+ *
+ * The emulator speaks English, so the pages are found by the English texts. Nothing here waits for the network: with it the profile
+ * would depend on whose computer it is taken on. So the news are opened, but their feed is not scrolled.
  */
 @RunWith(AndroidJUnit4::class)
 class BaselineProfileGenerator {
 
     @get:Rule
-    val baselineProfileRule = BaselineProfileRule()
+    val rule = BaselineProfileRule()
+
+    /** Only the start goes into the startup profile: the first dex has room for little more. */
+    @Test
+    fun start() = rule.collect(packageName = targetPackage, includeInStartupProfile = true) {
+        startApp()
+    }
 
     @Test
-    fun generateMainFlowBaselineProfile() {
-        baselineProfileRule.collect(packageName = "n7.ad2.benchmark") {
-            // Start main activity and wait for it to load
-            startActivityAndWait()
+    fun pages() = rule.collect(packageName = targetPackage) {
+        startApp()
+        openPage(card = "Axe", sign = By.text("Guides"))
+        scrollPage()
+        goBack()
+        openWide()
+        scrollPage()
+        goBack()
 
-            // Wait for splash screen to disappear and main content to load
-            device.wait(Until.hasObject(By.pkg("n7.ad2.benchmark")), 15_000)
+        openSection("Items")
+        openPage(card = "Clarity", sign = By.text("PROPERTIES"))
+        scrollPage()
+        goBack()
+        scrollPage()
 
-            // Wait for app to fully initialize
-            device.waitForIdle(3_000)
-
-            // Look for any recyclerview (more generic approach)
-            var foundInteraction = false
-
-            // Try to find menu recyclerview
-            val menuRecyclerView = device.wait(
-                Until.findObject(By.res("rv_menu")),
-                3_000,
-            )
-
-            if (menuRecyclerView != null) {
-                // Scroll through main menu to trigger loading
-                menuRecyclerView.fling(Direction.DOWN)
-                device.waitForIdle(1_000)
-                menuRecyclerView.fling(Direction.UP)
-                device.waitForIdle(1_000)
-                foundInteraction = true
-            }
-
-            // If menu not found, look for any recyclerview
-            if (!foundInteraction) {
-                val anyRecyclerView = device.findObjects(By.clazz("androidx.recyclerview.widget.RecyclerView"))
-                if (anyRecyclerView.isNotEmpty()) {
-                    anyRecyclerView.first().fling(Direction.DOWN)
-                    device.waitForIdle(1_000)
-                    foundInteraction = true
-                }
-            }
-
-            // Try generic interactions to warm up the app
-            if (!foundInteraction) {
-                // Swipe gestures to trigger UI interactions
-                val displayWidth = device.displayWidth
-                val displayHeight = device.displayHeight
-
-                // Horizontal swipe
-                device.swipe(
-                    displayWidth / 4,
-                    displayHeight / 2,
-                    displayWidth * 3 / 4,
-                    displayHeight / 2,
-                    10,
-                )
-                device.waitForIdle(1_000)
-
-                // Vertical swipe
-                device.swipe(
-                    displayWidth / 2,
-                    displayHeight * 3 / 4,
-                    displayWidth / 2,
-                    displayHeight / 4,
-                    10,
-                )
-                device.waitForIdle(1_000)
-            }
-
-            // Try to find settings button with different approaches
-            val settingsButton = device.findObject(By.res("iv_settings"))
-                ?: device.findObject(By.desc("Settings"))
-                ?: device.findObject(By.textContains("Settings"))
-
-            if (settingsButton != null) {
-                try {
-                    settingsButton.click()
-                    device.waitForIdle(2_000)
-                    device.pressBack()
-                    device.waitForIdle(1_000)
-                } catch (e: Exception) {
-                    // Ignore click failures
-                }
-            }
-
-            // Additional warm-up interactions
-            device.waitForIdle(2_000)
-        }
+        openSection("News")
+        find(By.text("Press"))
     }
+
+    private fun MacrobenchmarkScope.startApp() {
+        pressHome()
+        startActivityAndWait()
+        find(By.text("Axe"))
+    }
+
+    private fun MacrobenchmarkScope.openSection(title: String) {
+        find(By.text(title)).click()
+        device.waitForIdle()
+    }
+
+    private fun MacrobenchmarkScope.openPage(card: String, sign: BySelector) {
+        find(By.text(card)).click()
+        find(sign)
+    }
+
+    /** The section lies beside the menu, a swipe puts it over the whole screen. */
+    private fun MacrobenchmarkScope.openWide() {
+        val y = device.displayHeight / 2
+        device.swipe(device.displayWidth * 9 / 10, y, device.displayWidth / 10, y, SWIPE_STEPS)
+        device.waitForIdle()
+    }
+
+    private fun MacrobenchmarkScope.goBack() {
+        device.pressBack()
+        device.waitForIdle()
+    }
+
+    private fun MacrobenchmarkScope.scrollPage() {
+        val page = find(By.scrollable(true))
+        page.setGestureMargin(device.displayWidth / 5)
+        page.fling(Direction.DOWN)
+        device.waitForIdle()
+    }
+
+    private fun MacrobenchmarkScope.find(selector: BySelector): UiObject2 = checkNotNull(device.wait(Until.findObject(selector), TIMEOUT)) { "not on the screen: $selector" }
 }
+
+private const val TIMEOUT = 15_000L
+private const val SWIPE_STEPS = 20

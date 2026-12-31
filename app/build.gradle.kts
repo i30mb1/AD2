@@ -5,6 +5,12 @@ plugins {
     id("convention.android-application")
     id("n7.plugins.kotlin-ksp")
     id("com.github.triplet.play") version "4.1.1"
+    alias(libs.plugins.baselineProfile)
+}
+
+baselineProfile {
+    // the code of the start goes into the first dex
+    dexLayoutOptimization = true
 }
 
 play {
@@ -58,13 +64,6 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             resValue("string", "app_name", "AD2-D")
         }
-        create("benchmark") {
-            // ставится рядом с релизом из Play, не трогая его данные
-            applicationIdSuffix = ".benchmark"
-            signingConfig = signingConfigs.getByName("debug")
-            matchingFallbacks += listOf("release")
-            isDebuggable = false
-        }
         release {
             optimization {
                 enable = true
@@ -72,8 +71,16 @@ android {
             isDebuggable = false
             signingConfig = signingConfigs.getByName("release")
         }
-        create("qa") {
-            matchingFallbacks += "release"
+        // the next two belong to the baseline profile plugin: it records the profile on the first one and measures the start on the second.
+        // They are here to be installed next to the release from Play, without touching its data
+        create("nonMinifiedRelease") {
+            applicationIdSuffix = ".benchmark"
+            signingConfig = signingConfigs.getByName("debug")
+        }
+        create("benchmarkRelease") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".benchmark"
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 
@@ -153,6 +160,11 @@ dependencies {
 
     implementation(projects.feature.itemPage.ui)
     implementation(projects.feature.companion.ui)
+
+    baselineProfile(projects.macroBenchmark)
+
+    testImplementation(libs.test.junit)
+    testImplementation(libs.test.truth.jvm)
 
     androidTestImplementation(libs.test.espresso)
     androidTestImplementation(libs.test.runner)

@@ -1,11 +1,12 @@
 plugins {
     id("com.android.test")
     id("convention.android-base")
+    alias(libs.plugins.baselineProfile)
 }
 
 android {
     namespace = "n7.ad2.macrobenchmark"
-    compileSdk = 35
+    compileSdk = 37
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -13,33 +14,30 @@ android {
     }
 
     defaultConfig {
+        minSdk = 33
+        targetSdk = 37
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    buildTypes {
-        // This benchmark buildType is used for benchmarking, and should function like your
-        // release build (for example, with minification on). It"s signed with a debug key
-        // for easy local/CI testing.
-        create("benchmark") {
-            isDebuggable = true
-            signingConfig = getByName("debug").signingConfig
-            matchingFallbacks += listOf("release")
+    targetProjectPath = ":app"
+
+    testOptions.managedDevices.localDevices {
+        create("pixel6Api34") {
+            device = "Pixel 6"
+            apiLevel = 34
+            systemImageSource = "google"
         }
     }
+}
 
-    targetProjectPath = ":app"
-    experimentalProperties["android.experimental.self-instrumenting"] = true
+// Gradle downloads and starts this emulator itself: the profile does not depend on what is plugged in
+baselineProfile {
+    managedDevices += "pixel6Api34"
+    useConnectedDevices = false
 }
 
 dependencies {
-    implementation(libs.test.espresso)
     implementation(libs.test.uiautomator)
     implementation(libs.test.junit.kotlin)
     implementation(libs.benchmarkMacro)
-}
-
-androidComponents {
-    beforeVariants(selector().all()) {
-        it.enable = it.buildType == "benchmark"
-    }
 }

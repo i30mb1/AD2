@@ -15,9 +15,6 @@ class IncludeModulesPlugin : Plugin<Settings> {
     private val dirsNamesWithoutModules = listOf("build-logic", "build")
     private val ignoreModules = listOf("AD2", "micro-benchmark")
 
-    // included only when targeted explicitly, e.g. `:macro-benchmark:connectedBenchmarkAndroidTest`
-    private val targetOnlyModules = listOf("macro-benchmark")
-
     override fun apply(target: Settings) = with(target) {
         val targetModule = readTargetModule(rootDir, target)
         if (targetModule.isNotEmpty()) {
@@ -44,7 +41,7 @@ class IncludeModulesPlugin : Plugin<Settings> {
     }
 
     private fun Settings.includeAllModule(): Int {
-        val modules = getAllModules().filter { targetOnlyModules.contains(it.path.name).not() }
+        val modules = getAllModules()
         modules.forEach { include(it.module) }
         return modules.size
     }
@@ -110,7 +107,8 @@ class IncludeModulesPlugin : Plugin<Settings> {
                         trimmedLine.contains("compileOnly") ||
                         trimmedLine.contains("runtimeOnly") ||
                         trimmedLine.contains("testImplementation") ||
-                        trimmedLine.contains("testFixtures")
+                        trimmedLine.contains("testFixtures") ||
+                        trimmedLine.contains("baselineProfile")
                     )
             ) {
                 val projectReference = extractProjectReference(trimmedLine)

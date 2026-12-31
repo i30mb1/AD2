@@ -1,80 +1,35 @@
-# Macro Benchmark Tests
+# Baseline profile и замер старта
 
-Этот модуль содержит macro benchmark тесты для генерации baseline профилей и измерения производительности.
+Baseline profile - список классов и методов, которые Android компилирует заранее, при установке. Без него первые запуски
+идут через интерпретатор и JIT. Startup profile - та же идея для R8: код старта кладется в первый dex.
 
-## Baseline Profile Generator
+Оба файла лежат в репозитории и попадают в релиз сами, отдельного шага при сборке нет:
 
-### Предварительные требования
+- `app/src/release/generated/baselineProfiles/baseline-prof.txt`
+- `app/src/release/generated/baselineProfiles/startup-prof.txt`
 
-1. **Android устройство или эмулятор** должен быть подключен и разблокирован
-2. **Debug APK** должен быть установлен на устройстве
-3. **USB Debugging** должен быть включен
-
-### Запуск тестов
+## Снять профиль заново
 
 ```bash
-# 1. Убедитесь что устройство подключено
-adb devices
-
-# 2. Установите debug APK (если ещё не установлен)
-./gradlew :app:installDebug
-
-# 3. Запустите тесты для генерации baseline profile
-./gradlew :macro-benchmark:connectedBenchmarkAndroidTest
-
-# Или запустите отдельный тест
-./gradlew :macro-benchmark:connectedBenchmarkAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=n7.ad2.macrobenchmark.StartupBaselineProfileGenerator#generateStartupBaselineProfile
+./gradlew :app:generateReleaseBaselineProfile
 ```
 
-### Тесты
+Эмулятор (Pixel 6, Android 14) Gradle скачивает и запускает сам, подключать ничего не нужно. После команды закоммитьте оба файла.
 
-#### StartupBaselineProfileGenerator (Рекомендуется)
+Когда снимать: перед релизом, если менялись старт, меню или основные экраны, и всегда, когда упал `BaselineProfileTest`
+(класс переименовали или перенесли, и строка профиля больше ни на что не указывает).
 
-- `generateStartupBaselineProfile()` - оптимизация запуска приложения
-- `generateColdStartBaselineProfile()` - оптимизация холодного старта
+Что проходит сценарий - в `BaselineProfileGenerator`. Экран не открылся - сценарий падает, а не пропускает его молча.
 
-#### BaselineProfileGenerator
+## Замерить старт
 
-- `generateMainFlowBaselineProfile()` - полный флоу взаимодействия с приложением
-
-#### ExtendedBaselineProfileGenerator
-
-- `generateExtendedAppFlowBaselineProfile()` - расширенная навигация
-- `generateColdStartupBaselineProfile()` - множественные холодные старты
-
-### Устранение неполадок
-
-**Ошибка "No connected devices"**
+Нужен телефон с Android 13 и новее: на эмуляторе цифры ничего не значат, поэтому там замер пропускается.
 
 ```bash
-adb devices
-# Убедитесь что устройство в списке и статус "device"
+./gradlew :macro-benchmark:connectedBenchmarkReleaseAndroidTest
 ```
 
-**Ошибка "package n7.ad2 not found"**
+- `startupCompilationNone` - без профиля, худший случай
+- `startupBaselineProfile` - с профилем, как после установки из Play
 
-```bash
-# Установите debug APK
-./gradlew :app:installDebug
-```
-
-**Тест зависает или не находит элементы**
-
-- Используйте `StartupBaselineProfileGenerator` - он более надёжный
-- Убедитесь что экран устройства разблокирован
-- Проверьте что приложение запускается вручную
-
-### Результат
-
-После успешного выполнения тестов:
-
-1. Baseline profile будет сохранён в: `app/src/main/baseline-prof.txt`
-2. Добавьте этот файл в основной модуль приложения
-3. Пересоберите приложение - производительность запуска улучшится на 15-30%
-
-### Проверка результата
-
-```bash
-# Посмотрите содержимое сгенерированного профиля
-cat app/src/main/baseline-prof.txt
-```
+Замер ставит отдельное приложение `n7.ad2.benchmark` рядом с релизом из Play и не трогает его данные.

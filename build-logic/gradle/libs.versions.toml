@@ -181,5 +181,6 @@ kotlinDL = ["kotlin-dl-onnx", "kotlin-dl-visualization", "kotlin-dl-tensorflow"]
 
 [plugins]
 benchmark = { id = "androidx.benchmark", version.ref = "benchmark" }
+baselineProfile = { id = "androidx.baselineprofile", version.ref = "benchmark" }
 kotlin-compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }

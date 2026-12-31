@@ -14,7 +14,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Cold start of the `benchmark` build of `:app` with App Startup Insights:
+ * Cold start of the `benchmarkRelease` build of `:app` with App Startup Insights:
  * after the metrics the report lists startup problems found in the trace
  * (main thread binder calls, lock contention, JIT, CPU contention, ...).
  *
@@ -35,7 +35,7 @@ class StartupBenchmark {
     fun startupBaselineProfile() = startup(CompilationMode.Partial())
 
     private fun startup(compilationMode: CompilationMode) = benchmarkRule.measureRepeated(
-        packageName = "n7.ad2.benchmark",
+        packageName = targetPackage,
         metrics = listOf(StartupTimingMetric()),
         iterations = 10,
         experimentalConfig = ExperimentalConfig(startupInsightsConfig = StartupInsightsConfig(isEnabled = true)),
