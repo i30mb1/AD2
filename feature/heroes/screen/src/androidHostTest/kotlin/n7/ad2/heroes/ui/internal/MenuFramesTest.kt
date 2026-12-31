@@ -29,7 +29,7 @@ internal class MenuFramesTest {
     fun `a moving menu does not recompose the heroes`() {
         val heroes = listOf(VOHero.Header(HeroAttribute.AGILITY)) + List(20) { VOHero.Body("Hero $it", "", viewedByUser = true) }
         val part = mutableFloatStateOf(0f)
-        compose.setContent { AppTheme(isDarkTheme = true) { HeroesScreen(heroes, "", {}, {}, openPart = { part.floatValue }) } }
+        compose.setContent { AppTheme(isDarkTheme = true) { HeroesScreen(heroes, "", {}, {}, {}, openPart = { part.floatValue }) } }
         compose.waitForIdle()
 
         val composed = mutableListOf<String>()

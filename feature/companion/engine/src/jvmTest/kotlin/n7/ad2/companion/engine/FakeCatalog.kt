@@ -61,6 +61,8 @@ internal object FakeCatalog : Catalog {
 
     override fun hero(valve: String): Hero? = heroes[valve]
 
+    override fun hero(id: Int): Hero? = hero("npc_dota_hero_$id")
+
     fun get(valve: String): Item = items.getValue(valve)
 
     fun all(vararg valves: String): List<Item> = valves.map(::get)

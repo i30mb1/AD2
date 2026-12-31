@@ -25,7 +25,11 @@ import org.jetbrains.compose.resources.stringResource
 
 /** The page of a hero or an item leads to what the newest patch [version] has done to it. */
 @Composable
-fun PatchLine(version: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun PatchLine(version: String, onClick: () -> Unit, modifier: Modifier = Modifier) = LinkLine(stringResource(Res.string.ui_changed_in, version), onClick, modifier)
+
+/** A line of a page that leads to another one. */
+@Composable
+fun LinkLine(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -37,7 +41,7 @@ fun PatchLine(version: String, onClick: () -> Unit, modifier: Modifier = Modifie
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = stringResource(Res.string.ui_changed_in, version),
+            text = text,
             fontSize = 14.sp,
             lineHeight = 19.sp,
             fontWeight = FontWeight.Bold,

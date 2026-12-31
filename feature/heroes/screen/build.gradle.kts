@@ -13,6 +13,7 @@ kotlin {
             api(libs.cmpUi)
             api(libs.cmpViewModel)
             implementation(libs.cmpLifecycle)
+            implementation(libs.cmpMaterialIcons)
             implementation(libs.cmpResources)
         }
         getByName("androidHostTest").dependencies {

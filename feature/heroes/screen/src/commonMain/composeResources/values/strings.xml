@@ -7,4 +7,31 @@
     <string name="heroes_agility">Agility</string>
     <string name="heroes_intelligence">Intelligence</string>
     <string name="heroes_universal">Universal</string>
+
+    <string name="draft_title">Pick a hero</string>
+    <string name="draft_open">Pick a hero against the enemies</string>
+    <string name="draft_back">Back</string>
+    <string name="draft_enemies">Enemies</string>
+    <string name="draft_reset">Clear all</string>
+    <string name="draft_add">Add an enemy</string>
+    <string name="draft_remove">Remove</string>
+    <string name="draft_search">Find an enemy</string>
+    <string name="draft_not_found">There is no such hero among the rest</string>
+    <string name="draft_hint">Mark the enemies as they are picked and see who is good against them.</string>
+    <string name="draft_advised">Whom to pick</string>
+    <string name="draft_strong">Strong against %1$s</string>
+    <string name="draft_weak">Weak against %1$s</string>
+    <string name="draft_and">%1$s and %2$s</string>
+    <string name="draft_nobody">There are too few games with these heroes to advise anybody.</string>
+    <string name="draft_nobody_role">Nobody stands out in this role.</string>
+    <string name="draft_source">The first ones beat these enemies more often than the strength of the heroes suggests. It is not the chance to win.\nPublic matches · %1$s</string>
+    <string name="role_carry">Carry</string>
+    <string name="role_support">Support</string>
+    <string name="role_nuker">Nuker</string>
+    <string name="role_disabler">Disabler</string>
+    <string name="role_jungler">Jungler</string>
+    <string name="role_durable">Durable</string>
+    <string name="role_escape">Escape</string>
+    <string name="role_pusher">Pusher</string>
+    <string name="role_initiator">Initiator</string>
 </resources>

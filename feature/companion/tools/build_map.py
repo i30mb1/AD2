@@ -5,7 +5,7 @@ Run it when a patch changes the map, Pillow is needed:
 
     python feature/companion/tools/build_map.py --game "N:/SteamLibrary/steamapps/common/dota 2 beta"
 
-Look at the picture afterwards. MapPlaces.kt (runes, fountains, shops) and the river of StoryTeller.kt are kept by hand.
+Look at the picture afterwards. MapPlaces.kt (runes, fountains, shops) and the river of StoryTeller.kt and WardMap.kt are kept by hand.
 """
 import argparse
 import re

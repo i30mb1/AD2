@@ -14,6 +14,7 @@ import n7.ad2.app.logger.model.AppLog
 import n7.ad2.coroutines.CoroutineTestRule
 import n7.ad2.coroutines.DispatchersProvider
 import n7.ad2.heroes.domain.model.Hero
+import n7.ad2.heroes.domain.usecase.GetCounterpicksUseCase
 import n7.ad2.heroes.domain.usecase.GetHeroesUseCase
 import n7.ad2.heroes.domain.usecase.UpdateStateViewedForHeroUseCase
 import n7.ad2.feature.heroes.ui.api.HeroesDependencies
@@ -45,6 +46,8 @@ class FragmentTest {
                 listOf(Hero("Jeka", "", false, "str")),
             )
         }
+        override val getCounterpicksUseCase: GetCounterpicksUseCase
+            get() = TODO("Not yet implemented")
         override val dispatchersProvider: DispatchersProvider = rule.dispatchers
         override val updateStateViewedForHeroUseCase: UpdateStateViewedForHeroUseCase
             get() = TODO("Not yet implemented")

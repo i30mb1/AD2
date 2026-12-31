@@ -29,6 +29,7 @@ import n7.ad2.tournaments.domain.TournamentsData
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -130,6 +131,39 @@ internal class SectionsScreenTest {
         compose.waitForIdle()
         compose.onNodeWithText("axe").assertIsDisplayed()
         assertEquals(1f, app.menu.openPart, 0f)
+    }
+
+    @Test
+    fun `the help with the pick is over the heroes and its enemies wait while a hero is looked at`() {
+        open()
+        compose.runOnUiThread { app.menu.openAtOnce() }
+        compose.onNodeWithText("Pick a hero against the enemies").performClick()
+        compose.waitForIdle()
+        assertMenuGone()
+        compose.onAllNodes(hasContentDescription("Add an enemy")).onFirst().performClick()
+        type("antimage")
+        compose.onNodeWithText("Anti-Mage").performClick()
+        wait("Strong against Anti-Mage")
+
+        compose.onAllNodesWithText("Strong against Anti-Mage", substring = true).onFirst().performClick()
+        compose.waitForIdle()
+        assertTrue("${app.route.pages.toList()}", app.route.pages.last() is Page.Hero)
+        compose.runOnUiThread { app.route.back() }
+        wait("Strong against Anti-Mage")
+        compose.onNodeWithText("Clear all").performClick()
+        compose.onNode(hasContentDescription("Anti-Mage")).assertDoesNotExist()
+    }
+
+    @Test
+    fun `from my match the help with the pick leads back to the match`() {
+        compose.setContent { SectionsScreen(app) { Text("pick", Modifier.clickable(onClick = app::openDraft)) } }
+        compose.runOnUiThread { app.open("companion") }
+        compose.onNodeWithText("pick").performClick()
+        wait("Mark the enemies")
+        assertEquals(listOf(Page.Menu, Page.MyMatch, Page.Draft), app.route.pages.toList())
+
+        compose.onNode(hasContentDescription("Back")).performClick()
+        compose.onNodeWithText("pick").assertIsDisplayed()
     }
 
     /** The pictures for the App Store are made without fingers. */

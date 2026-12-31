@@ -26,8 +26,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
@@ -328,6 +330,27 @@ class CompanionScreenTest {
             seen(Res.string.companion_pick_hero)
             gone(title)
         }
+    }
+
+    @Test
+    fun `while a hero is being picked a button leads to the help with it`() {
+        show(live(LiveMatch(Phase.PICK, hero = null, clock = null)))
+        tap(Res.string.companion_draft)
+        assertThat(actions.calls).containsExactly("draft")
+
+        // the hero is there already, or it is only a picture of the screen
+        state = live(LiveMatch(Phase.PICK, catalog.hero(LEGION), clock = null))
+        gone(Res.string.companion_draft)
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w320dp-h568dp-mdpi", fontScale = 2f)
+    fun `on a small phone with the largest letters the button is whole and for a finger`() {
+        show(live(LiveMatch(Phase.PICK, hero = null, clock = null), played(LEGION, "11/4/17", isWin = true, playedAt = 1, story = story)))
+        val button = compose.onNodeWithText(text(Res.string.companion_draft)).performScrollTo().getUnclippedBoundsInRoot()
+        assertThat(button.bottom - button.top).isAtLeast(48.dp)
+        assertThat(button.left).isAtLeast(0.dp)
+        assertThat(button.right).isAtMost(320.dp)
     }
 
     @Test

@@ -56,7 +56,7 @@ internal class PhoneFake(override var section: String? = null, override val lang
     private fun file(path: String): File {
         val folder = when (path) {
             "items/shop.json" -> "../items/domain/data/src/iosMain/resources"
-            "matchups.json" -> "../heroes/domain/impl/src/main/assets"
+            "matchups.json", "pairs.json" -> "../heroes/domain/impl/src/main/assets"
             else -> "../../core/database/src/main/assets"
         }
         return File(folder, path)

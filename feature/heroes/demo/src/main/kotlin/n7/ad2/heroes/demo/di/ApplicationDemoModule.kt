@@ -9,11 +9,13 @@ import n7.ad2.AppLocale
 import n7.ad2.app.logger.Logger
 import n7.ad2.common.application.BaseApplicationModule
 import n7.ad2.feature.heroes.ui.api.HeroesDependencies
+import n7.ad2.feature.heroes.ui.api.HeroesProvider
 import n7.ad2.hero.page.api.HeroPageProvider
 import n7.ad2.items.domain.model.Patch
 import n7.ad2.items.domain.usecase.GetLatestPatchUseCase
 import n7.ad2.navigator.Navigator
 import n7.ad2.navigator.api.HeroPageApi
+import n7.ad2.navigator.api.HeroesApi
 
 @dagger.Module(
     includes = [
@@ -27,9 +29,10 @@ internal interface ApplicationDemoModule {
 
     companion object {
 
-        // the only real destination in this demo is the hero page, everything else stays empty
+        // the only real destinations in this demo are the draft and the hero page, everything else stays empty
         @dagger.Provides
         fun navigator(): Navigator = object : Navigator by Navigator.empty() {
+            override val heroesApi: HeroesApi = HeroesProvider()
             override val heroPageApi: HeroPageApi = HeroPageProvider()
         }
 

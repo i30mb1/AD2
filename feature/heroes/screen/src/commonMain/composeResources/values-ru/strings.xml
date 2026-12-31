@@ -7,4 +7,31 @@
     <string name="heroes_agility">Ловкость</string>
     <string name="heroes_intelligence">Интеллект</string>
     <string name="heroes_universal">Универсальные</string>
+
+    <string name="draft_title">Подобрать героя</string>
+    <string name="draft_open">Подобрать героя против врагов</string>
+    <string name="draft_back">Назад</string>
+    <string name="draft_enemies">Враги</string>
+    <string name="draft_reset">Сбросить</string>
+    <string name="draft_add">Добавить врага</string>
+    <string name="draft_remove">Убрать</string>
+    <string name="draft_search">Найти врага</string>
+    <string name="draft_not_found">Такого героя среди оставшихся нет</string>
+    <string name="draft_hint">Отмечай врагов, как только их выбрали. Подскажу, кого взять.</string>
+    <string name="draft_advised">Кого взять</string>
+    <string name="draft_strong">Силён против %1$s</string>
+    <string name="draft_weak">Слаб против %1$s</string>
+    <string name="draft_and">%1$s и %2$s</string>
+    <string name="draft_nobody">С\u00a0этими героями сыграно мало матчей, совета пока нет.</string>
+    <string name="draft_nobody_role">В\u00a0этой роли никто не\u00a0выделяется.</string>
+    <string name="draft_source">Выше те, кто побеждает этих врагов чаще, чем можно ждать по\u00a0силе героев. Это не\u00a0шанс на\u00a0победу.\nОбычные матчи · %1$s</string>
+    <string name="role_carry">Керри</string>
+    <string name="role_support">Поддержка</string>
+    <string name="role_nuker">Нюкер</string>
+    <string name="role_disabler">Контроль</string>
+    <string name="role_jungler">Лесник</string>
+    <string name="role_durable">Живучесть</string>
+    <string name="role_escape">Побег</string>
+    <string name="role_pusher">Пушер</string>
+    <string name="role_initiator">Инициатор</string>
 </resources>

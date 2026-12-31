@@ -13,6 +13,9 @@ import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import n7.ad2.android.findDependencies
+import n7.ad2.android.getMainFragmentNavigator
+import n7.ad2.companion.api.CompanionDependencies
 import n7.ad2.companion.api.MyMatch
 import n7.ad2.companion.api.MyMatchHost
 import n7.ad2.companion.api.companionViewModel
@@ -50,6 +53,13 @@ internal class CompanionFragment :
     }
 
     override fun onOpenNetworkSettings() = startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
+
+    /** This fragment waits under the page and its view model goes on listening. */
+    override fun onDraft() {
+        getMainFragmentNavigator?.setMainFragment(findDependencies<CompanionDependencies>().navigator.heroesApi.getDraftFragment()) {
+            addToBackStack(null)
+        }
+    }
 
     /** Android 17 closed the local network behind a permission. */
     private fun hasPermission(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.CINNAMON_BUN ||

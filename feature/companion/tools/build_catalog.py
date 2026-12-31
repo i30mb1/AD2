@@ -6,7 +6,7 @@ Run it again after every patch, standard library only:
 
 --game is the folder of the installed and updated Dota: the prices, the shop and the names are read from its pak01_dir.vpk
 (shops.txt is nowhere else, the GitHub trackers do not keep it). The folder names and the ultimates
-come from the assets of the app, the faces from hero_art.json next to this file. That file is kept by hand: a new hero has to be added to
+come from the assets of the app, the numbers of the heroes from its patches/names.json (made by PatchNames.kt of core/parser), the faces from hero_art.json next to this file. That file is kept by hand: a new hero has to be added to
 it, the script says which one is missing. Read what it prints, then run the tests of :feature:companion:engine.
 
 The numbers of hero_art.json are for the render of Valve fitted into the middle of a square (all but Broodmother, Jakiro,
@@ -182,10 +182,11 @@ def read_ultimate(hero):
 def build_heroes(files):
     in_game = set(re.findall(r"heroes/(npc_dota_hero_\w+)\.txt", files["scripts/npc/npc_heroes.txt"]))
     art = json.loads(HERO_ART.read_text(encoding="utf-8"))
+    numbers = {hero["name"]: int(number) for number, hero in json.loads((ASSETS / "patches/names.json").read_text(encoding="utf-8"))["heroes"].items() if "name" in hero}
     heroes = []
     for path in sorted((ASSETS / "heroes").glob("*/en/description.json")):
         hero = json.loads(path.read_text(encoding="utf-8"))
-        heroes.append({"valve": hero["key"], "key": path.parents[1].name, "name": hero["name"], "art": art.get(hero["key"]), "ultimate": read_ultimate(hero)})
+        heroes.append({"valve": hero["key"], "id": numbers[hero["name"]], "key": path.parents[1].name, "name": hero["name"], "art": art.get(hero["key"]), "ultimate": read_ultimate(hero)})
     report("heroes the game does not know", [hero["key"] for hero in heroes if hero["valve"] not in in_game])
     if no_art := [hero["valve"] for hero in heroes if hero["art"] is None]:
         raise SystemExit(f"add to {HERO_ART.name}: {no_art}")

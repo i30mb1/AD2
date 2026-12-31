@@ -18,6 +18,7 @@ import androidx.compose.ui.test.WindowInsets
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -35,9 +36,14 @@ import com.google.common.truth.Truth.assertWithMessage
 import kotlin.math.abs
 import kotlinx.coroutines.runBlocking
 import n7.ad2.companion.engine.Enemy
+import n7.ad2.companion.engine.Hero
+import n7.ad2.companion.engine.LiveMatch
+import n7.ad2.companion.engine.Phase
 import n7.ad2.companion.internal.CompanionState
 import n7.ad2.companion.resources.Res
+import n7.ad2.companion.resources.companion_against
 import n7.ad2.companion.resources.companion_connect
+import n7.ad2.companion.resources.companion_danger
 import n7.ad2.companion.resources.companion_demo
 import n7.ad2.companion.resources.companion_enemy_buyback
 import n7.ad2.companion.resources.companion_home_update
@@ -289,6 +295,41 @@ class LayoutTest {
     @Test
     @Config(qualifiers = "en-w640dp-h320dp-land-mdpi")
     fun `on a phone that lies the enemies do not go under the plate in English`() = checkEnemies(fontScale = 1f, end = 640 - 16 - 336)
+
+    /** The words take the place of "against you": nothing goes down because of them. */
+    private fun checkDanger() {
+        val heroes = listOf("zuus", "lion", "obsidian_destroyer", "tidehunter", "enigma").map { checkNotNull(catalog.hero("npc_dota_hero_$it")) }
+        val match = LiveMatch(Phase.START, catalog.hero(LEGION), clock = -45, enemies = heroes.map { Enemy(it, unseen = null) })
+        var danger: Hero? by mutableStateOf(null)
+        show(fontScale = 2f) { LiveContent(match, figure = null, actions = null, danger = danger) {} }
+        fun face() = compose.onNodeWithContentDescription("Zeus").fetchSemanticsNode().boundsInRoot
+        val before = face()
+        compose.onNodeWithText(text(Res.string.companion_against)).assertExists()
+
+        danger = heroes[1]
+        compose.waitForIdle()
+        compose.onNodeWithText(runBlocking { getString(Res.string.companion_danger, "Lion") }).assertExists()
+        compose.onNodeWithText(text(Res.string.companion_against)).assertDoesNotExist()
+        assertThat(face()).isEqualTo(before)
+
+        // the longest name is whole too
+        danger = heroes[2]
+        compose.waitForIdle()
+        val results = mutableListOf<TextLayoutResult>()
+        val words = runBlocking { getString(Res.string.companion_danger, "Outworld Destroyer") }
+        compose.onNodeWithText(words).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        val line = results.single()
+        assertThat(line.didOverflowHeight || line.isLineEllipsized(line.lineCount - 1)).isFalse()
+        assertThat((1 until line.lineCount).filter { words[line.getLineStart(it) - 1].isLetter() && words[line.getLineStart(it)].isLetter() }).isEmpty()
+    }
+
+    @Test
+    @Config(qualifiers = "ru-w320dp-h640dp-mdpi")
+    fun `the most dangerous enemy is named over the faces on a narrow phone`() = checkDanger()
+
+    @Test
+    @Config(qualifiers = "ru-w640dp-h320dp-land-mdpi")
+    fun `the most dangerous enemy is named over the faces on a phone that lies`() = checkDanger()
 
     // ---- connecting
 

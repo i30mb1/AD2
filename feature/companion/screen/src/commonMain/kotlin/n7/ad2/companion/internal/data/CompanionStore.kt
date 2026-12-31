@@ -20,6 +20,8 @@ internal class CompanionStore(private val settings: Settings) {
         const val KEY_IS_TELEPORT_ON = "is_teleport_on"
         const val KEY_ARE_KEYS_ON = "are_keys_on"
         const val KEY_IS_VOICE_ON = "is_voice_on"
+        const val KEY_PROFILE_NUMBER = "profile_number"
+        const val KEY_PROFILE_ASKED_AT = "profile_asked_at"
     }
 
     /** Goes into the file for Dota and comes back in every packet: packets of anybody else are dropped. */
@@ -60,6 +62,16 @@ internal class CompanionStore(private val settings: Settings) {
             KEY_ARE_KEYS_ON to value.areKeysOn,
             KEY_IS_VOICE_ON to value.isVoiceOn,
         )
+
+    /** The Dota account the player has agreed to ask OpenDota about, null - nothing may be asked. */
+    var profileNumber: String?
+        get() = settings.string(KEY_PROFILE_NUMBER)
+        set(value) = settings.put(KEY_PROFILE_NUMBER to value)
+
+    /** When OpenDota has answered the last time, milliseconds. */
+    var profileAskedAt: Long?
+        get() = settings.string(KEY_PROFILE_ASKED_AT)?.toLongOrNull()
+        set(value) = settings.put(KEY_PROFILE_ASKED_AT to value?.toString())
 
     /** Random enough for a password; Dota needs only letters and digits. */
     @OptIn(ExperimentalUuidApi::class)

@@ -32,7 +32,9 @@ import n7.ad2.companion.internal.CompanionState.Setup.Step
 import n7.ad2.companion.internal.data.CompanionStore
 import n7.ad2.companion.internal.data.MatchRecorder
 import n7.ad2.companion.internal.data.MatchStore
+import n7.ad2.companion.internal.data.OpenDota
 import n7.ad2.companion.internal.data.PreferencesSettings
+import n7.ad2.companion.internal.data.ProfileStore
 import n7.ad2.companion.internal.data.ReplayStore
 import n7.ad2.companion.server.GsiServer.Event
 import okio.Path.Companion.toOkioPath
@@ -55,6 +57,12 @@ internal class CompanionViewModelTest {
     private val handle = SavedStateHandle()
     private val matchStore get() = MatchStore(folder.root.toOkioPath() / "matches.json")
     private val jobs = mutableListOf<Job>()
+    private val asked = mutableListOf<String>()
+
+    private fun askOpenDota(url: String): String {
+        asked += url
+        return if (url.endsWith("/wl")) """{"win":3,"lose":1}""" else if (url.contains("/matches") || url.endsWith("/heroes")) "[]" else "{}"
+    }
 
     private fun TestScope.viewModel(hasPermission: Boolean = true, listensUnseen: Boolean = true): CompanionViewModel {
         val viewModel = CompanionViewModel(
@@ -65,6 +73,7 @@ internal class CompanionViewModelTest {
             matchStore = matchStore,
             replayStore = ReplayStore(folder.root.toOkioPath() / "replays"),
             recorder = MatchRecorder(folder.root.toOkioPath() / "records"),
+            profile = MyProfile(store, ProfileStore(folder.root.toOkioPath() / "profile.json"), OpenDota(::askOpenDota), now = { START + currentTime }, dispatcher),
             now = { START + currentTime },
             io = dispatcher,
             default = dispatcher,
@@ -416,6 +425,53 @@ internal class CompanionViewModelTest {
         assertThat(CompanionStore(PreferencesSettings(preferences)).reminders).isEqualTo(Reminders())
         viewModel().onRemindersChanged(Reminders(isRuneOn = false, areKeysOn = false, isVoiceOn = true))
         assertThat(CompanionStore(PreferencesSettings(preferences)).reminders).isEqualTo(Reminders(isRuneOn = false, isTeleportOn = true, areKeysOn = false, isVoiceOn = true))
+    }
+
+    private val CompanionViewModel.profile get() = (state.value as CompanionState.Home).profile
+
+    @Test
+    fun `nothing goes to OpenDota until the player agrees`() = test {
+        store.isConnectedBefore = true
+        val viewModel = viewModel()
+        assertThat(viewModel.profile).isEqualTo(ProfileState.Asked(null))
+        packet(clock = 900, id = "3", state = "POST_GAME", winner = "dire", account = "302214028")
+        send(MENU)
+        viewModel.onProfileShown()
+        runCurrent()
+        assertThat(viewModel.profile).isEqualTo(ProfileState.Asked("302214028"))
+        assertThat(asked).isEmpty()
+
+        viewModel.onProfileAgreed("302214028")
+        runCurrent()
+        assertThat(asked).hasSize(4)
+        assertThat((viewModel.profile as ProfileState.Agreed).profile?.games).isEqualTo(4)
+        viewModel.onProfileShown()
+        runCurrent()
+        assertThat(asked).hasSize(4)
+
+        viewModel.onProfileForgotten()
+        runCurrent()
+        assertThat(viewModel.profile).isEqualTo(ProfileState.Asked("302214028"))
+        assertThat(folder.root.resolve("profile.json").exists()).isFalse()
+    }
+
+    @Test
+    fun `another account plays after a new connection - its number is not sent without a word`() = test {
+        store.isConnectedBefore = true
+        store.owner = "302214028"
+        val viewModel = viewModel()
+        viewModel.onProfileAgreed("302214028")
+        runCurrent()
+        viewModel.connect()
+        packet(clock = 900, id = "3", state = "POST_GAME", winner = "dire", account = "77")
+        viewModel.leaveSetup()
+        send(MENU)
+        asked.clear()
+        advanceTimeBy(20 * 60_000)
+        viewModel.onProfileShown()
+        runCurrent()
+        assertThat(viewModel.profile).isEqualTo(ProfileState.Asked("77"))
+        assertThat(asked).isEmpty()
     }
 
     @Test

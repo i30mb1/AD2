@@ -6,6 +6,7 @@ import n7.ad2.heroes.domain.internal.data.HeroesRepositoryImpl
 import n7.ad2.heroes.domain.internal.data.db.HeroesDatabase
 import n7.ad2.heroes.domain.internal.usecase.GetHeroesUseCaseImpl
 import n7.ad2.heroes.domain.internal.usecase.UpdateStateViewedForHeroUseCaseImpl
+import n7.ad2.heroes.domain.usecase.GetCounterpicksUseCase
 import n7.ad2.heroes.domain.usecase.GetGuideForHeroUseCase
 import n7.ad2.heroes.domain.usecase.GetHeroByNameUseCase
 import n7.ad2.heroes.domain.usecase.GetHeroDescriptionUseCase
@@ -21,6 +22,7 @@ interface HeroesDomainComponent {
     val getGuideForHeroUseCase: GetGuideForHeroUseCase
     val getHeroDescriptionUseCase: GetHeroDescriptionUseCase
     val getMatchupsUseCase: GetMatchupsUseCase
+    val getCounterpicksUseCase: GetCounterpicksUseCase
 }
 
 fun HeroesDomainComponent(dependencies: HeroesDomainDependencies): HeroesDomainComponent = object : HeroesDomainComponent {
@@ -46,4 +48,6 @@ fun HeroesDomainComponent(dependencies: HeroesDomainDependencies): HeroesDomainC
     override val getHeroDescriptionUseCase = data.getDescription
 
     override val getMatchupsUseCase = data.getMatchups
+
+    override val getCounterpicksUseCase = data.getCounterpicks
 }

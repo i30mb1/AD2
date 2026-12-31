@@ -11,6 +11,7 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -160,6 +161,7 @@ internal fun Body(
     weight: FontWeight = FontWeight.Normal,
     align: TextAlign = TextAlign.Start,
     maxLines: Int = Int.MAX_VALUE,
+    autoSize: TextAutoSize? = null,
 ) {
     BasicText(
         text = text,
@@ -175,6 +177,7 @@ internal fun Body(
         ),
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
+        autoSize = autoSize,
     )
 }
 

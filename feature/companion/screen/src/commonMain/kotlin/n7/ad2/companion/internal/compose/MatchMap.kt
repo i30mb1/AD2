@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -72,12 +73,19 @@ internal fun MatchMap(story: MatchStory, replay: MatchReplay?, playback: Playbac
 /**
  * The minimap of the game with the base of the player named.
  *
+ * @param areMarksRead they have words of their own for a screen reader
  * @param marks what is on it, by the side of the map; they are above the name of the base
  */
 @Composable
-internal fun MapPicture(isRadiant: Boolean, modifier: Modifier = Modifier, marks: @Composable (side: Dp) -> Unit) {
-    val words = stringResource(Res.string.companion_death_map)
-    BoxWithConstraints(modifier.aspectRatio(1f).clearAndSetSemantics { contentDescription = words }) {
+internal fun MapPicture(
+    isRadiant: Boolean,
+    modifier: Modifier = Modifier,
+    description: String = stringResource(Res.string.companion_death_map),
+    areMarksRead: Boolean = false,
+    marks: @Composable (side: Dp) -> Unit,
+) {
+    val words = if (areMarksRead) Modifier.semantics { contentDescription = description } else Modifier.clearAndSetSemantics { contentDescription = description }
+    BoxWithConstraints(modifier.aspectRatio(1f).then(words)) {
         val shape = RoundedCornerShape(18.dp)
         // quieter than in the game, the marks have to be seen first
         Image(painterResource(Res.drawable.companion_map), null, Modifier.fillMaxSize().clip(shape).border(1.dp, Palette.hair, shape), contentScale = ContentScale.Crop, colorFilter = quiet)

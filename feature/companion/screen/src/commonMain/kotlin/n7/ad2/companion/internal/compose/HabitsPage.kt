@@ -17,7 +17,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -34,21 +33,13 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun HabitRow(habits: Habits, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val (cause, times) = habits.causes.first()
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .tap(plateShape, stringResource(Res.string.companion_habit_open), onOpen)
-            .plate()
-            .padding(start = 20.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
-            Body(stringResource(cause.habit), 18, weight = FontWeight.Medium)
-            Body(pluralStringResource(Res.plurals.companion_habit_times, habits.deaths, times, habits.deaths), 16, color = Palette.dim)
-        }
-        Glyph(Res.drawable.companion_ic_next, 22.dp, color = Palette.dim)
-    }
+    PlateRow(
+        title = stringResource(cause.habit),
+        text = pluralStringResource(Res.plurals.companion_habit_times, habits.deaths, times, habits.deaths),
+        label = stringResource(Res.string.companion_habit_open),
+        onClick = onOpen,
+        modifier = modifier,
+    )
 }
 
 /** Why and where the hero died in the last matches. */

@@ -27,6 +27,7 @@ import n7.ad2.companion.internal.CompanionActions
 import n7.ad2.companion.internal.CompanionState
 import n7.ad2.companion.internal.OpenReplay
 import n7.ad2.companion.internal.PlayedMatch
+import n7.ad2.companion.internal.ProfileState
 import n7.ad2.companion.internal.Reminders
 
 internal const val LEGION = "npc_dota_hero_legion_commander"
@@ -92,8 +93,8 @@ internal fun played(hero: String, kda: String, isWin: Boolean?, playedAt: Long, 
     )
 }
 
-internal fun home(matches: List<PlayedMatch> = emptyList(), isAddressOld: Boolean = false, reminders: Reminders = Reminders(), justPlayed: String? = null, untold: Set<String> = emptySet(), replay: OpenReplay? = null, isOffline: Boolean = false) =
-    CompanionState.Home(matches, isAddressOld, isDotaAround = false, reminders, justPlayed, untold, replay, isOffline)
+internal fun home(matches: List<PlayedMatch> = emptyList(), isAddressOld: Boolean = false, reminders: Reminders = Reminders(), justPlayed: String? = null, untold: Set<String> = emptySet(), replay: OpenReplay? = null, isOffline: Boolean = false, profile: ProfileState = ProfileState.Asked(number = null)) =
+    CompanionState.Home(matches, isAddressOld, isDotaAround = false, reminders, justPlayed, untold, replay, isOffline, profile)
 
 /** Forty minutes of a walk from one corner to the other, a friend beside, an enemy seen in the second half only, one tower of each side falls. */
 internal val replay: MatchReplay = run {
@@ -141,9 +142,14 @@ internal class RecordedActions : CompanionActions {
     override fun onReadySeen() = record("ready")
     override fun onGoalPicked(valve: String) = record("goal $valve")
     override fun onUltimateSeen(valve: String) = record("ultimate $valve")
+    override fun onDraft() = record("draft")
     override fun onJustPlayedShown() = record("shown")
     override fun onMatchOpened(matchId: String) = record("open $matchId")
     override fun onRemindersChanged(reminders: Reminders) = record("rune ${reminders.isRuneOn} teleport ${reminders.isTeleportOn}${if (reminders.isVoiceOn) " voice" else ""}")
+
+    override fun onProfileAgreed(number: String) = record("agree $number")
+    override fun onProfileForgotten() = record("forget")
+    override fun onProfileShown() = record("profile")
 
     private fun record(call: String) {
         calls += call

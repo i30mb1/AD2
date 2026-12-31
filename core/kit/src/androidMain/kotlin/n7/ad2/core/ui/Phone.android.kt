@@ -2,9 +2,11 @@ package n7.ad2.core.ui
 
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import java.io.IOException
 import java.text.NumberFormat
 import java.time.Instant
@@ -16,6 +18,15 @@ import java.util.Date
 
 @Composable
 actual fun BackHandler(enabled: Boolean, onBack: () -> Unit) = androidx.activity.compose.BackHandler(enabled, onBack)
+
+@Composable
+actual fun KeepScreenOn(isOn: Boolean) {
+    val view = LocalView.current
+    DisposableEffect(view, isOn) {
+        view.keepScreenOn = isOn
+        onDispose { view.keepScreenOn = false }
+    }
+}
 
 @Composable
 actual fun rememberAssetReader(): (path: String) -> String? {

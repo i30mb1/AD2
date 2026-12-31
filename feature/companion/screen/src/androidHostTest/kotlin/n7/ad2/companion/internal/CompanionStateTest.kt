@@ -15,7 +15,7 @@ internal class CompanionStateTest {
     private val idle = LiveState(link = Link.IDLE)
     private val connected = Connection(address = "192.168.1.15:3000", sentAddress = "192.168.1.15:3000", isConnectedBefore = true)
 
-    private fun state(connection: Connection, live: LiveState = LiveState()) = companionState(connection, live, matches = emptyList(), reminders = Reminders())
+    private fun state(connection: Connection, live: LiveState = LiveState()) = companionState(connection, live, matches = emptyList(), reminders = Reminders(), profile = ProfileState.Asked(null))
 
     private fun home(isAddressOld: Boolean, isDotaAround: Boolean) = CompanionState.Home(emptyList(), isAddressOld, isDotaAround, Reminders())
 
@@ -46,7 +46,7 @@ internal class CompanionStateTest {
     @Test
     fun `a match knows the one before it`() {
         val matches = listOf("2", "1").map { PlayedMatch(MatchSummary(it, "npc_dota_hero_axe", isFinished = true, isWin = true, 1, 2, 3, 2400, 500, 200, emptyList(), isComplete = true), it.toLong()) }
-        val state = companionState(connected, match, matches, Reminders()) as CompanionState.Live
+        val state = companionState(connected, match, matches, Reminders(), ProfileState.Asked(null)) as CompanionState.Live
         Truth.assertThat(state.lastMatch?.summary?.matchId).isEqualTo("2")
     }
 

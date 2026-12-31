@@ -14,10 +14,11 @@ import n7.ad2.heroes.domain.usecase.UpdateStateViewedForHeroUseCase
 /**
  * The whole section of the heroes.
  *
+ * @param onDraft whom to pick against the enemies of a match
  * @param openPart how much of the screen is open from under the menu, 1 is all of it
  */
 @Composable
-fun Heroes(viewModel: HeroesViewModel, onHero: (name: String) -> Unit, openPart: () -> Float = { 1f }) {
+fun Heroes(viewModel: HeroesViewModel, onHero: (name: String) -> Unit, onDraft: () -> Unit, openPart: () -> Float = { 1f }) {
     val heroes by viewModel.heroes.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
     HeroesScreen(
@@ -28,6 +29,7 @@ fun Heroes(viewModel: HeroesViewModel, onHero: (name: String) -> Unit, openPart:
             onHero(hero.name)
             if (!hero.viewedByUser) viewModel.updateViewedByUserFieldForHero(hero.name)
         },
+        onDraft = onDraft,
         openPart = openPart,
     )
 }

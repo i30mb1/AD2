@@ -172,6 +172,16 @@ class ResourceCatalogTest {
     }
 
     @Test
+    fun `a hero is found by the number other services know it by`() {
+        val names = Json.parseToJsonElement(File(assets, "patches/names.json").readText()).jsonObject.getValue("heroes").jsonObject
+        val numbers = names.map { (number, hero) -> hero.jsonObject["name"]?.jsonPrimitive?.content to number.toInt() }.toMap()
+
+        heroes.forEach { assertWithMessage(it.valve).that(catalog.hero(numbers.getValue(it.name))).isEqualTo(it) }
+        assertThat(catalog.hero(97)?.name).isEqualTo("Magnus")
+        assertThat(catalog.hero(9999)).isNull()
+    }
+
+    @Test
     fun `every hero has something to build`() {
         val poor = heroes.filter { it.items.size < 8 || it.builds.now.size + it.builds.before.size < 10 }
 

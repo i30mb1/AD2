@@ -14,6 +14,11 @@ dependencies {
     implementation(projects.feature.heroes.domain.api)
     implementation(projects.feature.heroes.screen)
 
+    testImplementation(libs.test.junit.kotlin)
+    testImplementation(libs.test.robolectric)
+    testImplementation(libs.composeUITest)
+    testImplementation(libs.composeUITestManifest)
+
     androidTestImplementation(libs.test.fragment)
     androidTestImplementation(libs.test.junit.kotlin)
     androidTestImplementation(libs.test.mockk)

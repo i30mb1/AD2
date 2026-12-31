@@ -61,15 +61,16 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import n7.ad2.companion.engine.Catalog
 import n7.ad2.companion.engine.Habits
 import n7.ad2.companion.engine.Hero
-import n7.ad2.companion.engine.MatchSummary
 import n7.ad2.companion.engine.Role
 import n7.ad2.companion.engine.habits
 import n7.ad2.companion.internal.CompanionActions
 import n7.ad2.companion.internal.CompanionState
 import n7.ad2.companion.internal.PlayedMatch
+import n7.ad2.companion.internal.ProfileState
 import n7.ad2.companion.resources.*
 import n7.ad2.core.ui.BackHandler
 import n7.ad2.core.ui.dateText
@@ -83,6 +84,8 @@ internal fun HomeScreen(state: CompanionState.Home, actions: CompanionActions, c
     var isInSettings by rememberSaveable { mutableStateOf(false) }
     var opened by rememberSaveable { mutableStateOf<String?>(null) }
     var isInHabits by rememberSaveable { mutableStateOf(false) }
+    var isInProfile by rememberSaveable { mutableStateOf(false) }
+    var isInWards by rememberSaveable { mutableStateOf(false) }
     // by the Valve name of the hero, as the player has said
     var roles by rememberSaveable { mutableStateOf(mapOf<String, Role>()) }
     LaunchedEffect(state.justPlayed) {
@@ -99,10 +102,17 @@ internal fun HomeScreen(state: CompanionState.Home, actions: CompanionActions, c
     val isForgotten = rememberIsIdle(touches, WAIT_FOR_GAME)
     // with an old address nothing will come, so there is nothing to wait for; a network that is gone often comes back in a few seconds
     KeepScreenOn(touches.isWatching || !state.isAddressOld && (state.isDotaAround || !isForgotten))
-    BackHandler(enabled = isInSettings || openHabits != null || match != null) {
+    // the phone may wait here for hours, so the page asks as well
+    LifecycleStartEffect(state.profile is ProfileState.Agreed, isInProfile) {
+        if (state.profile is ProfileState.Agreed) actions.onProfileShown()
+        onStopOrDispose { }
+    }
+    BackHandler(enabled = isInSettings || isInProfile || isInWards || openHabits != null || match != null) {
         when {
             match != null -> opened = null
+            isInProfile -> isInProfile = false
             isInSettings -> isInSettings = false
+            isInWards -> isInWards = false
             else -> isInHabits = false
         }
     }
@@ -119,24 +129,34 @@ internal fun HomeScreen(state: CompanionState.Home, actions: CompanionActions, c
                 onWatching = { touches.isWatching = it },
                 onBack = { opened = null },
             )
-            isInSettings -> SettingsPage(state.reminders, actions) { isInSettings = false }
+            isInProfile -> ProfilePage(state.profile, actions, catalog) { isInProfile = false }
+            isInSettings -> SettingsPage(
+                reminders = state.reminders,
+                actions = actions,
+                onBack = { isInSettings = false },
+                isProfileOn = state.profile is ProfileState.Agreed,
+                onProfile = { isOn -> if (isOn) isInProfile = true else actions.onProfileForgotten() },
+            )
+            isInWards -> WardsPage { isInWards = false }
             openHabits != null -> HabitsPage(openHabits) { isInHabits = false }
-            else -> Matches(state, habits, actions, catalog, onSettings = { isInSettings = true }, onHabits = { isInHabits = true }, onOpen = { opened = it })
+            else -> Matches(state, habits, actions, catalog, onSettings = { isInSettings = true }, onProfile = { isInProfile = true }, onHabits = { isInHabits = true }, onWards = { isInWards = true }, onOpen = { opened = it })
         }
-        val isDark = rememberIsIdle(touches, if (match != null || openHabits != null) DARK_AFTER_READING else DARK_AFTER) && !state.isAddressOld
+        val isDark = rememberIsIdle(touches, if (match != null || isInProfile || isInWards || openHabits != null) DARK_AFTER_READING else DARK_AFTER) && !state.isAddressOld
         AnimatedVisibility(isDark, enter = fadeIn(tween(FADE, easing = EaseOut)), exit = fadeOut(tween(FADE, easing = EaseOut))) { DarkWaiting(touches::add) }
     }
 }
 
 @Composable
-private fun Matches(state: CompanionState.Home, habits: Habits?, actions: CompanionActions, catalog: Catalog, onSettings: () -> Unit, onHabits: () -> Unit, onOpen: (String) -> Unit) {
+private fun Matches(state: CompanionState.Home, habits: Habits?, actions: CompanionActions, catalog: Catalog, onSettings: () -> Unit, onProfile: () -> Unit, onHabits: () -> Unit, onWards: () -> Unit, onOpen: (String) -> Unit) {
     Page(header = { PageHeader(stringResource(Res.string.companion_title), actions::onBack) { SettingsButton(onSettings) } }) { bottom ->
         if (state.matches.isEmpty()) {
-            NoMatches(state, actions, bottom)
+            NoMatches(state, actions, onProfile, onWards, bottom)
         } else {
             LazyColumn(contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = bottom)) {
                 item { Waiting(state, actions) }
-                if (habits != null) item { HabitRow(habits, onHabits, Modifier.padding(bottom = 24.dp).wider()) }
+                item { ProfileRow(state.profile, onProfile, Modifier.padding(bottom = 12.dp).wider()) }
+                if (habits != null) item { HabitRow(habits, onHabits, Modifier.padding(bottom = 12.dp).wider()) }
+                item { WardsRow(onWards, Modifier.padding(bottom = 24.dp).wider()) }
                 item { Heading(stringResource(Res.string.companion_home_matches), 24, Modifier.padding(top = 8.dp, bottom = 12.dp)) }
                 items(state.matches, key = { it.summary.matchId }) { match ->
                     HairLine()
@@ -167,7 +187,7 @@ private fun Waiting(state: CompanionState.Home, actions: CompanionActions, modif
 }
 
 @Composable
-private fun ColumnScope.NoMatches(state: CompanionState.Home, actions: CompanionActions, bottom: Dp) {
+private fun ColumnScope.NoMatches(state: CompanionState.Home, actions: CompanionActions, onProfile: () -> Unit, onWards: () -> Unit, bottom: Dp) {
     BoxWithConstraints(Modifier.weight(1f)) {
         val isLow = maxHeight < 440.dp
         var waiting by remember { mutableIntStateOf(0) }
@@ -182,7 +202,11 @@ private fun ColumnScope.NoMatches(state: CompanionState.Home, actions: Companion
             )
         }
         Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(horizontal = 24.dp)) {
-            Waiting(state, actions, Modifier.onSizeChanged { waiting = it.height })
+            Column(Modifier.onSizeChanged { waiting = it.height }) {
+                Waiting(state, actions)
+                ProfileRow(state.profile, onProfile, Modifier.padding(bottom = 12.dp).wider())
+                WardsRow(onWards, Modifier.padding(bottom = 24.dp).wider())
+            }
             Spacer(Modifier.weight(1f))
             // with an old address or without a network starting Dota is not enough
             if (!state.isAddressOld && !state.isOffline) {
@@ -224,12 +248,19 @@ private fun MatchRow(match: PlayedMatch, catalog: Catalog, onOpen: () -> Unit) {
 /** @param hero null when the app does not know it yet */
 internal fun PlayedMatch.heroName(hero: Hero?): String = hero?.name ?: summary.heroValve.removePrefix("npc_dota_hero_")
 
-/** The score goes under the name when a word of the name would be torn beside it. */
 @Composable
 internal fun HeroAndScore(match: PlayedMatch, hero: Hero?, nameSize: Int, scoreSize: Int, modifier: Modifier = Modifier) {
     val summary = match.summary
-    val name = match.heroName(hero)
-    val score = "${summary.kills}/${summary.deaths}/${summary.assists}"
+    HeroLine(match.heroName(hero), "${summary.kills}/${summary.deaths}/${summary.assists}", hero, nameSize, scoreSize, modifier) { ResultAndDay(summary.isWin, playedDay(match.playedAt)) }
+}
+
+/**
+ * The score goes under the name when a word of the name would be torn beside it.
+ *
+ * @param about what else is known of the match, a line under the name
+ */
+@Composable
+internal fun HeroLine(name: String, score: String, hero: Hero?, nameSize: Int, scoreSize: Int, modifier: Modifier = Modifier, about: @Composable () -> Unit) {
     BoxWithConstraints(modifier) {
         val room = maxWidth - PICTURE - GAP * 2 - numberWidth(score, scoreSize)
         val isBelow = name.split(' ').maxOf { bodyWidth(it, nameSize) } > room
@@ -237,7 +268,7 @@ internal fun HeroAndScore(match: PlayedMatch, hero: Hero?, nameSize: Int, scoreS
             HeroPicture(hero)
             Column(Modifier.weight(1f)) {
                 Body(name, nameSize, weight = FontWeight.SemiBold, maxLines = 2)
-                ResultAndDay(summary, playedDay(match.playedAt))
+                about()
                 if (isBelow) Number(score, scoreSize, Modifier.padding(top = 4.dp))
             }
             if (!isBelow) Number(score, scoreSize)
@@ -246,15 +277,15 @@ internal fun HeroAndScore(match: PlayedMatch, hero: Hero?, nameSize: Int, scoreS
 }
 
 @Composable
-private fun ResultAndDay(summary: MatchSummary, day: String) {
-    val result = when (summary.isWin) {
+internal fun ResultAndDay(isWin: Boolean?, day: String) {
+    val result = when (isWin) {
         true -> stringResource(Res.string.companion_win)
         false -> stringResource(Res.string.companion_loss)
         null -> null
     }
     val text = buildAnnotatedString {
         if (result != null) {
-            withStyle(SpanStyle(color = if (summary.isWin == true) Palette.green else Palette.ink)) { append(result) }
+            withStyle(SpanStyle(color = if (isWin == true) Palette.green else Palette.ink)) { append(result) }
             append(", $day")
         } else {
             append(day.replaceFirstChar(Char::uppercaseChar))
@@ -264,7 +295,7 @@ private fun ResultAndDay(summary: MatchSummary, day: String) {
 }
 
 @Composable
-private fun playedDay(playedAt: Long): String {
+internal fun playedDay(playedAt: Long): String {
     return when (daysSince(playedAt)) {
         0 -> stringResource(Res.string.companion_today)
         1 -> stringResource(Res.string.companion_yesterday)

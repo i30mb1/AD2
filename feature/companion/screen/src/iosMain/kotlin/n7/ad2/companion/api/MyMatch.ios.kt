@@ -9,9 +9,11 @@ import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSUserDefaults
 import platform.Foundation.NSUserDomainMask
 
-fun companionViewModel(): CompanionViewModel = companionViewModel(
+/** @param load the text behind an address of the internet, it fails with [BadAnswer] when the server refuses */
+fun companionViewModel(load: suspend (url: String) -> String): CompanionViewModel = companionViewModel(
     SavedStateHandle(),
     DefaultsSettings(NSUserDefaults.standardUserDefaults),
     (NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true).first() as String).toPath() / "companion",
+    load = load,
     listensUnseen = false,
 )

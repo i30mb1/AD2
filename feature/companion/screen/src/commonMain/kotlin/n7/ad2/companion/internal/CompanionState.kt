@@ -45,6 +45,7 @@ internal sealed interface CompanionState {
      * @property untold numbers of the matches whose recordings are still being read
      * @property replay of the match whose page is open
      * @property isOffline the phone is in no local network: the played matches can be read, nothing new will come
+     * @property profile the statistics of the player from OpenDota, if the player wants them
      */
     data class Home(
         val matches: List<PlayedMatch>,
@@ -55,6 +56,7 @@ internal sealed interface CompanionState {
         val untold: Set<String> = emptySet(),
         val replay: OpenReplay? = null,
         val isOffline: Boolean = false,
+        val profile: ProfileState = ProfileState.Asked(number = null),
     ) : CompanionState
 
     /** @property lastMatch the newest of the played matches: what it teaches is said again before the next one */

@@ -11,6 +11,9 @@ interface Catalog {
     /** [valve] is the name from a packet with its prefix: "npc_dota_hero_legion_commander". */
     fun hero(valve: String): Hero?
 
+    /** [id] is the number of the hero in the game, OpenDota writes it instead of the name. */
+    fun hero(id: Int): Hero?
+
     /** Everything that can be picked as a goal by hand, by name. */
     val goals: List<Item>
 

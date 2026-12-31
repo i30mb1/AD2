@@ -1,7 +1,6 @@
 package n7.ad2.companion.internal.compose
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -14,15 +13,8 @@ import n7.ad2.companion.engine.Signal
 import platform.Foundation.NSProcessInfo
 import platform.Foundation.isLowPowerModeEnabled
 import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
-import platform.UIKit.UIApplication
 import platform.UIKit.UIImpactFeedbackGenerator
 import platform.UIKit.UIImpactFeedbackStyle
-
-@Composable
-internal actual fun KeepScreenOn(isOn: Boolean) = DisposableEffect(isOn) {
-    UIApplication.sharedApplication.idleTimerDisabled = isOn
-    onDispose { UIApplication.sharedApplication.idleTimerDisabled = false }
-}
 
 /** The app is dark as a whole, its status bar is light by itself; the light alert is short. */
 @Composable

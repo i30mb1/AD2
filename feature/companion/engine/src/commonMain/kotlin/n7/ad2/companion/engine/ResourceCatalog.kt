@@ -12,8 +12,10 @@ class ResourceCatalog : Catalog {
     private val heroes: Map<String, Hero> by lazy {
         val skills = Json.decodeFromString<Map<String, SkillsRow>>(readResource("skills"))
         val starts = Json.decodeFromString<Map<String, List<String>>>(readResource("starts"))
-        Json.decodeFromString<List<HeroRow>>(readResource("heroes")).associate { it.valve to it.toHero(builds.of(it.valve), skills[it.valve], starts[it.valve].orEmpty()) }
+        heroRows.associate { it.valve to it.toHero(builds.of(it.valve), skills[it.valve], starts[it.valve].orEmpty()) }
     }
+    private val heroRows: List<HeroRow> by lazy { Json.decodeFromString(readResource("heroes")) }
+    private val names: Map<Int, String> by lazy { heroRows.associate { it.id to it.valve } }
     private val builds: BuildsFile by lazy { Json.decodeFromString(readResource("builds")) }
 
     /** All the levels of Dagon have one name, the first one stands for them. */
@@ -31,6 +33,8 @@ class ResourceCatalog : Catalog {
     override fun item(valve: String): Item? = items[valve]
 
     override fun hero(valve: String): Hero? = heroes[valve]
+
+    override fun hero(id: Int): Hero? = names[id]?.let(heroes::get)
 
     private companion object {
         const val EXPENSIVE = 900
@@ -52,7 +56,7 @@ private class ItemRow(
 }
 
 @Serializable
-private class HeroRow(val valve: String, val key: String, val name: String, val art: ArtRow, val ultimate: Ultimate?) {
+private class HeroRow(val valve: String, val id: Int, val key: String, val name: String, val art: ArtRow, val ultimate: Ultimate?) {
     fun toHero(builds: Builds, skills: SkillsRow?, start: List<String>) =
         Hero(valve, key, name, builds, HeroArt(art.faceX, art.faceY, art.headHeight), skills?.toBuild(), start, ultimate)
 }

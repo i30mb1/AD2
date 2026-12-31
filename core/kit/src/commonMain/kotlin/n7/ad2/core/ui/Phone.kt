@@ -7,6 +7,10 @@ import androidx.compose.runtime.Composable
 @Composable
 expect fun BackHandler(enabled: Boolean = true, onBack: () -> Unit)
 
+/** While it is there with [isOn] the screen does not go out by itself. */
+@Composable
+expect fun KeepScreenOn(isOn: Boolean)
+
 /** The text of a file that comes with the app, null when there is no such file. Blocks. */
 @Composable
 expect fun rememberAssetReader(): (path: String) -> String?

@@ -35,14 +35,18 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Who plays against: in colour while they are on the map, then grey with the seconds nobody has seen them.
  *
+ * @param danger the strongest of them against the hero of the player, named before the match begins
  * @param onTap the player saw the ultimate of this one; null when nothing can be tapped
  */
 @Composable
-internal fun Enemies(match: LiveMatch, onTap: ((Hero) -> Unit)?, modifier: Modifier = Modifier) {
+internal fun Enemies(match: LiveMatch, danger: Hero?, onTap: ((Hero) -> Unit)?, modifier: Modifier = Modifier) {
     if (match.enemies.isEmpty()) return
     val isPlaying = match.phase == Phase.PLAY
     Column(modifier, Arrangement.spacedBy(8.dp)) {
-        if (!isPlaying) Body(stringResource(Res.string.companion_against), 18, color = Palette.dim, weight = FontWeight.Medium)
+        if (!isPlaying) {
+            val words = danger?.let { stringResource(Res.string.companion_danger, it.name) }
+            Body(words ?: stringResource(Res.string.companion_against), 18, color = if (danger != null) Palette.pink else Palette.dim, weight = FontWeight.Medium)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             match.enemies.forEach { enemy ->
                 val isCounted = onTap != null && isPlaying && enemy.hero.ultimate != null

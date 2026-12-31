@@ -5,16 +5,22 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import n7.ad2.core.ui.compose.AppTheme
 import n7.ad2.feature.heroes.ui.internal.HeroesScreen
 import n7.ad2.feature.heroes.ui.internal.domain.vo.VOHero
 import n7.ad2.heroes.domain.model.HeroAttribute
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,8 +38,10 @@ internal class HeroesLayoutTest {
 
     private val names = listOf("Axe", "Centaur Warrunner", "Legion Commander", "Treant Protector", "Phantom Assassin", "Keeper of the Light", "Outworld Destroyer", "Ancient Apparition", "Nature's Prophet", "Bristleback")
 
+    private var drafts = 0
+
     private fun show() = compose.setContent {
-        AppTheme(isDarkTheme = true) { HeroesScreen(listOf(VOHero.Header(HeroAttribute.STRENGTH)) + names.map { VOHero.Body(it, "", viewedByUser = true) }, "", {}, {}, openPart = { 1f }) }
+        AppTheme(isDarkTheme = true) { HeroesScreen(listOf(VOHero.Header(HeroAttribute.STRENGTH)) + names.map { VOHero.Body(it, "", viewedByUser = true) }, "", {}, {}, { drafts++ }, openPart = { 1f }) }
     }
 
     private fun layoutOf(name: String): TextLayoutResult {
@@ -82,5 +90,25 @@ internal class HeroesLayoutTest {
         val row = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange)).getUnclippedBoundsInRoot()
         assertEquals(0f, row.left.value, .1f)
         assertEquals(390f, row.right.value, .1f)
+    }
+
+    /** On a narrow phone the search has only the place that the title leaves it. */
+    @Test
+    @Config(qualifiers = "ru-w320dp-h568dp-mdpi", fontScale = 2f)
+    fun `the way to the draft is under the search and takes nothing from it`() {
+        show()
+        val title = compose.onNodeWithText("Герои").getUnclippedBoundsInRoot()
+        val search = compose.onNode(hasSetTextAction()).getUnclippedBoundsInRoot()
+        val draft = compose.onNodeWithText("Подобрать героя против врагов")
+        val bounds = draft.getUnclippedBoundsInRoot()
+
+        // the icon of the search and the edges are the rest
+        assertTrue("the search $search", search.right > 260.dp && search.left - title.right < 60.dp)
+        assertTrue("$bounds is under $search", bounds.top >= search.bottom)
+        assertTrue("$bounds is for a finger", bounds.height >= 48.dp && bounds.width > 290.dp)
+        assertFalse("it is cut", isCut("Подобрать героя против врагов"))
+
+        draft.performClick()
+        assertEquals(1, drafts)
     }
 }

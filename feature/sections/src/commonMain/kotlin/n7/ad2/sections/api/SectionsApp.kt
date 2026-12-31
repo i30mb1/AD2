@@ -134,8 +134,11 @@ class SectionsApp(internal val phone: SectionsPhone) {
         route.open(Page.MyMatch)
     }
 
+    /** Over the list of the heroes or over "My match", which goes on under it. */
+    fun openDraft() = route.open(Page.Draft)
+
     /**
-     * What the scripts of iosApp look at, without the menu: "companion", "hero/Axe", "hero/Axe/guide", "item/blink_dagger", "patch/7.42a", "game/xo",
+     * What the scripts of iosApp look at, without the menu: "companion", "draft", "hero/Axe", "hero/Axe/guide", "item/blink_dagger", "patch/7.42a", "game/xo",
      * "stream/monstercat" or "match/https://dota2.ru/…". An empty one is the section itself.
      */
     fun open(page: String) {
@@ -143,6 +146,7 @@ class SectionsApp(internal val phone: SectionsPhone) {
         val name = page.substringAfter('/')
         when (page.substringBefore('/')) {
             "companion" -> openCard(VOMenuType.COMPANION)
+            "draft" -> openDraft()
             "hero" -> route.open(Page.Hero(name.substringBefore('/'), isGuideFirst = name.endsWith("/guide")))
             "item" -> route.open(Page.Item(name))
             "patch" -> route.open(Page.Patch(name))

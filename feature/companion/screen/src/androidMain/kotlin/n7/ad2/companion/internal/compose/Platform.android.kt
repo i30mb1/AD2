@@ -12,18 +12,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import n7.ad2.companion.engine.Signal
-
-@Composable
-internal actual fun KeepScreenOn(isOn: Boolean) {
-    val view = LocalView.current
-    DisposableEffect(view, isOn) {
-        view.keepScreenOn = isOn
-        onDispose { view.keepScreenOn = false }
-    }
-}
 
 @Composable
 internal actual fun BarIcons(isLight: Boolean) {

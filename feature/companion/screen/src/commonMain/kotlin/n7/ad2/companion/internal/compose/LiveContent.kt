@@ -53,13 +53,14 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** What can be tapped, null on a picture of the screen and in the example. */
-internal class LiveTaps(val onOpen: () -> Unit, val onPick: (Item) -> Unit, val onOther: () -> Unit, val onEnemy: (Hero) -> Unit)
+internal class LiveTaps(val onOpen: () -> Unit, val onPick: (Item) -> Unit, val onOther: () -> Unit, val onEnemy: (Hero) -> Unit, val onDraft: () -> Unit)
 
 /**
  * The screen of a match with nothing but the facts: the live one, the example and the small picture on the first screen.
  *
  * @param actions null when nothing can be tapped
  * @param lesson of the last match, it is there while a hero is being picked
+ * @param danger the enemy who is the strongest against the hero of the player, null when nobody is
  */
 @Composable
 internal fun LiveContent(
@@ -67,6 +68,7 @@ internal fun LiveContent(
     figure: Figure?,
     actions: LiveTaps?,
     lesson: Lesson? = null,
+    danger: Hero? = null,
     isFaded: Boolean = false,
     isWithoutTeleport: Boolean = false,
     areKeysOn: Boolean = true,
@@ -92,11 +94,11 @@ internal fun LiveContent(
                 val top = @Composable {
                     Column {
                         header()
-                        Enemies(match, actions?.onEnemy, Modifier.padding(start = 8.dp, top = 8.dp, end = 8.dp).widthIn(max = screen.enemiesWidth))
+                        Enemies(match, danger, actions?.onEnemy, Modifier.padding(start = 8.dp, top = 8.dp, end = 8.dp).widthIn(max = screen.enemiesWidth))
                     }
                 }
                 val facts = @Composable {
-                    if (isPicking) PickHero()
+                    if (isPicking) PickHero(actions?.onDraft)
                     if (isWithoutTeleport) NoTeleport()
                     val forgotten = match.forgotten
                     if (forgotten != null) ForgottenLine(forgotten) else match.craft?.let { CraftLine(it) }
@@ -164,11 +166,12 @@ internal fun LiveHeader(match: LiveMatch, onSettings: (() -> Unit)?) {
     }
 }
 
-/** The hero is not chosen yet and the screen would be empty. */
+/** The hero is not chosen yet and the screen would be empty. [onDraft] is null on a picture of the screen. */
 @Composable
-private fun PickHero() {
+private fun PickHero(onDraft: (() -> Unit)?) {
     Heading(stringResource(Res.string.companion_pick_hero), 44)
     Body(stringResource(Res.string.companion_pick_hero_text), 20, Modifier.padding(top = 6.dp), Palette.dim)
+    if (onDraft != null) WideButton(stringResource(Res.string.companion_draft), onDraft, Modifier.padding(top = 16.dp).widthIn(max = 340.dp), isMain = false)
 }
 
 @Composable

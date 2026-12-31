@@ -13,7 +13,8 @@ feature/heroes/
 └── demo/            — отдельное приложение с одним этим разделом
 ```
 
-Файлы с героями — `core/database/src/main/assets/heroes`, контрпики — `domain/impl/src/main/assets/matchups.json`.
+Файлы с героями — `core/database/src/main/assets/heroes`, контрпики — `domain/impl/src/main/assets`: `matchups.json` для страницы героя
+и `pairs.json` (все пары) для подбора героя, оба за один запуск делает `feature/companion/tools/build_matchups.py`.
 На iPhone их кладёт `iosApp/copy-files.sh`, список берётся прямо из файла, без базы.
 
 Так же устроены `feature/items`, `feature/news` и `feature/games`; страницы героя и предмета — `feature/hero-page`

@@ -54,6 +54,32 @@
     <string name="companion_today">today</string>
     <string name="companion_yesterday">yesterday</string>
 
+    <string name="companion_wards_title">Ward map</string>
+    <string name="companion_wards_open">Open the map</string>
+    <plurals name="companion_wards_about">
+        <item quantity="one">Where the pros put observer wards: %2$d\u00a0match of\u00a0patch\u00a0%1$s</item>
+        <item quantity="other">Where the pros put observer wards: %2$d\u00a0matches of\u00a0patch\u00a0%1$s</item>
+    </plurals>
+    <string name="companion_wards_minutes">The minute they are placed</string>
+    <string name="companion_wards_before">Before\u00a00:00</string>
+    <string name="companion_wards_to_10">0\u201310</string>
+    <string name="companion_wards_to_20">10\u201320</string>
+    <string name="companion_wards_to_35">20\u201335</string>
+    <string name="companion_wards_later">35+</string>
+    <string name="companion_wards_hint">The larger the circle, the more often it is used. Tap any\u00a0circle.</string>
+    <plurals name="companion_ward_share">
+        <item quantity="one">In %1$d of\u00a0%2$d match</item>
+        <item quantity="other">In %1$d of\u00a0%2$d matches</item>
+    </plurals>
+    <string name="companion_ward_whole">usually stands all\u00a06\u00a0minutes</string>
+    <string name="companion_ward_minutes">lives about %1$d\u00a0min</string>
+    <string name="companion_ward_short">lives less than a\u00a0minute</string>
+    <string name="companion_ward_top_rune">By the top rune</string>
+    <string name="companion_ward_bottom_rune">By the bottom rune</string>
+    <string name="companion_ward_river">By the river</string>
+    <string name="companion_ward_own">On your half</string>
+    <string name="companion_ward_enemy">On the enemy half</string>
+
     <string name="companion_match_title">Match review</string>
     <string name="companion_match_open">Open the review</string>
     <string name="companion_match_length">Time</string>
@@ -84,6 +110,64 @@
     <string name="companion_habit_map">Where you die</string>
     <string name="companion_habit_radiant">Radiant</string>
     <string name="companion_habit_dire">Dire</string>
+
+    <string name="companion_profile_title">My stats</string>
+    <string name="companion_profile_offer">Rank, wins and favorite heroes</string>
+    <string name="companion_profile_open">Open the stats</string>
+    <string name="companion_profile_question">Show your stats?</string>
+    <string name="companion_profile_about">Your rank, wins, recent matches and the heroes you play most. Nothing is sent until you agree.</string>
+    <string name="companion_profile_what">What is sent</string>
+    <string name="companion_profile_what_text">Only the number of your Dota account, also known as Friend\u00a0ID.</string>
+    <string name="companion_profile_what_number">Only the number of your Dota account: %1$s.</string>
+    <string name="companion_profile_whom">To whom</string>
+    <string name="companion_profile_whom_text">To opendota.com, straight from the phone. Like any site, it also sees your IP\u00a0address.</string>
+    <string name="companion_profile_why">What for</string>
+    <string name="companion_profile_why_text">OpenDota finds your matches by this number.</string>
+    <string name="companion_profile_undo">Changed your mind? Turn off “My stats” in the settings of “My match”: everything that was loaded is deleted from the phone at once.</string>
+    <string name="companion_profile_agree">Show</string>
+    <string name="companion_profile_later">Not now</string>
+    <string name="companion_profile_id">Friend\u00a0ID</string>
+    <string name="companion_profile_id_hint">The number in your Dota profile. It is also in the window where friends are added.</string>
+    <string name="companion_profile_id_wrong">This doesn't look like a Friend\u00a0ID: it has no more than ten digits.</string>
+    <string name="companion_profile_id_change">Enter another ID</string>
+    <string name="companion_profile_loading">Asking OpenDota…</string>
+    <string name="companion_profile_offline">Can't reach OpenDota</string>
+    <string name="companion_profile_again">Try again</string>
+    <string name="companion_profile_busy">OpenDota asks to wait</string>
+    <string name="companion_profile_silent">OpenDota doesn't answer</string>
+    <string name="companion_profile_wait">Come back in about 15\u00a0minutes.</string>
+    <string name="companion_profile_old">This is what was loaded before.</string>
+    <string name="companion_profile_hidden">OpenDota can't see your matches</string>
+    <string name="companion_profile_hidden_text">Most likely your match history is private. Make it public in the settings of Dota, play a match and come back later. Turbo and events do not count.</string>
+    <string name="companion_profile_hidden_typed">Check the ID too, there may be a mistake in it.</string>
+    <string name="companion_profile_modes">Without Turbo and events</string>
+    <string name="companion_profile_heroes">Favorite heroes</string>
+    <string name="companion_profile_new_hero">New hero</string>
+    <string name="companion_profile_source">Data from OpenDota, Friend\u00a0ID %1$s. You can turn it off in the settings.</string>
+    <string name="companion_profile_switch">rank and matches from OpenDota</string>
+    <string name="companion_profile_minutes">%1$d\u00a0min</string>
+    <string name="companion_profile_rate">%1$s\u00a0won</string>
+    <string name="companion_profile_rate_few">not many yet</string>
+    <string name="companion_profile_few">Not many matches yet</string>
+    <plurals name="companion_profile_games">
+        <item quantity="one">%1$s\u00a0match</item>
+        <item quantity="other">%1$s\u00a0matches</item>
+    </plurals>
+    <plurals name="companion_profile_wins">
+        <item quantity="one">%1$d\u00a0win in the last\u00a0%2$d</item>
+        <item quantity="other">%1$d\u00a0wins in the last\u00a0%2$d</item>
+    </plurals>
+    <string name="companion_rank">Rank: %1$s</string>
+    <string name="companion_rank_none">No rank yet</string>
+    <string name="companion_rank_place">%1$s #%2$d</string>
+    <string name="companion_rank_herald">Herald</string>
+    <string name="companion_rank_guardian">Guardian</string>
+    <string name="companion_rank_crusader">Crusader</string>
+    <string name="companion_rank_archon">Archon</string>
+    <string name="companion_rank_legend">Legend</string>
+    <string name="companion_rank_ancient">Ancient</string>
+    <string name="companion_rank_divine">Divine</string>
+    <string name="companion_rank_immortal">Immortal</string>
 
     <string name="companion_next_match">For the next match</string>
     <string name="companion_last_match">From the last match · %1$s</string>
@@ -138,6 +222,8 @@
 
     <string name="companion_pick_hero">Pick a hero</string>
     <string name="companion_pick_hero_text">You will see what to\u00a0buy before the start.</string>
+    <string name="companion_draft">Pick against the enemies</string>
+    <string name="companion_danger">Dangerous to you: %1$s</string>
     <string name="companion_against">Against you</string>
     <string name="companion_enemy_seen">%1$s is on the map</string>
     <string name="companion_enemy_unseen">%1$s: not seen for %2$d\u00a0s</string>

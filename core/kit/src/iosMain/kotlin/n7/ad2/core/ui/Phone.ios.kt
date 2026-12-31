@@ -1,6 +1,7 @@
 package n7.ad2.core.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -22,11 +23,21 @@ import platform.Foundation.NSNumberFormatter
 import platform.Foundation.NSNumberFormatterDecimalStyle
 import platform.Foundation.NSNumberFormatterRoundHalfUp
 import platform.Foundation.dateWithTimeIntervalSince1970
+import platform.UIKit.UIApplication
 
 /** The swipe from the edge of the screen. */
 @Composable
 actual fun BackHandler(enabled: Boolean, onBack: () -> Unit) =
     NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = enabled, onBackCompleted = onBack)
+
+/** A page slides over another one and for a moment both of them ask for the screen: it may go out after the last one. */
+private var asking = 0
+
+@Composable
+actual fun KeepScreenOn(isOn: Boolean) = DisposableEffect(isOn) {
+    if (isOn) UIApplication.sharedApplication.idleTimerDisabled = ++asking > 0
+    onDispose { if (isOn) UIApplication.sharedApplication.idleTimerDisabled = --asking > 0 }
+}
 
 /** Xcode puts the folders of core/database/src/main/assets that are needed into "assets" of the app. */
 internal fun assetFile(path: String): Path = "${NSBundle.mainBundle.resourcePath}/assets/$path".toPath()

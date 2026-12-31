@@ -53,6 +53,34 @@
     <string name="companion_today">сегодня</string>
     <string name="companion_yesterday">вчера</string>
 
+    <string name="companion_wards_title">Карта вардов</string>
+    <string name="companion_wards_open">Открыть карту</string>
+    <plurals name="companion_wards_about">
+        <item quantity="one">Куда профи ставят обсерверы: %2$d\u00a0матч на\u00a0патче\u00a0%1$s</item>
+        <item quantity="few">Куда профи ставят обсерверы: %2$d\u00a0матча на\u00a0патче\u00a0%1$s</item>
+        <item quantity="many">Куда профи ставят обсерверы: %2$d\u00a0матчей на\u00a0патче\u00a0%1$s</item>
+        <item quantity="other">Куда профи ставят обсерверы: %2$d\u00a0матча на\u00a0патче\u00a0%1$s</item>
+    </plurals>
+    <string name="companion_wards_minutes">На какой минуте ставят</string>
+    <string name="companion_wards_before">До\u00a00:00</string>
+    <string name="companion_wards_to_10">0\u201310</string>
+    <string name="companion_wards_to_20">10\u201320</string>
+    <string name="companion_wards_to_35">20\u201335</string>
+    <string name="companion_wards_later">35+</string>
+    <string name="companion_wards_hint">Чем больше круг, тем чаще там ставят. Нажми на\u00a0любой.</string>
+    <plurals name="companion_ward_share">
+        <item quantity="one">В\u00a0%1$d\u00a0из\u00a0%2$d матча</item>
+        <item quantity="other">В\u00a0%1$d\u00a0из\u00a0%2$d матчей</item>
+    </plurals>
+    <string name="companion_ward_whole">обычно стоит все\u00a06\u00a0минут</string>
+    <string name="companion_ward_minutes">живёт около\u00a0%1$d\u00a0мин</string>
+    <string name="companion_ward_short">живёт меньше минуты</string>
+    <string name="companion_ward_top_rune">У\u00a0верхней руны</string>
+    <string name="companion_ward_bottom_rune">У\u00a0нижней руны</string>
+    <string name="companion_ward_river">У\u00a0реки</string>
+    <string name="companion_ward_own">На\u00a0твоей половине</string>
+    <string name="companion_ward_enemy">На\u00a0половине врага</string>
+
     <string name="companion_match_title">Разбор матча</string>
     <string name="companion_match_open">Открыть разбор</string>
     <string name="companion_match_length">Время</string>
@@ -85,6 +113,68 @@
     <string name="companion_habit_map">Где умираешь</string>
     <string name="companion_habit_radiant">За\u00a0Свет</string>
     <string name="companion_habit_dire">За\u00a0Тьму</string>
+
+    <string name="companion_profile_title">Моя статистика</string>
+    <string name="companion_profile_offer">Ранг, победы и\u00a0любимые герои</string>
+    <string name="companion_profile_open">Открыть статистику</string>
+    <string name="companion_profile_question">Показать твою статистику?</string>
+    <string name="companion_profile_about">Ранг, победы, последние матчи и\u00a0герои, на\u00a0которых играешь чаще всего. Пока не\u00a0согласишься, ничего не\u00a0отправлю.</string>
+    <string name="companion_profile_what">Что отправлю</string>
+    <string name="companion_profile_what_text">Только номер твоего аккаунта Dota, он\u00a0же ID\u00a0друга.</string>
+    <string name="companion_profile_what_number">Только номер твоего аккаунта Dota: %1$s.</string>
+    <string name="companion_profile_whom">Кому</string>
+    <string name="companion_profile_whom_text">Сайту opendota.com, прямо с\u00a0телефона. Как любой сайт, он увидит и\u00a0твой IP\u2011адрес.</string>
+    <string name="companion_profile_why">Зачем</string>
+    <string name="companion_profile_why_text">По\u00a0этому номеру OpenDota находит твои матчи.</string>
+    <string name="companion_profile_undo">Передумаешь, выключи «Моя статистика» в\u00a0настройках «Моего матча»: всё загруженное сразу удалится с\u00a0телефона.</string>
+    <string name="companion_profile_agree">Показать</string>
+    <string name="companion_profile_later">Не\u00a0сейчас</string>
+    <string name="companion_profile_id">ID\u00a0друга</string>
+    <string name="companion_profile_id_hint">Число из\u00a0твоего профиля в\u00a0Dota. Оно\u00a0же есть в\u00a0окне, где добавляют друзей.</string>
+    <string name="companion_profile_id_wrong">Не\u00a0похоже на\u00a0ID\u00a0друга: это число не\u00a0длиннее десяти цифр.</string>
+    <string name="companion_profile_id_change">Указать другой ID</string>
+    <string name="companion_profile_loading">Спрашиваю OpenDota…</string>
+    <string name="companion_profile_offline">Нет связи с\u00a0OpenDota</string>
+    <string name="companion_profile_again">Повторить</string>
+    <string name="companion_profile_busy">OpenDota просит подождать</string>
+    <string name="companion_profile_silent">OpenDota не\u00a0отвечает</string>
+    <string name="companion_profile_wait">Загляни сюда минут через\u00a015.</string>
+    <string name="companion_profile_old">Здесь то, что загрузилось раньше.</string>
+    <string name="companion_profile_hidden">OpenDota не\u00a0видит твоих матчей</string>
+    <string name="companion_profile_hidden_text">Скорее всего, история матчей закрыта. Открой её в\u00a0настройках Dota, сыграй и\u00a0загляни сюда позже. Турбо и\u00a0события не\u00a0считаются.</string>
+    <string name="companion_profile_hidden_typed">Проверь и\u00a0ID: в\u00a0нём могла быть ошибка.</string>
+    <string name="companion_profile_modes">Без турбо и\u00a0событий</string>
+    <string name="companion_profile_heroes">Любимые герои</string>
+    <string name="companion_profile_new_hero">Новый герой</string>
+    <string name="companion_profile_source">По\u00a0данным OpenDota, ID\u00a0друга %1$s. Выключить можно в\u00a0настройках.</string>
+    <string name="companion_profile_switch">ранг и\u00a0матчи с\u00a0сайта OpenDota</string>
+    <string name="companion_profile_minutes">%1$d\u00a0мин</string>
+    <string name="companion_profile_rate">%1$s\u00a0побед</string>
+    <string name="companion_profile_rate_few">пока мало</string>
+    <string name="companion_profile_few">Матчей пока мало</string>
+    <plurals name="companion_profile_games">
+        <item quantity="one">%1$s\u00a0матч</item>
+        <item quantity="few">%1$s\u00a0матча</item>
+        <item quantity="many">%1$s\u00a0матчей</item>
+        <item quantity="other">%1$s\u00a0матча</item>
+    </plurals>
+    <plurals name="companion_profile_wins">
+        <item quantity="one">%1$d\u00a0победа из\u00a0последних\u00a0%2$d</item>
+        <item quantity="few">%1$d\u00a0победы из\u00a0последних\u00a0%2$d</item>
+        <item quantity="many">%1$d\u00a0побед из\u00a0последних\u00a0%2$d</item>
+        <item quantity="other">%1$d\u00a0победы из\u00a0последних\u00a0%2$d</item>
+    </plurals>
+    <string name="companion_rank">Ранг: %1$s</string>
+    <string name="companion_rank_none">Пока без ранга</string>
+    <string name="companion_rank_place">%1$s, %2$d\u2011е\u00a0место</string>
+    <string name="companion_rank_herald">Рекрут</string>
+    <string name="companion_rank_guardian">Страж</string>
+    <string name="companion_rank_crusader">Рыцарь</string>
+    <string name="companion_rank_archon">Герой</string>
+    <string name="companion_rank_legend">Легенда</string>
+    <string name="companion_rank_ancient">Властелин</string>
+    <string name="companion_rank_divine">Божество</string>
+    <string name="companion_rank_immortal">Титан</string>
 
     <string name="companion_next_match">На следующую игру</string>
     <string name="companion_last_match">С\u00a0прошлой игры · %1$s</string>
@@ -141,6 +231,8 @@
 
     <string name="companion_pick_hero">Выбери героя</string>
     <string name="companion_pick_hero_text">Подскажу, что\u00a0купить на\u00a0старт.</string>
+    <string name="companion_draft">Подобрать против врагов</string>
+    <string name="companion_danger">Опасен тебе: %1$s</string>
     <string name="companion_against">Против тебя</string>
     <string name="companion_enemy_seen">%1$s на\u00a0карте</string>
     <string name="companion_enemy_unseen">%1$s: не\u00a0видно %2$d\u00a0с</string>

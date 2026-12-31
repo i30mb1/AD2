@@ -39,11 +39,15 @@ internal class HeroesFragment @JvmOverloads constructor(override var dependencie
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View = content {
         val openPart = rememberDrawerPercent(parentFragment as? DrawerPercentListener)
-        Heroes(viewModel, ::onHeroClicked, openPart = { openPart.value })
+        Heroes(viewModel, ::onHeroClicked, ::onDraftClicked, openPart = { openPart.value })
     }
 
-    private fun onHeroClicked(name: String) {
-        getMainFragmentNavigator?.setMainFragment(dependencies.navigator.heroPageApi.getPagerFragment(name)) {
+    private fun onHeroClicked(name: String) = open(dependencies.navigator.heroPageApi.getPagerFragment(name))
+
+    private fun onDraftClicked() = open(dependencies.navigator.heroesApi.getDraftFragment())
+
+    private fun open(page: Fragment) {
+        getMainFragmentNavigator?.setMainFragment(page) {
             addToBackStack(null)
         }
     }

@@ -53,7 +53,7 @@ internal class GetHeroDescriptionUseCaseImpl(
 }
 
 /** Keys come from core/parser, unknown ones are skipped so new datafeed values never crash the screen. */
-private inline fun <reified T : Enum<T>> String?.toEnum(): T? = this?.let { key -> enumValues<T>().firstOrNull { it.name.equals(key, ignoreCase = true) } }
+internal inline fun <reified T : Enum<T>> String?.toEnum(): T? = this?.let { key -> enumValues<T>().firstOrNull { it.name.equals(key, ignoreCase = true) } }
 
 private val wikiBlocks = mapOf(
     "guide" to WikiBlock.PLAYSTYLE,

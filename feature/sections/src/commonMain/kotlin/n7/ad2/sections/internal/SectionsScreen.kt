@@ -39,7 +39,9 @@ import n7.ad2.drawer.menu.MenuBackground
 import n7.ad2.drawer.menu.PerformanceMapper
 import n7.ad2.drawer.menu.menuCardWidth
 import n7.ad2.drawer.menu.menuEdge
+import n7.ad2.feature.heroes.ui.api.DraftPage
 import n7.ad2.feature.heroes.ui.api.Heroes
+import n7.ad2.feature.heroes.ui.api.draftViewModel
 import n7.ad2.feature.heroes.ui.api.heroesViewModel
 import n7.ad2.games.api.GameIds
 import n7.ad2.games.api.Games
@@ -97,8 +99,8 @@ internal fun SectionsScreen(app: SectionsApp, match: @Composable (onBack: () -> 
                     // these two take the whole screen and keep their buttons away from the edges by themselves
                     Page.MyMatch -> currentMatch(app.route::back)
                     is Page.Stream -> Stream(app, page)
-                    // the picture of their header reaches the edges, the text beside the camera is their own care
-                    is Page.Item, is Page.Article, is Page.Patch, is Page.Match -> OpenedPage(app, page)
+                    // the picture of their header or their list reaches the edges, the text beside the camera is their own care
+                    is Page.Item, is Page.Article, is Page.Patch, is Page.Match, Page.Draft -> OpenedPage(app, page)
                     else -> BesideCutouts { OpenedPage(app, page) }
                 }
             }
@@ -163,7 +165,7 @@ private fun SectionContent(app: SectionsApp, section: Section) {
     val route = app.route
     val openPart = { app.menu.openPart }
     when (section) {
-        Section.HEROES -> Heroes(viewModel { heroesViewModel(app.heroes.getListedHeroes, OpenedHeroes, app.phone.io, app.phone::log) }, onHero = { route.open(Page.Hero(it)) }, openPart)
+        Section.HEROES -> Heroes(viewModel { heroesViewModel(app.heroes.getListedHeroes, OpenedHeroes, app.phone.io, app.phone::log) }, onHero = { route.open(Page.Hero(it)) }, onDraft = app::openDraft, openPart)
         Section.ITEMS -> Items(viewModel { itemsViewModel(app.items.getListedItems, OpenedItems, app.phone.io, app.phone::log) }, onItem = { route.open(Page.Item(it)) }, openPart)
         Section.NEWS -> NewsList(
             viewModel = app.feed,
@@ -199,6 +201,11 @@ private fun OpenedPage(app: SectionsApp, page: Page) {
                 phone.responsesPhone,
             ),
             isGuideFirst = page.isGuideFirst,
+        )
+        Page.Draft -> DraftPage(
+            viewModel = viewModel { draftViewModel(app.heroes.getListedHeroes, app.heroes.getCounterpicks, phone.io, phone::log) },
+            onBack = route::back,
+            onHero = { route.open(Page.Hero(it)) },
         )
         is Page.Item -> {
             val viewModel = viewModel {

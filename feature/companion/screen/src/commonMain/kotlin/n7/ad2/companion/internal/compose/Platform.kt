@@ -7,7 +7,7 @@ import n7.ad2.companion.engine.Signal
 // What the screens ask of the phone, each system does it in its own way.
 
 @Composable
-internal expect fun KeepScreenOn(isOn: Boolean)
+internal fun KeepScreenOn(isOn: Boolean) = n7.ad2.core.ui.KeepScreenOn(isOn)
 
 /** The screens are dark in both themes of the app, so are the bars: [isLight] only under the light alert. */
 @Composable

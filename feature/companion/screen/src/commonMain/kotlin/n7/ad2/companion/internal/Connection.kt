@@ -39,7 +39,7 @@ internal data class Connection(
     val replay: OpenReplay? = null,
 )
 
-internal fun companionState(connection: Connection, live: LiveState, matches: List<PlayedMatch>, reminders: Reminders): CompanionState {
+internal fun companionState(connection: Connection, live: LiveState, matches: List<PlayedMatch>, reminders: Reminders, profile: ProfileState): CompanionState {
     val isInMatch = live.match != null && (live.link == Link.LIVE || live.link == Link.FADING)
     val isSettingUp = connection.setupStep != null
     val isDotaAround = connection.silence != null && connection.silence < AROUND
@@ -64,6 +64,7 @@ internal fun companionState(connection: Connection, live: LiveState, matches: Li
             connection.untold,
             connection.replay,
             isOffline,
+            profile,
         )
     }
 }

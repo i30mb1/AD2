@@ -7,6 +7,7 @@ import n7.ad2.app.logger.Logger
 import n7.ad2.coroutines.DispatchersProvider
 import n7.ad2.heroes.domain.di.HeroesDomainComponent
 import n7.ad2.heroes.domain.di.HeroesDomainDependencies
+import n7.ad2.heroes.domain.usecase.GetCounterpicksUseCase
 import n7.ad2.heroes.domain.usecase.GetGuideForHeroUseCase
 import n7.ad2.heroes.domain.usecase.GetHeroByNameUseCase
 import n7.ad2.heroes.domain.usecase.GetHeroDescriptionUseCase
@@ -46,4 +47,7 @@ object HeroesModule {
 
     @dagger.Provides
     fun provideGetMatchupsUseCase(component: HeroesDomainComponent): GetMatchupsUseCase = component.getMatchupsUseCase
+
+    @dagger.Provides
+    fun provideGetCounterpicksUseCase(component: HeroesDomainComponent): GetCounterpicksUseCase = component.getCounterpicksUseCase
 }

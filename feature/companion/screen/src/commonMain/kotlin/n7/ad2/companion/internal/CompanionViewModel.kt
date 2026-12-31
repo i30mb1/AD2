@@ -43,6 +43,7 @@ class CompanionViewModel internal constructor(
     private val matchStore: MatchStore,
     private val replayStore: ReplayStore,
     private val recorder: MatchRecorder,
+    private val profile: MyProfile,
     private val now: () -> Long,
     private val io: CoroutineDispatcher,
     private val default: CoroutineDispatcher,
@@ -76,8 +77,8 @@ class CompanionViewModel internal constructor(
     private val matches = MutableStateFlow(matchStore.read())
     private val reminders = MutableStateFlow(store.reminders)
 
-    internal val state: StateFlow<CompanionState> = combine(connection, live, matches, reminders, ::companionState)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, companionState(connection.value, live.value, matches.value, reminders.value))
+    internal val state: StateFlow<CompanionState> = combine(connection, live, matches, reminders, profile.state, ::companionState)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, companionState(connection.value, live.value, matches.value, reminders.value, profile.state.value))
 
     private var lastPacketAt: Long? = null
     private var readyAt = 0L
@@ -117,7 +118,7 @@ class CompanionViewModel internal constructor(
     }
 
     fun connect() {
-        store.owner = null
+        setOwner(null)
         tracker.forgetOwner()
         onJustPlayedShown()
         setStep(Step.PAGE)
@@ -163,6 +164,18 @@ class CompanionViewModel internal constructor(
         this.reminders.value = reminders
         applyReminders(reminders)
     }
+
+    internal fun onProfileAgreed(number: String) {
+        profile.agree(number)
+        onProfileShown()
+    }
+
+    /** The statistics are on the screen: it is time to ask for newer ones, if they are old. */
+    internal fun onProfileShown() {
+        viewModelScope.launch { profile.refresh() }
+    }
+
+    internal fun onProfileForgotten() = profile.forget()
 
     /** The app may not come back after it is left. If it does, [keepFresh] listens again. */
     fun onHidden() {
@@ -231,7 +244,7 @@ class CompanionViewModel internal constructor(
 
     private fun onHeard(now: Long) {
         if (!store.isConnectedBefore) store.isConnectedBefore = true
-        if (store.owner != tracker.owner) store.owner = tracker.owner
+        if (store.owner != tracker.owner) setOwner(tracker.owner)
         if (store.picked != tracker.lastPick) store.picked = tracker.lastPick
         val known = connection.value
         if (known.setupStep != null && !known.isReadyShown) {
@@ -242,6 +255,11 @@ class CompanionViewModel internal constructor(
             setStep(null)
         }
         connection.update { it.copy(isConnectedBefore = true, silence = 0, isFileOld = false) }
+    }
+
+    private fun setOwner(owner: String?) {
+        store.owner = owner
+        profile.onOwnerChanged()
     }
 
     private fun setStep(step: Step?) {

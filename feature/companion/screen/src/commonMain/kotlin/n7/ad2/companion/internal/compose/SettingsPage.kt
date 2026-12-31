@@ -20,16 +20,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import n7.ad2.companion.internal.CompanionActions
 import n7.ad2.companion.internal.Reminders
 import n7.ad2.companion.resources.*
+import n7.ad2.core.ui.compose.view.WholeWords
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 
+/** @param isProfileOn the statistics from OpenDota are allowed, null - it is not the time to talk about them */
 @Composable
-internal fun SettingsPage(reminders: Reminders, actions: CompanionActions, onBack: () -> Unit) {
+internal fun SettingsPage(reminders: Reminders, actions: CompanionActions, onBack: () -> Unit, isProfileOn: Boolean? = null, onProfile: (Boolean) -> Unit = {}) {
     Page(header = { PageHeader(stringResource(Res.string.companion_settings), onBack) }) { bottom ->
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = bottom)) {
             Heading(stringResource(Res.string.companion_reminders), 24, Modifier.padding(top = 22.dp, bottom = 6.dp))
@@ -49,6 +53,10 @@ internal fun SettingsPage(reminders: Reminders, actions: CompanionActions, onBac
                 actions.onRemindersChanged(reminders.copy(isVoiceOn = it))
             }
             HairLine()
+            if (isProfileOn != null) {
+                Switch(Res.drawable.companion_ic_stats, stringResource(Res.string.companion_profile_title), stringResource(Res.string.companion_profile_switch), isProfileOn, onProfile)
+                HairLine()
+            }
             Option(Res.drawable.companion_ic_again, stringResource(Res.string.companion_connect_again), null, Modifier.tap(rowShape, onClick = actions::onConnect)) {
                 Glyph(Res.drawable.companion_ic_next, 24.dp, color = Palette.dim)
             }
@@ -73,7 +81,7 @@ private fun Option(icon: DrawableResource, name: String, text: String?, modifier
     Row(modifier.fillMaxWidth().heightIn(min = 74.dp).padding(vertical = 8.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
         Glyph(icon, 26.dp, color = Palette.dim)
         Column(Modifier.weight(1f)) {
-            Body(name, 19, weight = FontWeight.Medium)
+            Body(AnnotatedString(name), 19, weight = FontWeight.Medium, autoSize = WholeWords(19.sp))
             if (text != null) Body(text, 16, color = Palette.dim)
         }
         end()

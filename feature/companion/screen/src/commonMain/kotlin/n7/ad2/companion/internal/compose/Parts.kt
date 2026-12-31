@@ -194,6 +194,26 @@ internal fun Modifier.plate(isGolden: Boolean = false): Modifier {
         .border(1.dp, edge, plateShape)
 }
 
+/** A page is behind it, [label] says to a screen reader what a tap does. */
+@Composable
+internal fun PlateRow(title: String, text: String?, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .tap(plateShape, label, onClick)
+            .plate()
+            .padding(start = 20.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+            Body(title, 18, weight = FontWeight.Medium)
+            if (text != null) Body(text, 16, color = Palette.dim)
+        }
+        Glyph(Res.drawable.companion_ic_next, 22.dp, color = Palette.dim)
+    }
+}
+
 /** 8 dp more than the text of the page on both sides. */
 internal fun Modifier.wider(): Modifier = layout { measurable, constraints ->
     val more = 16.dp.roundToPx()
