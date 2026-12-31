@@ -25,15 +25,12 @@ internal class GetInfoAboutServerUseCase(private val dispatchers: DispatchersPro
                         continuation.resumeWithException(Exception("onServiceInfoCallbackRegistrationFailed"))
                     }
 
+                    /** Android may tell about the same phone again before it hears that nobody listens, and at first without an address. */
                     override fun onServiceUpdated(info: NsdServiceInfo) {
-                        val serverIP = info.hostAddresses.firstOrNull()?.hostAddress ?: info.host.hostAddress
-                        val server = SimpleServer(
-                            info.serviceName,
-                            serverIP,
-                            info.port,
-                        )
+                        val address = info.hostAddresses.firstOrNull()?.hostAddress
+                        if (address == null || !continuation.isActive) return
                         manager.unregisterServiceInfoCallback(this)
-                        continuation.resume(server)
+                        continuation.resume(SimpleServer(info.serviceName, address, info.port))
                     }
 
                     override fun onServiceLost() {
@@ -43,7 +40,8 @@ internal class GetInfoAboutServerUseCase(private val dispatchers: DispatchersPro
                         logger.log("onServiceInfoCallbackUnregistered")
                     }
                 }
-                manager.registerServiceInfoCallback(service, dispatchers.Default.asExecutor(), callback)
+                // one word after another: two at once would both find the one who waits
+                manager.registerServiceInfoCallback(service, dispatchers.Default.limitedParallelism(1).asExecutor(), callback)
                 continuation.invokeOnCancellation { manager.unregisterServiceInfoCallback(callback) }
             }
 
