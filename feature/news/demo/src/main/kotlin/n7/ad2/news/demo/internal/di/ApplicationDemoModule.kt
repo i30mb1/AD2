@@ -39,10 +39,6 @@ internal interface ApplicationDemoModule {
             override suspend fun isNeedToUpdateSettings(): Boolean = true
             override suspend fun saveSettings(data: String) = Unit
             override suspend fun getSettings(): String = ""
-            override suspend fun saveDate(date: Int) = Unit
-            override suspend fun getDate(): Int = 0
-            override suspend fun setFingerCoordinateEnabled(isEnabled: Boolean) = Unit
-            override suspend fun isFingerCoordinateEnabled(): Boolean = false
             override suspend fun isLogWidgetEnabled(): Boolean = false
         }
     }

@@ -84,25 +84,6 @@ android {
         }
     }
 
-//    flavorDimensions += "environment"
-//    productFlavors {
-//        create("dev") {
-//            dimension = "environment"
-//            applicationIdSuffix = ".dev"
-//            versionNameSuffix = "/dev"
-//        }
-//        create("prod") {
-//            dimension = "environment"
-//            applicationIdSuffix = ".prod"
-//            versionNameSuffix = "/prod"
-//        }
-//    }
-//    variantFilter {
-//        if (name == "devDebug" || name == "devRelease") ignore = true
-//    }
-
-//    setDynamicFeatures(mutableSetOf(":feature_streams"))
-
     testOptions {
         unitTests.apply {
             isIncludeAndroidResources = true
@@ -111,14 +92,8 @@ android {
 }
 
 dependencies {
-    implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar"))))
-    implementation(libs.ticker)
-    implementation(libs.viewPager2)
-    implementation(libs.instantApps)
-    implementation(libs.workManager)
     implementation(libs.performance)
     implementation(libs.performancePlayServices)
-    implementation(libs.androidStartup)
 
     ksp(libs.daggerAnnotation)
 
@@ -145,7 +120,6 @@ dependencies {
     implementation(projects.feature.items.domain.wiring)
 
     implementation(projects.feature.games.mix.ui)
-    implementation(projects.feature.games.mix.domain.impl)
     implementation(projects.feature.games.mix.domain.wiring)
 
     implementation(projects.feature.tournaments.ui)

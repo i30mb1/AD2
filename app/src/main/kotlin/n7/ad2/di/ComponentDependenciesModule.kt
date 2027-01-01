@@ -3,7 +3,6 @@ package n7.ad2.di
 import n7.ad2.companion.api.CompanionDependencies
 import n7.ad2.dagger.Dependencies
 import n7.ad2.dagger.DependenciesKey
-import n7.ad2.database_guides.api.DatabaseDependencies
 import n7.ad2.drawer.api.DrawerDependencies
 import n7.ad2.games.api.GamesDependencies
 import n7.ad2.hero.page.api.HeroPageDependencies
@@ -21,11 +20,6 @@ interface ComponentDependenciesModule {
     @dagger.multibindings.IntoMap
     @DependenciesKey(StreamsDependencies::class)
     fun provideStreamsDependencies(impl: ApplicationComponent): Dependencies
-
-    @dagger.Binds
-    @dagger.multibindings.IntoMap
-    @DependenciesKey(DatabaseDependencies::class)
-    fun provideDatabaseDependencies(impl: ApplicationComponent): Dependencies
 
     @dagger.Binds
     @dagger.multibindings.IntoMap

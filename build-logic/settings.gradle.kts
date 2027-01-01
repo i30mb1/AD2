@@ -12,7 +12,7 @@ dependencyResolutionManagement {
 
 pluginManagement {
     repositories {
-        gradlePluginPortal() // kotlin-dsl, kotlin, jvm, kapt, org.jetbrains.kotlin.android
+        gradlePluginPortal() // kotlin-dsl, kotlin, jvm, org.jetbrains.kotlin.android
         mavenCentral()
         google()
     }

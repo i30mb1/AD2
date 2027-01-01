@@ -24,15 +24,6 @@
         <item name="shapeAppearance">?shapeAppearanceMediumComponent</item>
     </style>
 
-    <style name="Widget.TextView.License" parent="">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">10dp</item>
-        <item name="android:textSize">12sp</item>
-        <item name="android:textColor">?myTextColorSecondary</item>
-        <item name="android:textAppearance">?textAppearanceCaption</item>
-    </style>
-
     <style name="Widget.RecyclerView" parent="">
         <item name="android:overScrollMode">never</item>
     </style>
@@ -103,18 +94,6 @@
 
     <style name="Widget.TextView.HeroDisadvantage" parent="Widget.TextView.HeroAdvantage">
         <item name="android:textColor">@android:color/holo_red_light</item>
-    </style>
-
-    <style name="Widget.TextView.Title" parent="">
-        <item name="android:minHeight">@dimen/title_min_height</item>
-        <item name="android:gravity">center_vertical</item>
-        <item name="android:layout_weight">1</item>
-        <item name="android:background">?colorAccent</item>
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:padding">4dp</item>
-        <item name="android:lines">1</item>
-        <item name="android:textAppearance">@style/TextAppearance.Title</item>
     </style>
 
     <style name="Widget.TextView.HeroGuideTabNumber" parent="">

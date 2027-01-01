@@ -12,7 +12,6 @@ dependencies {
     implementation(projects.core.navigator)
 
     implementation(projects.feature.games.mix.screen)
-    implementation(projects.feature.games.mix.domain.api)
     implementation(projects.feature.games.xo.domain.api)
     implementation(projects.feature.games.xo.domain.wiring)
     implementation(projects.feature.games.mix.domain.wiring)

@@ -9,11 +9,8 @@ android {
 }
 
 dependencies {
-    implementation(libs.exif)
     api(libs.recyclerView)
     api(libs.paging3)
-    api(libs.constraintLayout)
-    api(libs.livedata)
     api(libs.viewmodel)
     api(libs.lifecycleRuntime)
     api(libs.fragment)
@@ -22,8 +19,6 @@ dependencies {
     api(projects.core.ktx)
     api(projects.core.dagger)
     api(projects.core.commonJvm)
-
-    implementation(libs.coil)
 
     testImplementation(libs.test.junit)
     testImplementation(libs.test.truth)

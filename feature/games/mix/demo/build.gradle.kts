@@ -43,7 +43,6 @@ dependencies {
     implementation(projects.feature.heroes.domain.wiring)
 
     implementation(projects.feature.games.mix.ui)
-    implementation(projects.feature.games.mix.domain.impl)
     implementation(projects.feature.games.mix.domain.wiring)
 
     ksp(libs.daggerAnnotation)

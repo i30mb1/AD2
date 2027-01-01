@@ -5,7 +5,6 @@ import n7.ad2.apppreference.AppPreferenceModule
 import n7.ad2.companion.api.CompanionDependencies
 import n7.ad2.coroutines.CoroutineModule
 import n7.ad2.dagger.ApplicationScope
-import n7.ad2.database_guides.api.DatabaseDependencies
 import n7.ad2.database_guides.api.DatabaseModule
 import n7.ad2.domain.wiring.NewsModule
 import n7.ad2.drawer.api.DrawerDependencies
@@ -49,8 +48,7 @@ interface ApplicationComponent :
     NewsDependencies,
     HeroPageDependencies,
     ItemsDependencies,
-    CompanionDependencies,
-    DatabaseDependencies {
+    CompanionDependencies {
 
     fun inject(application: MyApplication)
     fun inject(mainActivity: MainActivity)

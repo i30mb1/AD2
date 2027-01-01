@@ -1,12 +1,10 @@
 package n7.ad2.parser.items
 
 import java.io.File
-import java.net.URI
-import java.net.http.HttpClient
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
-import java.time.Duration
 import n7.ad2.parser.assetsDatabaseItems
+import n7.ad2.parser.heroes.valve.ValveHttp
+import n7.ad2.parser.heroes.valve.path
+import n7.ad2.parser.heroes.valve.toWebp
 import n7.ad2.parser.saveFile
 import org.json.simple.JSONArray
 import org.json.simple.JSONObject
@@ -262,17 +260,10 @@ private fun saveIcon(folder: String, valveName: String, refresh: Boolean) {
     val webp = File(directory, "full.webp")
     if (!refresh && webp.exists() && webp.length() > 0) return
     try {
-        val bytes = ValveItems.downloadBytes("https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/${valveName.removePrefix("item_")}.png")
+        val bytes = ValveHttp.bytes("https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/${valveName.removePrefix("item_")}.png")
         val png = File(directory, "full.png").apply { writeBytes(bytes) }
         val converted = File(directory, "full.tmp.webp")
-        val ok = try {
-            val process = ProcessBuilder("ffmpeg", "-y", "-loglevel", "error", "-i", png.path, "-c:v", "libwebp", "-quality", "90", converted.path).redirectErrorStream(true).start()
-            process.inputStream.readAllBytes()
-            process.waitFor() == 0 && converted.length() > 0
-        } catch (e: Exception) {
-            false
-        }
-        (if (ok) converted else png).copyTo(webp, overwrite = true)
+        (if (toWebp(png, converted)) converted else png).copyTo(webp, overwrite = true)
         png.delete()
         converted.delete()
     } catch (e: Exception) {
@@ -581,20 +572,13 @@ private val unknownTokens = sortedSetOf<String>().also { set ->
 
 private object ValveItems {
 
-    private const val BASE_URL = "https://www.dota2.com/datafeed"
-
-    private val client = HttpClient.newBuilder()
-        .connectTimeout(Duration.ofSeconds(15))
-        .followRedirects(HttpClient.Redirect.NORMAL)
-        .build()
-
     class ListItem(val id: Long, val name: String, val englishName: String, val components: List<Long>, val neutralTier: Long) {
         val isRecipe = name.startsWith("item_recipe_")
         val folderName: String = englishName.replace(" ", "_").lowercase()
     }
 
     fun itemList(language: Language): List<ListItem> {
-        val list = getJson("$BASE_URL/itemlist?language=${language.valve}").path("result", "data", "itemabilities") as JSONArray
+        val list = ValveHttp.json("${ValveHttp.DATAFEED}/itemlist?language=${language.valve}").path("result", "data", "itemabilities") as JSONArray
         return list.filterIsInstance<JSONObject>().map { item ->
             val components = (item["recipes"] as? JSONArray)?.filterIsInstance<JSONObject>()?.firstOrNull()
                 ?.let { (it["items"] as JSONArray).map { id -> (id as Number).toLong() } }.orEmpty()
@@ -602,38 +586,10 @@ private object ValveItems {
         }
     }
 
-    fun download(url: String): String = String(downloadBytes(url), Charsets.UTF_8)
-
-    fun downloadBytes(url: String): ByteArray {
-        val request = HttpRequest.newBuilder(URI(url)).timeout(Duration.ofSeconds(60)).build()
-        val response = client.send(request, HttpResponse.BodyHandlers.ofByteArray())
-        if (response.statusCode() != 200) error("HTTP ${response.statusCode()} for $url")
-        return response.body()
-    }
+    fun download(url: String): String = String(ValveHttp.bytes(url), Charsets.UTF_8)
 
     fun itemData(id: Long, language: Language): JSONObject {
-        val items = getJson("$BASE_URL/itemdata?language=${language.valve}&item_id=$id").path("result", "data", "items") as JSONArray
+        val items = ValveHttp.json("${ValveHttp.DATAFEED}/itemdata?language=${language.valve}&item_id=$id").path("result", "data", "items") as JSONArray
         return items.firstOrNull() as? JSONObject ?: error("no data for item $id")
     }
-
-    private fun getJson(url: String): JSONObject {
-        val request = HttpRequest.newBuilder(URI(url))
-            .timeout(Duration.ofSeconds(30))
-            .header("Accept", "application/json")
-            .build()
-        var lastError: Exception? = null
-        repeat(3) { attempt ->
-            try {
-                val response = client.send(request, HttpResponse.BodyHandlers.ofString(Charsets.UTF_8))
-                if (response.statusCode() == 200) return JSONParser().parse(response.body()) as JSONObject
-                lastError = IllegalStateException("HTTP ${response.statusCode()} for $url")
-            } catch (e: Exception) {
-                lastError = e
-            }
-            Thread.sleep(1000L * (attempt + 1))
-        }
-        throw lastError ?: IllegalStateException("failed $url")
-    }
-
-    private fun JSONObject.path(vararg keys: String): Any? = keys.fold(this as Any?) { node, key -> (node as? JSONObject)?.get(key) }
 }

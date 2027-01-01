@@ -10,7 +10,6 @@ dependencies {
 
     api(libs.retrofit)
     api(libs.retrofitInterceptor)
-    api(libs.retrofitScalars)
     api(libs.retrofitSerialization)
 
     ksp(libs.daggerAnnotation)

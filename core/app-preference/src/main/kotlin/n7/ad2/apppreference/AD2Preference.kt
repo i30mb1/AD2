@@ -23,8 +23,6 @@ class AD2Preference constructor(application: Application, getCurrentDayUseCase: 
 
     private val currentDay = getCurrentDayUseCase()
 
-    private val dateKey = intPreferencesKey("date")
-    private val fingerCoordinateEnabled = booleanPreferencesKey("fingerCoordinateEnabled")
     private val logWidgetEnabled = booleanPreferencesKey("logWidgetEnabled")
     private val settings = stringPreferencesKey("settings")
     private val settingsLastDayUpdate = intPreferencesKey("settingsLastDateUpdate")
@@ -48,18 +46,6 @@ class AD2Preference constructor(application: Application, getCurrentDayUseCase: 
     }
 
     override suspend fun getSettings(): String = dataStore.data.first()[settings] ?: ""
-
-    override suspend fun saveDate(date: Int) {
-        dataStore.edit { preferences -> preferences[dateKey] = date }
-    }
-
-    override suspend fun getDate(): Int = dataStore.data.first()[dateKey] ?: 0
-
-    override suspend fun setFingerCoordinateEnabled(isEnabled: Boolean) {
-        dataStore.edit { preferences -> preferences[fingerCoordinateEnabled] = isEnabled }
-    }
-
-    override suspend fun isFingerCoordinateEnabled(): Boolean = dataStore.data.first()[fingerCoordinateEnabled] ?: true
 
     override suspend fun isLogWidgetEnabled(): Boolean = dataStore.data.first()[logWidgetEnabled] ?: true
 }

@@ -21,6 +21,7 @@ dependencies {
 
     androidTestImplementation(libs.test.fragment)
     androidTestImplementation(libs.test.junit.kotlin)
+    androidTestImplementation(libs.test.coroutines)
     androidTestImplementation(libs.test.mockk)
     androidTestImplementation(libs.test.espresso)
 }

@@ -1,11 +1,7 @@
 package n7.ad2.di
 
-import dagger.multibindings.IntoSet
-import dagger.multibindings.Multibinds
 import n7.ad2.AppInformation
 import n7.ad2.app.logger.Logger
-import n7.ad2.retrofit.MockInterceptor
-import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import java.util.concurrent.TimeUnit
@@ -16,16 +12,6 @@ private annotation class InternalApi
 
 @dagger.Module
 interface RetrofitModule {
-
-    @InternalApi
-    @IntoSet
-    @dagger.Binds
-    @dagger.Reusable
-    fun provideMockInterceptor(mockInterceptor: MockInterceptor): Interceptor
-
-    @InternalApi
-    @Multibinds
-    fun provideInterceptors(): Set<@JvmSuppressWildcards Interceptor>
 
     companion object {
 
@@ -42,7 +28,6 @@ interface RetrofitModule {
         @dagger.Reusable
         fun provideBaseOkHttpClientBuilder(
             @InternalApi httpLoggingInterceptor: HttpLoggingInterceptor,
-            @InternalApi interceptors: Set<@JvmSuppressWildcards Interceptor>,
             appInformation: AppInformation,
         ): OkHttpClient.Builder {
 //        https://www.droidcon.com/2019/08/07/dagger-party-tricks/
@@ -53,7 +38,6 @@ interface RetrofitModule {
                 .readTimeout(10, TimeUnit.SECONDS)
 
             if (appInformation.isDebug) builder.addNetworkInterceptor(httpLoggingInterceptor)
-            for (interceptor in interceptors) builder.addInterceptor(interceptor)
 
             return builder
         }

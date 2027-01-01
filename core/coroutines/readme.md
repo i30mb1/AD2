@@ -10,13 +10,14 @@
 
 - `CancellationException` необходим для того чтобы оповестить родительскю корутину о том что ее ребёнок отменен и завершить все корутины
 Если вы его отловите, то отмененная корутина может продолжить исполнятся как ни в чем не бывало
-Для удобного перепрокидывания сделан `checkCancellation`
+Поэтому ее нужно перепрокинуть
 
 ```kotlin
 try {
     doSomethingThatCanThrow()
-} catch(e: Exception) {
-    checkCancellation(e)
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
     handleError(e)
 }
 ```

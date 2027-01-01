@@ -29,9 +29,9 @@ dependencies {
     ksp(libs.daggerAnnotation)
 
     testImplementation(testFixtures(projects.core.appPreference))
-    testImplementation(testFixtures(projects.core.commonJvm))
     testImplementation(testFixtures(projects.core.logger.appLogger))
     testImplementation(libs.test.junit)
+    testImplementation(libs.test.coroutines)
     testImplementation(libs.test.truth)
     testImplementation(libs.test.robolectric)
     testImplementation(libs.composeUITest)

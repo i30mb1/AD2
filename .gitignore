@@ -18,6 +18,10 @@ play-service-account.json
 # Hero editor: drafts and access keys of people
 .hero-editor/
 
+# Logs and builds put into the root by hand
+/*.log
+/*.apk
+
 # One-off checklists for a check by hand on a device
 manual-check-*.md
 iosApp/store/pictures/

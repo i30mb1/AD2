@@ -273,7 +273,7 @@ For faster development in this large multi-module project, use the [IncludeModul
 
 ```properties
 # local.properties
-module=":feature:games:xo:demo"  # Include only XO game demo + dependencies (16 modules vs 62)
+module=":feature:heroes:demo"  # Include only XO game demo + dependencies (16 modules vs 62)
 module=":app"                    # Include only app + dependencies (43 modules vs 62) 
 module=""                        # Include all modules (default behavior)
 ```

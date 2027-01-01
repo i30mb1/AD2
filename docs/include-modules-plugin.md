@@ -34,7 +34,7 @@ module=""
 module=":app"
 
 # Включить только demo модуль игры XO и его зависимости
-module=":feature:games:xo:demo"
+module=":feature:heroes:demo"
 
 # Включить только demo модуль героев
 module=":feature:heroes:demo"
@@ -65,7 +65,7 @@ module=":app"
 
 ### Demo модуль XO игры
 ```properties
-module=":feature:games:xo:demo"
+module=":feature:heroes:demo"
 ```
 **Результат:** Включается 16 модулей (экономия 74%!)
 - Только необходимые core модули
@@ -108,7 +108,7 @@ module=":app"
 
 ### Преобразования имен
 - `projects.core.commonAndroid` → `:core:common-android`
-- `projects.feature.games.xo.demo` → `:feature:games:xo:demo`
+- `projects.feature.games.xo.demo` → `:feature:heroes:demo`
 - Поддержка camelCase → kebab-case конверсии
 
 ## Troubleshooting
@@ -130,7 +130,7 @@ AD2: Target module ':feature:wrong:name' not found!
 
 При работе плагин выводит информацию:
 ```
-AD2: Included 16 modules for target ':feature:games:xo:demo' in 0,04s
+AD2: Included 16 modules for target ':feature:heroes:demo' in 0,04s
 AD2: Included 62 modules in 0,07s
 ```
 

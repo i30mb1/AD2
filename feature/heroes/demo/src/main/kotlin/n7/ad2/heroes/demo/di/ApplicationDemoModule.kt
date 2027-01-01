@@ -1,7 +1,5 @@
 package n7.ad2.heroes.demo.di
 
-import android.app.Application
-import androidx.work.WorkManager
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import n7.ad2.AppInformation
@@ -44,9 +42,6 @@ internal interface ApplicationDemoModule {
         fun provideGetLatestPatchUseCase(): GetLatestPatchUseCase = object : GetLatestPatchUseCase {
             override fun invoke(): Flow<Patch> = emptyFlow()
         }
-
-        @dagger.Provides
-        fun provideWorkManager(application: Application): WorkManager = WorkManager.getInstance(application)
 
         @dagger.Provides
         fun provideAppInformation(): AppInformation = object : AppInformation {

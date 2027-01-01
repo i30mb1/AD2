@@ -198,18 +198,8 @@ class IncludeModulesPlugin : Plugin<Settings> {
             ModuleData(
                 it.path.substringAfterLast("AD2").replace(File.separator, ":"),
                 it,
-                getProjects(it),
             )
         }.toList()
-
-    private fun getProjects(file: File): List<ModuleData> = file.buildGradleFile().readLines().filter {
-        it.contains("(projects.")
-    }.map {
-        ModuleData(
-            ":" + it.substringAfter(".").dropLast(1).replace(".", ":").toSnakeCase(),
-            file,
-        )
-    }
 
     private fun File.buildGradleFile(): File {
         val buildGradleFile = File(this, "build.gradle")
@@ -278,14 +268,9 @@ class IncludeModulesPlugin : Plugin<Settings> {
         return properties
     }
 
-    /**
-     * Функция которая преобразует camelCase -> camel-case
-     */
-    private fun String.toSnakeCase() = replace("(?<=.)(?=\\p{Upper})".toRegex(), "-").lowercase()
-
     private fun File.hasBuildGradleFile(): Boolean = File(this, "build.gradle").isFile || File(this, "build.gradle.kts").isFile
 
     private fun File.isSuitableFile(): Boolean = name.startsWith(".").not() && isDirectory && isHidden.not() && dirsNamesWithoutModules.contains(name).not()
 
-    private data class ModuleData(val module: String, val path: File, val includedModules: List<ModuleData> = emptyList())
+    private data class ModuleData(val module: String, val path: File)
 }

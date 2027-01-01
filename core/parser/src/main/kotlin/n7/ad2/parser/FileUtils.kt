@@ -2,6 +2,10 @@ package n7.ad2.parser
 
 import java.io.File
 
+internal val assetsDatabase = System.getProperty("user.dir") + "/core/database/src/main/assets"
+internal val assetsDatabaseItems = "$assetsDatabase/items"
+internal val assetsDatabaseHeroes = "$assetsDatabase/heroes"
+
 internal fun saveFile(path: String, fileName: String, text: String): Boolean {
     val pathFormatted = path.lowercase().replace(" ", "_")
     val fileNameFormatted = fileName.lowercase()

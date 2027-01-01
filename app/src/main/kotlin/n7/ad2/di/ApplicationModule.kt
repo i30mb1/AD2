@@ -1,7 +1,5 @@
 package n7.ad2.di
 
-import android.app.Application
-import androidx.work.WorkManager
 import dagger.multibindings.ElementsIntoSet
 import n7.ad2.AD2Navigator
 import n7.ad2.AppInformation
@@ -34,10 +32,6 @@ interface ApplicationModule {
         @dagger.Reusable
         @dagger.Provides
         fun provideProvider(): Navigator = AD2Navigator
-
-        @dagger.Reusable
-        @dagger.Provides
-        fun provideWorkManager(application: Application): WorkManager = WorkManager.getInstance(application)
 
         @dagger.Reusable
         @dagger.Provides
