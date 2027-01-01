@@ -26,7 +26,7 @@ TOURNAMENTS AND STREAMS
 • Dota 2 streams in English and Russian
 
 MINI-GAMES
-• Quiz Show: mana costs, hero voices, recipes, who has more — with bets, 50/50 and an «I'm first!» button
+• Quiz Show: mana costs, hero voices, recipes, who has more — with a 50/50 hint and an «I'm first!» button
 • Daily challenge: 10 questions, the same for everyone, and a streak of days in a row
 • Mid: a lane duel — last hit and deny creeps against a bot or a friend
 • Invoker: invoke as many spells as you can in a minute
